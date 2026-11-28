@@ -152,6 +152,7 @@ import {
 } from "@/components/icons";
 import {
   REVIEW_BODY_MAX,
+  REVIEW_TITLE_MAX,
   REVIEW_EDIT_WARNING,
   REVIEW_NAME_HELP,
   REVIEW_NAME_MAX,
@@ -586,7 +587,7 @@ export default async function BookDetailPage({
     // or null, never a pen name; verified is the badge.
     supabase
       .from("public_reviews")
-      .select("id, book_id, rating, body, created_at, reviewer_name, verified, reviewer_is_author")
+      .select("id, book_id, rating, body, created_at, reviewer_name, verified, reviewer_is_author, title")
       .eq("book_id", id)
       .order("created_at", { ascending: false })
       .returns<PublicReview[]>(),
@@ -594,7 +595,7 @@ export default async function BookDetailPage({
     user
       ? supabase
           .from("reviews")
-          .select("id, rating, body, status, rejection_reason, rejection_note")
+          .select("id, rating, body, title, status, rejection_reason, rejection_note")
           .eq("book_id", id)
           .eq("reader_id", user.id)
           .maybeSingle<MyReview>()
@@ -2319,6 +2320,18 @@ export default async function BookDetailPage({
                             <option value="2">★★☆☆☆</option>
                             <option value="1">★☆☆☆☆</option>
                           </select>
+                        </label>
+                        {/* P6 (item 17, bp11 a, rt1 a): optional, up to 80
+                            characters; stars + a title alone is fine. */}
+                        <label className="flex flex-col gap-1 text-sm">
+                          Titulli (opsional)
+                          <input
+                            type="text"
+                            name="title"
+                            maxLength={REVIEW_TITLE_MAX}
+                            defaultValue={myReview?.title ?? ""}
+                            className="focus-ring rounded-[3px] border border-[#8c8472] bg-surface px-3 py-2"
+                          />
                         </label>
                         <label className="flex flex-col gap-1 text-sm">
                           Komenti (opsional)

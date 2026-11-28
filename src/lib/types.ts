@@ -262,6 +262,8 @@ export type PublicReview = {
   // approved this review ("Autor në Librum" tag); frozen then, never
   // which pen name.
   reviewer_is_author: boolean;
+  // P6 (item 17): the optional title, null when there is none.
+  title: string | null;
 };
 
 export type Contributor = {

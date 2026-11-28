@@ -169,7 +169,7 @@ describe("AUTHOR-1C privacy contract: books/[id]/page.tsx's reviewer join no lon
     // BD13: plus the verified-purchase flag (5a) and the author tag, still
     // no account column.
     expect(source).toContain(
-      '.select("id, book_id, rating, body, created_at, reviewer_name, verified, reviewer_is_author")',
+      '.select("id, book_id, rating, body, created_at, reviewer_name, verified, reviewer_is_author, title")',
     );
     expect(source).not.toMatch(/profiles\(display_name\)/);
     expect(source).not.toMatch(/\.from\("public_reviews"\)\s*\.select\("[^"]*reader_id/);

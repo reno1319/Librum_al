@@ -742,6 +742,8 @@ export async function submitReview(bookId: string, formData: FormData) {
   const rating = Number(formData.get("rating"));
   const body = String(formData.get("body") ?? "").trim();
   const reviewName = String(formData.get("review_name") ?? "").trim();
+  // P6 (bp11 a): optional; empty means no title.
+  const title = String(formData.get("title") ?? "").trim();
 
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
     redirect(`/libra/${bookId}?error=${encodeURIComponent("Zgjidhni yjet.")}`);
@@ -759,6 +761,7 @@ export async function submitReview(bookId: string, formData: FormData) {
     p_rating: rating,
     p_body: body,
     p_review_name: reviewName,
+    p_title: title,
   });
 
   if (error) {

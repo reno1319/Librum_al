@@ -129,3 +129,18 @@ describe("all-reviews page", () => {
     expect(html).not.toContain("data-review-histogram");
   });
 });
+
+describe("all-reviews page: review titles (P6, item 17)", () => {
+  it("asks public_reviews for the title and shows it on the stars line", async () => {
+    const listCalls = setup({
+      ratings: [5, 4],
+      total: 2,
+      pageRows: [{ ...review(1, 5), title: "E lexova brenda një nate" }, { ...review(2, 4), title: null }],
+    });
+    const html = await render();
+    const select = listCalls.flat().find((c) => c.method === "select" && c.args[0] !== "rating");
+    expect(String(select?.args[0])).toMatch(/, title$/);
+    expect((html.match(/data-review-title=""/g) ?? []).length).toBe(1);
+    expect(html).toContain(">E lexova brenda një nate<");
+  });
+});

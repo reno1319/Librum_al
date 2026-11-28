@@ -284,8 +284,8 @@ begin
   perform pg_temp.assert(pg_temp.cols('public.public_series') = 'id,title,pen_name_id,created_at', 'part1: public_series columns');
   perform pg_temp.assert(pg_temp.cols('public.public_bundles') =
     'id,title,description,price_cents,status,created_at,updated_at,price_all,pen_name_id', 'part1: public_bundles columns');
-  perform pg_temp.assert(pg_temp.cols('public.public_reviews') = 'id,book_id,rating,body,created_at,reviewer_name,verified,reviewer_is_author',
-    'part1: public_reviews columns (no reader_id; BD13 adds verified and reviewer_is_author)');
+  perform pg_temp.assert(pg_temp.cols('public.public_reviews') = 'id,book_id,rating,body,created_at,reviewer_name,verified,reviewer_is_author,title',
+    'part1: public_reviews columns (no reader_id; BD13 adds verified and reviewer_is_author; P6 appends title)');
   perform pg_temp.assert(pg_temp.cols('public.reader_bundle_purchases') =
     'id,stripe_checkout_session_id,stripe_payment_intent_id,bundle_id,bundle_title,reader_id,bundle_price_cents_at_checkout,total_amount_cents,items,protection_expires_at,fulfilled_at,refunded_at,created_at,regime,currency,royalty_rate_bps',
     'part1: reader_bundle_purchases columns (no author_id)');
