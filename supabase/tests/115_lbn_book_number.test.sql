@@ -249,7 +249,7 @@ end $$;
 select pg_temp.assert(
   (select a.attname from pg_catalog.pg_attribute a
     where a.attrelid = 'public.public_books'::regclass and a.attnum > 0 and not a.attisdropped
-    order by a.attnum desc limit 1) in ('lbn', 'only_on_librum')
+    order by a.attnum desc limit 1) in ('lbn', 'only_on_librum', 'sale_price_all', 'sale_ends_on', 'sale_last_ended_at')
   -- LR1 patch 2 (migration 20261125150000) appends only_on_librum right
   -- after it.
   and (select coalesce(max(a.attnum) filter (where a.attname = 'only_on_librum'),

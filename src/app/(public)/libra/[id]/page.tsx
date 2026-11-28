@@ -136,6 +136,8 @@ import {
 import { BookDescriptionView } from "@/components/book-description-view";
 import { CoverZoom, ExpandableText, ShareIconButton, TileStrip } from "@/components/book-page-extras";
 import { StickyBuyBar } from "@/components/sticky-buy-bar";
+import { SalePriceBox, SalePriceCompact } from "@/components/sale-price";
+import { liveSale, priceTodayAll } from "@/lib/book-sale";
 import { ADD_TO_CART_LABEL, CARD_PAYMENT_SOON_LINE, GIFT_LABEL, IN_CART_LABEL } from "@/lib/cart";
 import { addBothToCart, addToCart } from "../../shporta/actions";
 import {
@@ -899,6 +901,11 @@ export default async function BookDetailPage({
   // Three outcomes, never two: "Price unavailable" for a row with no
   // authored ALL price, "Free" for 0, and the lek amount otherwise.
   const formattedPrice = formatCatalogPriceLabel(book.price_all);
+  // P7 (item 1): the sale on today, if any (public_books sets the sale
+  // columns only while one is on). The box, the phone bar and "Blihen
+  // shpesh bashkë" show it; checkout charges it (the database decides).
+  const sale = liveSale(book);
+  const formattedPriceToday = formatCatalogPriceLabel(priceTodayAll(book));
 
   // STALE-CHECKOUT-1: the held-quote notice. buyBook redirects here with
   // ?checkout_conflict=<intent id> when the reader has an unresolved
@@ -1694,7 +1701,11 @@ export default async function BookDetailPage({
             button takes the reader. */}
         <aside aria-label="Çmimi dhe marrja e librit" className="w-full max-md:col-span-2 max-md:row-start-2 md:col-start-2 lg:col-start-3 lg:row-start-1">
           <div id="blerja" className="flex scroll-mt-24 flex-col gap-2.5 rounded-[8px] border border-[#d9d3c3] px-[1.125rem] pt-4 pb-[1.125rem]">
-            <span className="text-[1.75rem] leading-none font-semibold text-foreground">{formattedPrice}</span>
+            {sale ? (
+              <SalePriceBox sale={sale} />
+            ) : (
+              <span className="text-[1.75rem] leading-none font-semibold text-foreground">{formattedPrice}</span>
+            )}
             {showPreorderPanel ? (
               <PreorderPanel
                 bookId={book.id}
@@ -1708,6 +1719,7 @@ export default async function BookDetailPage({
                 inCart={inCart}
                 downloadNote={downloadNote}
                 readSlot={ownedRead}
+                saleOn={!!sale}
               />
             )}
             {preorder && <p className={BOX_NOTE_CLASSES}>{PREORDER_PRICE_NOTE}</p>}
@@ -1861,7 +1873,7 @@ export default async function BookDetailPage({
               coverUrl={coverUrl}
               authorName={resolveBookByline(book)}
               label={THIS_BOOK_LABEL}
-              price={formattedPrice}
+              price={formattedPriceToday}
             />
             <span aria-hidden="true" className="self-center pb-10 text-[1.75rem] leading-none text-muted">
               +
@@ -1876,10 +1888,10 @@ export default async function BookDetailPage({
               }
               authorName={resolveBookByline(togetherBook)}
               label={togetherBook.title}
-              price={formatCatalogPriceLabel(togetherBook.price_all)}
+              price={formatCatalogPriceLabel(priceTodayAll(togetherBook))}
             />
             {(() => {
-              const total = togetherTotalLabel(book.price_all, togetherBook.price_all);
+              const total = togetherTotalLabel(priceTodayAll(book), priceTodayAll(togetherBook));
               const addBoth = showAddBoth({ paidCheckoutAvailable, purchaseState, books: [book, togetherBook] });
               if (!total && !addBoth) return null;
               return (
@@ -2479,7 +2491,7 @@ export default async function BookDetailPage({
 
     </main>
     {stickyAction && (
-      <StickyBuyBar targetId="blerja" title={book.title} price={formattedPrice}>
+      <StickyBuyBar targetId="blerja" title={book.title} price={sale ? <SalePriceCompact sale={sale} percent={false} /> : formattedPrice}>
         {stickyAction}
       </StickyBuyBar>
     )}
@@ -2751,8 +2763,11 @@ function PurchasePanel({
   inCart,
   downloadNote,
   readSlot,
+  saleOn,
 }: {
   readSlot: React.ReactNode;
+  // P7 bp13 a: no promo code while a sale is on.
+  saleOn: boolean;
   state: BookPurchaseState;
   bookId: string;
   inCart: boolean;
@@ -2870,7 +2885,7 @@ function PurchasePanel({
           <button type="submit" className={PRIMARY_ACTION_CLASSES}>
             Blej librin
           </button>
-          <details className="group text-left text-[0.8125rem]">
+          {!saleOn && <details className="group text-left text-[0.8125rem]">
             <summary className="focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-sm text-muted underline underline-offset-2">
               Keni një kod promocional?
             </summary>
@@ -2881,7 +2896,7 @@ function PurchasePanel({
               placeholder="Kodi promocional"
               className="focus-ring mt-1 w-full rounded-[8px] border border-[#8c8472] bg-surface px-3 py-2 text-sm"
             />
-          </details>
+          </details>}
         </form>
       )}
       {state === "paid-unowned" && <CartButtons state={state} bookId={bookId} inCart={inCart} primary={false} />}

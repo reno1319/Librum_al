@@ -9,7 +9,7 @@
 --
 -- * Snapshot: every table/view/sequence privilege and every column
 --   privilege that anon, authenticated and service_role hold in public
---   (MAINTAIN excluded) must equal the 335 rows below EXACTLY, both ways.
+--   (MAINTAIN excluded) must equal the 338 rows below EXACTLY, both ways.
 --   The rows are staging's real grants, read on 2026-10-22, which equal
 --   the old-default rebuild of schema.sql, plus PEOPLE-1's three
 --   account_suspensions rows (migration 20261023090000) and DOWNLOADS-1's
@@ -61,7 +61,9 @@
 --   migration 20261125200000), plus LR1 patch 4's three
 --   libraria_reading_picks rows (authenticated and service_role SELECT;
 --   nothing for anon) and three public_libraria_reading_picks rows
---   (SELECT for every role; migration 20261126090000). A relation with no
+--   (SELECT for every role; migration 20261126090000), plus P7's three
+--   book_sales rows (service_role SELECT only; migration
+--   20261128200000). A relation with no
 --   privilege for a role is a row with '-'.
 -- * Guard: anon holds no privilege at all (MAINTAIN included), checked
 --   as its effective privilege (PUBLIC and role membership count), on
@@ -225,6 +227,9 @@ insert into grant_contract_expected (kind, line) values
 ('rel','r book_file_versions | anon | -'),
 ('rel','r book_file_versions | authenticated | -'),
 ('rel','r book_file_versions | service_role | SELECT'),
+('rel','r book_sales | anon | -'),
+('rel','r book_sales | authenticated | -'),
+('rel','r book_sales | service_role | SELECT'),
 ('rel','r cart_items | anon | -'),
 ('rel','r cart_items | authenticated | DELETE,SELECT'),
 ('rel','r cart_items | service_role | -'),
@@ -457,8 +462,8 @@ declare
   v_diff text;
 begin
   select count(*) into v_expected from grant_contract_expected;
-  if v_expected <> 335 then
-    raise exception 'FAIL: part1: the snapshot must hold 335 rows, holds %', v_expected;
+  if v_expected <> 338 then
+    raise exception 'FAIL: part1: the snapshot must hold 338 rows, holds %', v_expected;
   end if;
 
   select string_agg(side || ' ' || kind || ' ' || line, E'\n' order by side, kind, line)

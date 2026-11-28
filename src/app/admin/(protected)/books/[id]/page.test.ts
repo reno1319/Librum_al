@@ -89,6 +89,18 @@ vi.mock("../actions", () => ({
 }));
 
 vi.mock("./only-on-librum-actions", () => ({ removeOnlyOnLibrum: vi.fn() }));
+vi.mock("./sale-actions", () => ({ staffSaveBookSale: vi.fn(), staffEndBookSale: vi.fn() }));
+
+// P7a: the sale box reads staff_book_sale_state as the signed-in staff
+// member. null data = the read failed (no box).
+let saleRpc: { data: unknown; error: { code: string } | null };
+const saleRpcCalls: { name: string; args: unknown }[] = [];
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: () =>
+    Promise.resolve({
+      rpc: (name: string, args: unknown) => (saleRpcCalls.push({ name, args }), Promise.resolve(saleRpc)),
+    }),
+}));
 
 const { default: AdminBookPage } = await import("./page");
 
@@ -108,6 +120,8 @@ async function render(role: string, search: Record<string, string> = {}): Promis
 describe("AdminBookPage", () => {
   beforeEach(() => {
     mockAdminFrom.mockClear();
+    saleRpc = { data: [], error: null };
+    saleRpcCalls.length = 0;
     rows = {
       books: {
         data: {
@@ -142,6 +156,37 @@ describe("AdminBookPage", () => {
       book_takedowns: { data: null, error: null },
       bundle_books: { data: [{ bundle_id: "bundle-1", bundles: { title: "Set A", status: "published" } }], error: null },
     };
+  });
+
+  // P7a (bp12 b, own call 1): the sale box, for catalog.feature only.
+  it("Sale price: owner and admin see the box; other roles never read it", async () => {
+    saleRpc = {
+      data: [{ normal_price_all: 499, earliest_first_day: "2026-11-28", sale_price_all: 399, first_day: "2026-11-28", last_day: "2026-12-05", set_by: "author", status: "on" }],
+      error: null,
+    };
+    const admin = await render("admin", { oferta: "ok" });
+    expect(admin).toContain('id="pricing-sale"');
+    expect(admin).toContain("Sale on: 399 lek (−20%), 28 Nov – 5 Dec");
+    expect(admin).toContain("Set by the author. Staff can end it early, not change it.");
+    expect(admin).toContain("Sale saved.");
+    expect(saleRpcCalls).toEqual([{ name: "staff_book_sale_state", args: { p_book_id: BOOK_ID } }]);
+    saleRpcCalls.length = 0;
+    const moderator = await render("moderator");
+    expect(moderator).not.toContain('id="pricing-sale"');
+    expect(saleRpcCalls).toEqual([]);
+  });
+
+  it("Sale price: no box for a free or unpublished book, or when the read fails", async () => {
+    (rows.books.data as Record<string, unknown>).price_all = 0;
+    expect(await render("owner")).not.toContain('id="pricing-sale"');
+    (rows.books.data as Record<string, unknown>).price_all = 499;
+    (rows.books.data as Record<string, unknown>).status = "draft";
+    expect(await render("owner")).not.toContain('id="pricing-sale"');
+    expect(saleRpcCalls).toEqual([]);
+    (rows.books.data as Record<string, unknown>).status = "published";
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    saleRpc = { data: null, error: { code: "42501" } };
+    expect(await render("owner")).not.toContain('id="pricing-sale"');
   });
 
   // LR1 patch 2 (lr1-1 c, lr2-1 a): the Only on Librum box.

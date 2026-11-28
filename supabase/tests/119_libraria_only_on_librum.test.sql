@@ -131,10 +131,12 @@ select pg_temp.assert(pg_temp.run_as('authenticated', 'e1190000-0000-4000-8000-0
 select pg_temp.assert(pg_temp.run_as('anon', null,
   $q$select string_agg(title || '=' || only_on_librum::text, ',' order by title) from public.public_books where title like 'R119%'$q$)
   = 'V:R119 L1=true,R119 L2=false', 'part2: a ticked classic is never only-on-Librum; drafts are not listed');
+-- P7 (migration 20261128200000) appends sale_price_all right after it.
 select pg_temp.assert(
   (select attnum from pg_catalog.pg_attribute where attrelid = 'public.public_books'::regclass and attname = 'only_on_librum')
-  = (select max(attnum) from pg_catalog.pg_attribute where attrelid = 'public.public_books'::regclass and attnum > 0),
-  'part2: only_on_librum is the last column of public_books');
+  = (select coalesce(max(attnum) filter (where attname = 'sale_price_all') - 1, max(attnum))
+       from pg_catalog.pg_attribute where attrelid = 'public.public_books'::regclass and attnum > 0),
+  'part2: only_on_librum is the last column of public_books, or right before sale_price_all');
 
 -- part3
 select pg_temp.assert(pg_temp.run_as('authenticated', 'e1190000-0000-4000-8000-0000000000e2',

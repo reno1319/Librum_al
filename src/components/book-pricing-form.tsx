@@ -29,6 +29,7 @@ import {
   type EditorTab,
 } from "@/lib/book-editor-copy";
 import { PRICE_CHANGE_CONFIRM_FIELD, priceChangeConfirmText } from "@/lib/price-change-confirm";
+import { saleLockedPriceLine } from "@/lib/book-sale";
 import {
   ACCEPT_TERMS_FIELD,
   ACCEPT_TERMS_LINK_TEXT,
@@ -171,7 +172,11 @@ export function BookPricingForm({
   sendRefusedNote = null,
   release = null,
   paymentDetailsMissing = false,
+  priceLockedBySale = null,
 }: {
+  // P7 (sp2 a): a sale is set (planned or on) until this last day; the
+  // normal price can't change meanwhile (the database refuses it too).
+  priceLockedBySale?: string | null;
   release?: PricingRelease | null;
   // BUILD 3 (sg1 a): the author's Payment & tax details are not
   // complete. A PAID book then has one more to-do; a free one does not.
@@ -312,6 +317,7 @@ export function BookPricingForm({
                   name={PRICE_MODE_FIELD}
                   value="paid"
                   checked={mode === "paid"}
+                  disabled={!!priceLockedBySale && mode !== "paid"}
                   onChange={() => setMode("paid")}
                   className="focus-ring h-[18px] w-[18px] shrink-0 accent-primary"
                 />
@@ -326,6 +332,7 @@ export function BookPricingForm({
                   name={PRICE_MODE_FIELD}
                   value="free"
                   checked={mode === "free"}
+                  disabled={!!priceLockedBySale && mode !== "free"}
                   onChange={() => setMode("free")}
                   className="focus-ring h-[18px] w-[18px] shrink-0 accent-primary"
                 />
@@ -344,12 +351,15 @@ export function BookPricingForm({
                     type="text"
                     inputMode="numeric"
                     value={price}
+                    readOnly={!!priceLockedBySale}
                     onChange={(e) => setPrice(e.target.value)}
-                    className={`${EDITOR_CONTROL_CLASSES} max-w-32 text-right`}
+                    className={`${EDITOR_CONTROL_CLASSES} max-w-32 text-right read-only:bg-background read-only:text-muted`}
                   />
                   <span aria-hidden="true">lekë</span>
                 </span>
-                <span className={EDITOR_HINT_CLASSES}>{PRICE_HINT}</span>
+                <span className={EDITOR_HINT_CLASSES}>
+                  {priceLockedBySale ? saleLockedPriceLine(priceLockedBySale) : PRICE_HINT}
+                </span>
               </label>
             )}
             {mode === "paid" && !paidPublishingAvailable && (

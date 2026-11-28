@@ -1,6 +1,7 @@
 "use server";
 
 import { PD_FROZEN_MESSAGE } from "@/lib/pd-editions";
+import { SALE_PRICE_LOCKED_MESSAGE, SALE_PRICE_LOCKED_SQLSTATE } from "@/lib/book-sale";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -1487,6 +1488,8 @@ export async function saveBookPricing(bookId: string, formData: FormData) {
     if (error) {
       console.error("saveBookPricing: price update failed", { bookId: existing.id, code: error.code ?? null });
       if (isInReviewLockError(error)) toInReviewEditPage(existing.id);
+      // P7 (sp2 a): a sale is set; the database keeps the normal price.
+      if (error.code === SALE_PRICE_LOCKED_SQLSTATE) fail(SALE_PRICE_LOCKED_MESSAGE);
       fail("Diçka shkoi keq gjatë ruajtjes së ndryshimeve. Provoni përsëri");
     }
     if (!isExactlyOneRowWritten(rows)) fail(CATALOG_ROW_CHANGED_MESSAGE);
