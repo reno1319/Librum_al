@@ -93,17 +93,22 @@ function chain(table: string) {
   );
   return proxy;
 }
+// P7a: the Pricing tab's sale box reads book_sale_state.
+let saleRpc: { data: unknown; error: { code: string } | null } = { data: [], error: null };
+const saleRpcCalls: string[] = [];
+vi.mock("./sale-actions", () => ({ saveBookSale: { bind: () => async () => undefined }, endBookSale: { bind: () => async () => undefined } }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: USER_ID } } }) },
     from: (table: string) => chain(table),
+    rpc: async (name: string) => (saleRpcCalls.push(name), saleRpc),
     storage: { from: () => ({ getPublicUrl: (p: string) => ({ data: { publicUrl: `https://cdn/${p}` } }) }) },
   }),
 }));
 
 const { default: BookEditorPage } = await import("./page");
 
-async function render(tab = "details", extra: { mungon?: string } = {}): Promise<string> {
+async function render(tab = "details", extra: { mungon?: string; oferta?: string } = {}): Promise<string> {
   const element = await BookEditorPage({
     params: Promise.resolve({ id: BOOK_ID }),
     searchParams: Promise.resolve({ tab, ...extra }),
@@ -453,6 +458,41 @@ describe("editor page: which books it takes", () => {
     const html = await render();
     expect(html).not.toContain("Libri im");
     expect(html).not.toContain("REDIRECT");
+  });
+
+  // P7a (bp12 b, sp2 a, sp9 a): the sale box under the price, on a live paid book only.
+  it("the Pricing tab of a live paid book shows the sale box; a set sale locks the normal price", async () => {
+    book = { ...book, status: "published", published_at: "2026-09-01T10:00:00Z", price_all: 399, description: "Hyrje" };
+    saleRpcCalls.length = 0;
+    saleRpc = { data: [{ normal_price_all: 399, earliest_first_day: "2026-11-28", sale_price_all: null, first_day: null, last_day: null, set_by: null, status: null }], error: null };
+    let html = await render("pricing");
+    expect(html).toContain('id="pricing-sale"');
+    expect(html).toContain("Ruaj ofertën");
+    expect(html).not.toContain("Çmimi i zakonshëm nuk ndryshon sa kohë ka ofertë");
+    expect(saleRpcCalls).toEqual(["book_sale_state"]);
+    saleRpc = {
+      data: [{ normal_price_all: 399, earliest_first_day: "2026-11-28", sale_price_all: 299, first_day: "2026-11-28", last_day: "2026-12-05", set_by: "author", status: "on" }],
+      error: null,
+    };
+    html = await render("pricing", { oferta: "ok" });
+    expect(html).toContain("Oferta po zbatohet: 299 lekë (−25%)");
+    expect(html).toContain("Oferta u ruajt.");
+    expect(html).toContain("Çmimi i zakonshëm nuk ndryshon sa kohë ka ofertë (deri më 5 dhjetor).");
+  });
+
+  it("no sale box on a draft, a free book, another tab, or when the read fails", async () => {
+    saleRpcCalls.length = 0;
+    book = { ...book, status: "draft", price_all: 399 };
+    expect(await render("pricing")).not.toContain('id="pricing-sale"');
+    book = { ...book, status: "published", published_at: "2026-09-01T10:00:00Z", price_all: 0, description: "Hyrje" };
+    expect(await render("pricing")).not.toContain('id="pricing-sale"');
+    book = { ...book, price_all: 399 };
+    expect(await render("details")).not.toContain('id="pricing-sale"');
+    expect(saleRpcCalls).toEqual([]);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    saleRpc = { data: null, error: { code: "42501" } };
+    expect(await render("pricing")).not.toContain('id="pricing-sale"');
+    saleRpc = { data: [], error: null };
   });
 
   it("another author's book is not found", async () => {

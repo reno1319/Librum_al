@@ -815,6 +815,32 @@ describe("BookDetailPage: patch A buy box and sticky bar", () => {
     }
   });
 
+  // P7a (item 1, bp13 a): a sale on today. BOOK_ROW costs 250 lekë.
+  it("a sale: the box shows Ofertë, the struck normal price and the end day; no promo code; the bar shows the sale price", async () => {
+    const html = await render({ user: { id: "reader" }, book: { ...BOOK_ROW, sale_price_all: 199, sale_ends_on: "2026-12-05", sale_last_ended_at: null } });
+    const box = html.slice(html.indexOf('id="blerja"'), html.indexOf("</aside>"));
+    expect(box).toContain(">Ofertë<");
+    expect(box).toContain("−20%");
+    expect(box).toContain("199 lekë");
+    expect(box).toContain("Çmimi i zakonshëm: <s>250 lekë</s>");
+    expect(box).toContain("Oferta mbaron më 5 dhjetor");
+    expect(box).toContain("Blej librin");
+    expect(html).not.toContain('name="code"');
+    expect(html).not.toContain("Keni një kod promocional");
+    const b = bar(html)!;
+    expect(b).toContain("199 lekë");
+    expect(b).toContain("<s");
+    expect(b).not.toContain("−20%");
+  });
+
+  it("no sale columns, or a sale not below the normal price: the normal box", async () => {
+    for (const book of [BOOK_ROW, { ...BOOK_ROW, sale_price_all: 250, sale_ends_on: "2026-12-05" }]) {
+      const html = await render({ user: { id: "reader" }, book });
+      expect(html).not.toContain(">Ofertë<");
+      expect(html).toContain("Keni një kod promocional");
+    }
+  });
+
   it("the promo code sits in a closed <details>, same input name", async () => {
     const html = await render({ user: { id: "reader" } });
     expect(html).toMatch(/<details class="[^"]*"><summary class="[^"]*min-h-11[^"]*">Keni një kod promocional\?<\/summary><input type="text" [^>]*name="code"\/><\/details>/);

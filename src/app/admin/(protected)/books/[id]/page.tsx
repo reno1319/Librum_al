@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/staff";
+import { createClient } from "@/lib/supabase/server";
 import { earlierFileLine, readEarlierBookFiles } from "@/lib/book-file-versions";
 import { roleHasPermission } from "@/lib/staff-permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -36,6 +37,9 @@ import { PD_ALREADY_HAVE_NOTE, PD_PREPARED_BY } from "@/lib/pd-editions";
 import { UnpublishForm } from "./unpublish-form";
 import { SendBackForm } from "./send-back-form";
 import { pageErrorMessage, pageSuccessMessage } from "@/lib/page-messages";
+import { BookSaleForm } from "@/components/book-sale-form";
+import { readSaleState, saleMessageFromAddress, todayInTirana } from "@/lib/book-sale-server";
+import { staffEndBookSale, staffSaveBookSale } from "./sale-actions";
 import { removeOnlyOnLibrum } from "./only-on-librum-actions";
 import { BOOK_FILE_WORDS_TABLE, pageEstimateFromWords } from "@/lib/page-estimate";
 import { descriptionPlainText } from "@/lib/book-description";
@@ -208,7 +212,7 @@ export default async function AdminBookPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ report?: string | string[]; error?: string; success?: string }>;
+  searchParams: Promise<{ report?: string | string[]; error?: string; success?: string; oferta?: string }>;
 }) {
   const { role } = await requireStaff("reports.view");
   const canResolve = roleHasPermission(role, "reports.resolve");
@@ -216,7 +220,7 @@ export default async function AdminBookPage({
   const canFeature = roleHasPermission(role, "catalog.feature");
 
   const { id } = await params;
-  const { report: reportParam, error: rawError, success: rawSuccess } = await searchParams;
+  const { report: reportParam, error: rawError, success: rawSuccess, oferta: rawSale } = await searchParams;
   const error = pageErrorMessage(rawError);
   const success = pageSuccessMessage(rawSuccess);
   if (!isUuid(id)) notFound();
@@ -228,6 +232,12 @@ export default async function AdminBookPage({
     .eq("id", id)
     .maybeSingle<AdminBook>();
   if (!book) notFound();
+  // P7: read as the signed-in staff member (the function checks
+  // catalog.feature itself); null shows no box.
+  const saleState =
+    canFeature && book.status === "published" && typeof book.price_all === "number" && book.price_all > 0
+      ? await readSaleState(await createClient(), "staff_book_sale_state", book.id)
+      : null;
 
   const [profileResult, reportsResult, rightsResult, takedownResult, bundlesResult, reviewsResult, suspensionResult, aiResult, seriesResult, contributorsResult] = await Promise.all([
     admin
@@ -670,6 +680,19 @@ export default async function AdminBookPage({
             tick. Staff with catalog.feature take it off; the author can't
             tick it again. Never on a public-domain edition (a free classic
             never qualifies). */}
+        {/* P7 (bp12 b, sp5 a, sp9 a): staff set or end a sale on a live
+            paid book (catalog.feature: owner and admin). */}
+        {saleState && (
+          <BookSaleForm
+            mode="staff"
+            state={saleState}
+            today={todayInTirana()}
+            saveAction={staffSaveBookSale.bind(null, book.id)}
+            endAction={staffEndBookSale.bind(null, book.id)}
+            message={saleMessageFromAddress(rawSale, saleState, "en")}
+          />
+        )}
+
         {!book.pd_work_id && (
           <section aria-labelledby="book-only-on-librum" className={SECTION_CLASSES}>
             <h2 id="book-only-on-librum" className={SECTION_HEADING_CLASSES}>

@@ -51,6 +51,9 @@ import {
 import { pageErrorMessage, pageSuccessMessage } from "@/lib/page-messages";
 import { getPreorderSchemaFeature } from "@/lib/catalog-schema-features";
 import { PreorderPanel } from "@/components/preorder-panel";
+import { BookSaleForm } from "@/components/book-sale-form";
+import { readSaleState, saleMessageFromAddress, todayInTirana } from "@/lib/book-sale-server";
+import { endBookSale, saveBookSale } from "./sale-actions";
 import {
   PREORDER_BLOCK_NOTES,
   countWaitingReaders,
@@ -132,7 +135,7 @@ export default async function BookEditorPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string; error?: string; success?: string; ebook_cover?: string; mungon?: string }>;
+  searchParams: Promise<{ tab?: string; error?: string; success?: string; ebook_cover?: string; mungon?: string; oferta?: string }>;
 }) {
   // ALL-CUTOVER APP-A: schema-sensitive page (renders books.price_all for
   // editing), checked first, before any Supabase call -- as the old edit
@@ -148,6 +151,7 @@ export default async function BookEditorPage({
     success: rawSuccess,
     ebook_cover: rawEbookCover,
     mungon: rawShowMissing,
+    oferta: rawSale,
   } = await searchParams;
   // Upload notes 2 (Enkelejd 11-06): opened from the Pricing tab's to-do
   // list; the tab marks what is still missing for the send in red.
@@ -184,6 +188,12 @@ export default async function BookEditorPage({
   const preorder = book.status === "preorder" && typeof book.release_date === "string" ? book.release_date : null;
   if (book.status === "preorder" && preorder === null) notFound();
   const live = book.status === "published" || preorder !== null;
+  // P7 (sp9 a): a sale only on a published paid book; read only on the
+  // Pricing tab, where its box shows.
+  const saleState =
+    tab === "pricing" && book.status === "published" && typeof book.price_all === "number" && book.price_all > 0
+      ? await readSaleState(supabase, "book_sale_state", book.id)
+      : null;
   // P5b-3a: an unreadable review or takedown state shows nothing that
   // could be saved or sent (the old edit page showed it with Publish
   // disabled; the actions refuse on their own too).
@@ -551,6 +561,19 @@ export default async function BookEditorPage({
           // BUILD 3: an unreadable answer shows the to-do too; the send
           // itself is refused by the server gate either way.
           paymentDetailsMissing={(await readPaymentDetailsReadiness(supabase)) !== "ready"}
+          priceLockedBySale={saleState?.sale ? saleState.sale.lastDay : null}
+        />
+      )}
+      {/* P7 (item 1, bp12 b, sp9 a): the author's sale, on a published
+          paid book only (the database answers null otherwise). */}
+      {tab === "pricing" && saleState && (
+        <BookSaleForm
+          mode="author"
+          state={saleState}
+          today={todayInTirana()}
+          saveAction={saveBookSale.bind(null, book.id)}
+          endAction={endBookSale.bind(null, book.id)}
+          message={saleMessageFromAddress(rawSale, saleState)}
         />
       )}
       {actionsBox}
