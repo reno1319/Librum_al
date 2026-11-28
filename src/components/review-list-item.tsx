@@ -12,7 +12,8 @@ import type { PublicReview } from "@/lib/types";
 // reviewer's initials in a circle and the review name, then the stars,
 // then the date with the "Blerje e verifikuar" / "Autor në Librum" tags,
 // then the text. Shared by the book page and the all-reviews page.
-// (Review titles are patch 6, with the database change.)
+// P6 (item 17, mockup r7): the optional title sits in bold on the stars
+// line, as on Amazon.
 export function ReviewListItem({ review }: { review: PublicReview }) {
   return (
     <li data-review="" className="border-t border-border py-4 first:border-t-0 first:pt-0">
@@ -25,8 +26,13 @@ export function ReviewListItem({ review }: { review: PublicReview }) {
         </span>
         <span className="font-semibold text-foreground">{review.reviewer_name ?? ANONYMOUS_REVIEWER_NAME}</span>
       </div>
-      <div className="mt-1.5">
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <StarRating rating={review.rating} />
+        {review.title && (
+          <span data-review-title="" className="text-[0.9375rem] leading-5 font-bold break-words text-foreground">
+            {review.title}
+          </span>
+        )}
       </div>
       <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted">
         {/* REVIEW-DATE: the day the reader first wrote it (created_at,

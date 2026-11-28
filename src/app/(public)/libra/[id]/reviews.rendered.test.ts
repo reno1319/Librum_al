@@ -272,3 +272,47 @@ describe("Amazon book page P3: 'Shkruani një vlerësim' (bp3 a, rv1 a)", () => 
     expect(section(await render({ pageReviews: FIVE }))).toContain("data-review-write");
   });
 });
+
+describe("Amazon book page P6: review titles (item 17, bp11 a, rt1 a)", () => {
+  it("a title shows in bold on the stars line; a review without one shows no title", async () => {
+    const s = section(await render({
+      pageReviews: [review(1, 5, { title: "E lexova brenda një nate" }), review(2, 4, { title: null })],
+    }));
+    expect((s.match(/data-review-title=""/g) ?? []).length).toBe(1);
+    expect(s).toMatch(/<span data-review-title="" class="[^"]*font-bold[^"]*">E lexova brenda një nate<\/span>/);
+  });
+
+  it("a title with no text shows the title and no empty paragraph", async () => {
+    const s = section(await render({ pageReviews: [review(1, 5, { title: "Më ktheu në fëmijëri", body: "" })] }));
+    expect(s).toContain(">Më ktheu në fëmijëri<");
+    expect(s).not.toContain("max-w-[42.5rem]");
+  });
+
+  it("the owner's form has an optional title box of up to 80, filled from their own review", async () => {
+    const s = section(await render({
+      owns: true, pageReviews: FIVE, searchParams: { yje: "5" },
+      myReview: { id: "m", rating: 5, body: "x", title: "Titulli im", status: "pending", rejection_reason: null, rejection_note: null },
+    }));
+    expect(s).toContain("Titulli (opsional)");
+    const input = s.match(/<input[^>]*name="title"[^>]*>/)?.[0] ?? "";
+    expect(input).toContain('maxLength="80"');
+    expect(input).toContain('value="Titulli im"');
+    expect(input).not.toContain("required");
+    expect(s.indexOf('name="rating"')).toBeLessThan(s.indexOf('name="title"'));
+    expect(s.indexOf('name="title"')).toBeLessThan(s.indexOf('name="body"'));
+  });
+
+  it("a title error keeps the form open", async () => {
+    for (const error of ["Titulli mund të ketë deri në 80 karaktere.", "Titulli ka shenja që nuk lejohen. Shkruajeni përsëri."]) {
+      const s = section(await render({ owns: true, pageReviews: FIVE, searchParams: { error } }));
+      expect(s, error).toContain('<details class="mt-3" open="">');
+    }
+  });
+
+  it("selects title from public_reviews and from the reader's own review", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
+    expect(src).toContain('.select("id, book_id, rating, body, created_at, reviewer_name, verified, reviewer_is_author, title")');
+    expect(src).toContain('.select("id, rating, body, title, status, rejection_reason, rejection_note")');
+  });
+});

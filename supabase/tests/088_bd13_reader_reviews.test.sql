@@ -185,8 +185,8 @@ begin
     and not has_column_privilege('authenticated', 'public.profiles', 'review_name', 'INSERT'),
     'part1: a reader cannot write profiles.review_name directly');
 
-  perform pg_temp.assert(pg_temp.cols('public.public_reviews') = 'id,book_id,rating,body,created_at,reviewer_name,verified,reviewer_is_author',
-    'part1: public_reviews columns (verified and reviewer_is_author appended, no reader_id)');
+  perform pg_temp.assert(pg_temp.cols('public.public_reviews') = 'id,book_id,rating,body,created_at,reviewer_name,verified,reviewer_is_author,title',
+    'part1: public_reviews columns (verified and reviewer_is_author appended, no reader_id; P6 appends title)');
 
   perform pg_temp.assert(
     (select column_default from information_schema.columns
@@ -194,7 +194,8 @@ begin
     'part1: a new review defaults to pending');
 
   foreach v_fn in array array[
-    'public.submit_reader_review(uuid,integer,text,text)',
+    -- P6 (20261128180000) added p_title as a fifth argument.
+    'public.submit_reader_review(uuid,integer,text,text,text)',
     'public.staff_list_pending_reader_reviews()',
     'public.staff_approve_reader_review(uuid,timestamptz)',
     'public.staff_reject_reader_review(uuid,timestamptz,text,text)',

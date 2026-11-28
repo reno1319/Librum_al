@@ -157,6 +157,8 @@ export const PAGE_ERROR_MESSAGES: ReadonlySet<string> = new Set([
   "Kjo paketë nuk mund të blihet tani",
   "Kodi nuk u krijua dot. Provoni përsëri.",
   "Komenti mund të ketë deri në 4.000 karaktere.",
+  "Titulli mund të ketë deri në 80 karaktere.",
+  "Titulli ka shenja që nuk lejohen. Shkruajeni përsëri.",
   "Konfigurimi i pagesave bankare nuk është i disponueshëm ende.",
   "Ballina e ngarkuar ka skaduar ose nuk u lexua dot. Zgjidhni skedarin përsëri",
   "Ballina e ngarkuar nuk u lexua dot. Provoni përsëri",

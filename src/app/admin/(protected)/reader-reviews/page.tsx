@@ -51,6 +51,8 @@ type PendingReaderReview = {
   reviews_approved: number;
   verified: boolean;
   reviewer_is_author: boolean;
+  // P6 (item 17): the optional title, null when there is none.
+  title: string | null;
 };
 
 const LOAD_ERROR = "Couldn't load the reviews. Please try again.";
@@ -152,12 +154,22 @@ export default async function AdminReaderReviewsPage({
                   {"☆".repeat(5 - review.rating)}
                 </span>
               </p>
+              {/* P6 (rt2 a): a title that breaks the rules is rejected
+                  with the whole review, like the text. */}
+              {review.title && (
+                <p data-review-title="" className="mt-2 break-words">
+                  <span className="text-sm text-muted">Title: </span>
+                  <span className="font-bold">{review.title}</span>
+                </p>
+              )}
               {review.body ? (
                 <p className="mt-2 break-words whitespace-pre-line">
                   {review.body}
                 </p>
               ) : (
-                <p className="mt-2 text-sm text-muted">Stars only, no text.</p>
+                <p className="mt-2 text-sm text-muted">
+                  {review.title ? "Title only, no text." : "Stars only, no text."}
+                </p>
               )}
 
               <ul

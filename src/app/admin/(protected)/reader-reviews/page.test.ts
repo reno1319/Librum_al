@@ -47,6 +47,7 @@ const row = {
   reviews_approved: 0,
   verified: false,
   reviewer_is_author: false,
+  title: null as string | null,
 };
 
 beforeEach(() => {
@@ -79,6 +80,26 @@ describe("/admin/reader-reviews", () => {
       expect(html).toContain(`value="${reason}"`);
     }
     expect(html).not.toContain("negative</option>");
+  });
+
+  // P6 (item 17, rt2 a): staff see the title next to the text.
+  it("shows the title in bold above the text, and nothing when there is none", async () => {
+    rpcResult = { data: [{ ...row, title: "Fundi më zhgënjeu" }], error: null };
+    const html = await render();
+    expect(html).toMatch(/<p data-review-title="" class="[^"]*"><span class="text-sm text-muted">Title: <\/span><span class="font-bold">Fundi më zhgënjeu<\/span><\/p>/);
+    expect(html.indexOf("Fundi më zhgënjeu")).toBeLessThan(html.indexOf("Nuk më pëlqeu fundi."));
+
+    rpcResult = { data: [row], error: null };
+    expect(await render()).not.toContain("data-review-title");
+  });
+
+  it("says 'Title only, no text.' or 'Stars only, no text.' when the text is empty", async () => {
+    rpcResult = { data: [{ ...row, body: "", title: "Vetëm titull" }], error: null };
+    expect(await render()).toContain("Title only, no text.");
+    rpcResult = { data: [{ ...row, body: "" }], error: null };
+    const html = await render();
+    expect(html).toContain("Stars only, no text.");
+    expect(html).not.toContain("Title only");
   });
 
   it("shows no Approve or Reject on the staff member's own review (audit r1 S3)", async () => {

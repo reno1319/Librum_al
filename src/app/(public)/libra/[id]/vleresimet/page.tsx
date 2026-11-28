@@ -87,7 +87,7 @@ export default async function BookReviewsPage({
   const from = (page - 1) * REVIEWS_PER_PAGE;
   let listQuery = supabase
     .from("public_reviews")
-    .select("id, book_id, rating, body, created_at, reviewer_name, verified, reviewer_is_author", { count: "exact" })
+    .select("id, book_id, rating, body, created_at, reviewer_name, verified, reviewer_is_author, title", { count: "exact" })
     .eq("book_id", id);
   if (stars) listQuery = listQuery.eq("rating", stars);
 

@@ -20,6 +20,7 @@ const base: OwnReview = {
   id: "r1",
   rating: 4,
   body: "Mirë",
+  title: null,
   status: "approved",
   rejection_reason: null,
   rejection_note: null,
@@ -31,7 +32,7 @@ describe("submitReviewOutcome", () => {
     expect(submitReviewOutcome("unchanged")).toEqual({ kind: "status", status: "unchanged" });
   });
 
-  it.each(["not_owner", "own_book", "bad_rating", "too_long", "name_required", "bad_name", "???", null])(
+  it.each(["not_owner", "own_book", "bad_rating", "too_long", "title_too_long", "bad_title", "name_required", "bad_name", "???", null])(
     "maps %s to an error the page is allowed to show",
     (result) => {
       const outcome = submitReviewOutcome(result);

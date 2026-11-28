@@ -46,6 +46,8 @@ export const REVIEW_REJECTION_LABELS_EN: Record<ReviewRejectionReason, string> =
 export const REVIEW_NAME_MIN = 2;
 export const REVIEW_NAME_MAX = 40;
 export const REVIEW_BODY_MAX = 4000;
+/** P6 (bp11 a): the optional review title. */
+export const REVIEW_TITLE_MAX = 80;
 export const REVIEW_NOTE_MAX = 500;
 
 /** The page's fallback when a review has no name (kept from before BD13). */
@@ -67,6 +69,8 @@ export const REVIEW_NOT_OWNER_MESSAGE = "Blini këtë libër për ta vlerësuar.
 export const REVIEW_OWN_BOOK_MESSAGE = "Nuk mund ta vlerësoni librin tuaj.";
 export const REVIEW_BAD_RATING_MESSAGE = "Zgjidhni yjet.";
 export const REVIEW_TOO_LONG_MESSAGE = "Komenti mund të ketë deri në 4.000 karaktere.";
+export const REVIEW_TITLE_TOO_LONG_MESSAGE = "Titulli mund të ketë deri në 80 karaktere.";
+export const REVIEW_BAD_TITLE_MESSAGE = "Titulli ka shenja që nuk lejohen. Shkruajeni përsëri.";
 export const REVIEW_NAME_REQUIRED_MESSAGE = "Shkruani emrin që do të shfaqet te vlerësimi.";
 export const REVIEW_BAD_NAME_MESSAGE = "Emri duhet të ketë nga 2 deri në 40 karaktere.";
 export const REVIEW_SAVE_FAILED_MESSAGE = "Nuk e ruajtëm dot vlerësimin tuaj. Provoni përsëri.";
@@ -90,6 +94,10 @@ export function submitReviewOutcome(result: unknown): SubmitReviewOutcome {
       return { kind: "error", message: REVIEW_BAD_RATING_MESSAGE };
     case "too_long":
       return { kind: "error", message: REVIEW_TOO_LONG_MESSAGE };
+    case "title_too_long":
+      return { kind: "error", message: REVIEW_TITLE_TOO_LONG_MESSAGE };
+    case "bad_title":
+      return { kind: "error", message: REVIEW_BAD_TITLE_MESSAGE };
     case "name_required":
       return { kind: "error", message: REVIEW_NAME_REQUIRED_MESSAGE };
     case "bad_name":
@@ -132,6 +140,8 @@ export type OwnReview = {
   id: string;
   rating: number;
   body: string | null;
+  // P6: the optional title; null when there is none.
+  title: string | null;
   status: OwnReviewStatus;
   rejection_reason: string | null;
   rejection_note: string | null;

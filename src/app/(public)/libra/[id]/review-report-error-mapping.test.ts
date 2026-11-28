@@ -107,9 +107,36 @@ describe("submitReview: ERR-2 error-message mapping", () => {
       p_rating: 4,
       p_body: "E bukur",
       p_review_name: "Lexuesi",
+      p_title: "",
     });
     expect(mockUpsertReview).not.toHaveBeenCalled();
     expect(mockRedirect).toHaveBeenCalledWith("/libra/book-1?review=pending#vleresimet");
+  });
+
+  // P6 (item 17, bp11 a): the optional title goes along, trimmed.
+  it("sends the trimmed title as p_title", async () => {
+    const formData = new FormData();
+    formData.set("rating", "5");
+    formData.set("title", "  E lexova brenda një nate  ");
+    mockSubmitReviewRpc.mockResolvedValue({ data: "pending", error: null });
+
+    await expect(submitReview("book-1", formData)).rejects.toBeInstanceOf(RedirectSignal);
+
+    expect(mockSubmitReviewRpc).toHaveBeenCalledWith(
+      expect.objectContaining({ p_title: "E lexova brenda një nate", p_body: "" }),
+    );
+  });
+
+  it.each([
+    ["title_too_long", "Titulli mund të ketë deri në 80 karaktere."],
+    ["bad_title", "Titulli ka shenja që nuk lejohen. Shkruajeni përsëri."],
+  ])("maps %s to its Albanian message", async (code, message) => {
+    const formData = new FormData();
+    formData.set("rating", "5");
+    formData.set("title", "x");
+    mockSubmitReviewRpc.mockResolvedValue({ data: code, error: null });
+    await expect(submitReview("book-1", formData)).rejects.toBeInstanceOf(RedirectSignal);
+    expect(mockRedirect).toHaveBeenCalledWith(`/libra/book-1?error=${encodeURIComponent(message)}`);
   });
 
   it("an identical resubmission says unchanged", async () => {
