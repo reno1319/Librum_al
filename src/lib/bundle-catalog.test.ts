@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  bundleMembersAtTodayPrice,
   BUNDLE_CHECKOUT_COMING_SOON_NOTICE,
   BUNDLE_UNAVAILABLE_NOTICE,
   bundleCheckoutNotice,
@@ -92,6 +93,32 @@ describe("resolveBundleSavingsAll", () => {
     const members = Array.from({ length: 1000 }, () => m(100_000));
     const result = resolveBundleSavingsAll(100_000, members);
     expect(result).toEqual({ show: true, originalTotalAll: 100_000_000, savingsAll: 99_900_000 });
+  });
+});
+
+describe("bundleMembersAtTodayPrice (P7b, bb1 a)", () => {
+  const onSale = { price_all: 399, sale_price_all: 299, sale_ends_on: "2026-12-05" };
+  const normal = { price_all: 349 };
+  const onSale2 = { price_all: 399, sale_price_all: 249, sale_ends_on: "2026-12-03" };
+
+  it("counts each member at today's price, so the saving is the real one", () => {
+    const members = bundleMembersAtTodayPrice([onSale, normal, onSale2]);
+    expect(members).toEqual([{ price_all: 299 }, { price_all: 349 }, { price_all: 249 }]);
+    expect(resolveBundleSavingsAll(699, members)).toEqual({ show: true, originalTotalAll: 897, savingsAll: 198 });
+  });
+
+  it("hides the line when buying separately today costs no more than the bundle", () => {
+    expect(resolveBundleSavingsAll(897, bundleMembersAtTodayPrice([onSale, normal, onSale2]))).toEqual({ show: false });
+    expect(resolveBundleSavingsAll(999, bundleMembersAtTodayPrice([onSale, normal, onSale2]))).toEqual({ show: false });
+  });
+
+  it("keeps an unresolvable member unknown, so the comparison is withheld", () => {
+    expect(bundleMembersAtTodayPrice([onSale, null])).toEqual([{ price_all: 299 }, null]);
+    expect(resolveBundleSavingsAll(699, bundleMembersAtTodayPrice([onSale, null]))).toEqual({ show: false });
+  });
+
+  it("an unpriced member stays unpriced", () => {
+    expect(resolveBundleSavingsAll(699, bundleMembersAtTodayPrice([onSale, { price_all: null }]))).toEqual({ show: false });
   });
 });
 

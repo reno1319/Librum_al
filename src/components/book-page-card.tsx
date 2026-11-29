@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatCatalogPriceLabel } from "@/lib/catalog-price";
+import { CardPrice } from "@/components/sale-price";
 import type { Book } from "@/lib/types";
 import { CoverPlaceholder } from "@/components/cover-placeholder";
 import { authorPagePath } from "@/lib/pen-names";
@@ -21,7 +21,7 @@ export function BookPageCard({
   rating,
   isNew,
 }: {
-  book: Pick<Book, "id" | "title" | "price_all" | "pen_name_id" | "original_author" | "is_adult"> & {
+  book: Pick<Book, "id" | "title" | "price_all" | "sale_price_all" | "sale_ends_on" | "pen_name_id" | "original_author" | "is_adult"> & {
     status?: string | null;
     release_date?: string | null;
   };
@@ -90,7 +90,7 @@ export function BookPageCard({
         ))}
       {rating && <Stars rating={rating} />}
       <span className={`text-base ${book.price_all === 0 ? "text-[#2f6b4f]" : "text-foreground"}`}>
-        {formatCatalogPriceLabel(book.price_all)}
+        <CardPrice book={book} />
       </span>
     </div>
   );

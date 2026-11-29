@@ -10,6 +10,7 @@ import { MaintenanceNotice } from "@/components/maintenance-notice";
 import { formatCatalogPriceLabel } from "@/lib/catalog-price";
 import {
   bundleCheckoutNotice,
+  bundleMembersAtTodayPrice,
   formatBundleSavingsAll,
   resolveBundleSavingsAll,
 } from "@/lib/bundle-catalog";
@@ -141,7 +142,9 @@ export default async function BundleDetailPage({
   const savings = formatBundleSavingsAll(
     resolveBundleSavingsAll(
       bundle.price_all,
-      (bundleBookRows ?? []).map((row) => row.books),
+      // P7b (bb1 a): each member at today's price, so a member on sale
+      // never makes the bundle look like a bigger saving than it is.
+      bundleMembersAtTodayPrice((bundleBookRows ?? []).map((row) => row.books)),
     ),
   );
 

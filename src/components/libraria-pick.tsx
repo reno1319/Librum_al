@@ -1,7 +1,7 @@
 import Link from "next/link";
+import { CardPrice } from "@/components/sale-price";
 import { CoverPlaceholder } from "@/components/cover-placeholder";
 import { CardButton, Stars } from "@/components/store-book-card";
-import { formatCatalogPriceLabel } from "@/lib/catalog-price";
 import { authorPagePath } from "@/lib/pen-names";
 import { resolveOriginalAuthor } from "@/lib/book-byline";
 import type { RatingSummary, StoreCardAction } from "@/lib/libraria-store";
@@ -16,7 +16,7 @@ import type { Book } from "@/lib/types";
 // "Më shumë" page (every pick, lr4-2 a). An 18+ book may be the pick,
 // and the box shows no 18+ tag (lr4-5 b, as the banner, lr3-10).
 export type PickBoxData = {
-  book: Pick<Book, "id" | "title" | "price_all" | "pen_name_id" | "original_author">;
+  book: Pick<Book, "id" | "title" | "price_all" | "sale_price_all" | "sale_ends_on" | "pen_name_id" | "original_author">;
   coverUrl: string | null;
   authorName: string | null;
   rating: RatingSummary | null;
@@ -85,7 +85,7 @@ export function LibrariaPickBox({ pick, headingLevel = 3 }: { pick: PickBoxData;
         <p className="text-[1rem] leading-relaxed text-foreground">{pick.note}</p>
         <div className="mt-1 flex flex-wrap items-center gap-4">
           <span className={`text-2xl font-bold ${book.price_all === 0 ? "text-[#2f6b4f]" : "text-foreground"}`}>
-            {formatCatalogPriceLabel(book.price_all)}
+            <CardPrice book={book} />
           </span>
           <CardButton bookId={book.id} title={book.title} action={pick.action} />
         </div>
