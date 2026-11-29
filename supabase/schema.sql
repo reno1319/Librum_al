@@ -25494,16 +25494,6 @@ begin
   if v_book.price_all is null or v_book.price_all = 0 then
     return 'not_paid';
   end if;
-  if p_sale_price_all is null or p_sale_price_all < 99 or p_sale_price_all > 100000 then
-    return 'price_invalid';
-  end if;
-  if p_sale_price_all >= v_book.price_all then
-    return 'price_not_below';
-  end if;
-  if p_first_day is null or p_last_day is null then
-    return 'price_invalid';
-  end if;
-
   select s.id, s.first_day, s.set_by,
          now() >= (s.first_day::timestamp at time zone 'Europe/Tirane') as running
     into v_sale
@@ -25522,6 +25512,18 @@ begin
   -- the author's price and royalty); they may only end or cancel it.
   if v_sale.id is not null and p_as = 'staff' and v_sale.set_by = 'author' then
     return 'author_sale';
+  end if;
+  -- Whose sale it is comes first (Renato n3 b + a, 2026-11-29): someone
+  -- who may not change this sale is told so, whatever price or days
+  -- they typed.
+  if p_sale_price_all is null or p_sale_price_all < 99 or p_sale_price_all > 100000 then
+    return 'price_invalid';
+  end if;
+  if p_sale_price_all >= v_book.price_all then
+    return 'price_not_below';
+  end if;
+  if p_first_day is null or p_last_day is null then
+    return 'price_invalid';
   end if;
 
   if v_sale.id is not null and v_sale.running then
