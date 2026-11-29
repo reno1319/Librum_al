@@ -253,6 +253,28 @@ describe('item 9: "Edhe në paketë"', () => {
     expect(between(html, 'data-bundle-box=""', "</section>")).not.toContain("Kurseni");
   });
 
+  it("counts a member on sale at today's price (P7b, bb1 a)", async () => {
+    // b2 on sale 149 instead of 199: separately today = 250 + 149 + 149 = 548.
+    const onSale = { ...BUNDLE.bundle_books[1].books, sale_price_all: 149, sale_ends_on: "2026-12-05" };
+    const html = await render({
+      bundleIds: ["bundle-1"],
+      bundles: [{ ...BUNDLE, bundle_books: [BUNDLE.bundle_books[0], { books: onSale }, BUNDLE.bundle_books[2]] }],
+    });
+    const box = between(html, 'data-bundle-box=""', "</section>");
+    expect(box).toContain("Kurseni 48 lekë");
+    expect(box).not.toContain("Kurseni 98 lekë");
+  });
+
+  it("no saving line when the sale makes buying separately no dearer", async () => {
+    const cheap = { ...BUNDLE.bundle_books[0].books, sale_price_all: 99, sale_ends_on: "2026-12-05" };
+    const cheaper = { ...BUNDLE.bundle_books[1].books, sale_price_all: 99, sale_ends_on: "2026-12-05" };
+    const html = await render({
+      bundleIds: ["bundle-1"],
+      bundles: [{ ...BUNDLE, bundle_books: [{ books: cheap }, { books: cheaper }, BUNDLE.bundle_books[2]] }],
+    });
+    expect(between(html, 'data-bundle-box=""', "</section>")).not.toContain("Kurseni");
+  });
+
   it("nothing when the book is in no bundle", async () => {
     expect(await render()).not.toContain("data-bundle-box");
   });

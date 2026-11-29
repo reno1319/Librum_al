@@ -92,8 +92,10 @@ export function priceTodayLabel(book: SaleFields): string {
 }
 
 /**
- * sp8 a: a cart line added while a sale was on, whose sale has since
- * ended, gets "Oferta mbaroi më …". Only when no sale is on now.
+ * sp8 a: a cart line whose book's latest sale ended after the line was
+ * added gets "Oferta mbaroi më …". Only when no sale is on now. The line
+ * may have been added before that sale started (public_books doesn't
+ * carry the ended sale's first day); the note is true either way (n3x a).
  */
 export function cartSaleEndedNote(book: SaleFields, lineCreatedAt: string): string | null {
   if (liveSale(book)) return null;

@@ -122,6 +122,11 @@ insert into public.books (id, author_id, title, status, price_all, published_at)
 -- as old as their release (what the migration's backfill does).
 update public.books set price_all_changed_at = coalesce(published_at, created_at)
  where id::text like 'e1251000-%';
+-- N's price was set while it was still a draft, 50 days ago, before it
+-- went live 5 days ago. So only the 30-days-after-release rule (sp3 a,
+-- sp9 a) holds its first sale back: deleting that rule fails part2.
+update public.books set price_all_changed_at = now() - interval '50 days'
+ where id = 'e1251000-0000-4000-8000-0000000000b2';
 
 insert into public.discount_codes (id, author_id, book_id, code, percent_off) values
   ('e1252000-0000-4000-8000-0000000000c1', 'e1250000-0000-4000-8000-00000000000a', 'e1251000-0000-4000-8000-0000000000b6', 'TEN', 10);
