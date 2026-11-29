@@ -185,11 +185,16 @@ describe("no active book surface renders a dollar sign or a legacy USD formatter
   });
 
   it("the book card and the author row both render the one catalog label", () => {
-    for (const file of ["../../components/book-card.tsx", "../../components/author-book-row.tsx"]) {
+    // P7b: the book card prices through CardPrice, which shows the same
+    // catalog label whenever no sale is on.
+    for (const file of ["../../components/sale-price.tsx", "../../components/author-book-row.tsx"]) {
       const source = code(read(file));
       expect(source).toContain("formatCatalogPriceLabel(book.price_all)");
       expect(source).not.toContain("price_cents");
     }
+    const card = code(read("../../components/book-card.tsx"));
+    expect(card).toContain("<CardPrice book={book} />");
+    expect(card).not.toContain("price_cents");
   });
 });
 

@@ -7,7 +7,8 @@ import { requireStaff } from "@/lib/staff";
 import { parseSaleResult, readSaleForm } from "@/lib/book-sale-server";
 import { isUuid } from "../book-admin-logic";
 
-// P7 (bp12 b, sp5 a): staff set, change or end any book's sale.
+// P7 (bp12 b, sp5 a, 1b): staff set and change their own sale, and end
+// or cancel any sale (an author's sale they can't change).
 // requireStaff("catalog.feature") (owner and admin) keeps everyone else
 // away; the database functions check the permission again, apply every
 // rule and write the audit row in one transaction.

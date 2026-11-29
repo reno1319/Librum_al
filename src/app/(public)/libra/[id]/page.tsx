@@ -69,7 +69,7 @@ import {
   readIsLibrumPick,
   topRankBadge,
 } from "@/lib/book-rank";
-import { formatBundleSavingsAll, resolveBundleSavingsAll } from "@/lib/bundle-catalog";
+import { bundleMembersAtTodayPrice, formatBundleSavingsAll, resolveBundleSavingsAll } from "@/lib/bundle-catalog";
 import { BookSampleReader } from "@/components/book-sample-reader";
 import { latestApprovedReview, readReviewSnapshots } from "@/lib/book-reviews";
 import { initialReviewStars, parseRateStars } from "@/lib/rate-prompt";
@@ -228,7 +228,7 @@ type BookWithAuthor = PublicBook & {
 // Amazon page P2 (item 9): a bundle that holds this book, with its books.
 type BookPageBundle = Pick<PublicBundle, "id" | "title" | "price_all"> & {
   bundle_books:
-    | { books: Pick<PublicBook, "id" | "title" | "cover_path" | "price_all" | "status" | "is_adult"> | null }[]
+    | { books: Pick<PublicBook, "id" | "title" | "cover_path" | "price_all" | "sale_price_all" | "sale_ends_on" | "status" | "is_adult"> | null }[]
     | null;
 };
 // LIBRUM 2.0 PRODUCT-3: `created_at` added to what this already-existing
@@ -804,7 +804,7 @@ export default async function BookDetailPage({
     bundleIds.length > 0
       ? await supabase
           .from("public_bundles")
-          .select("id, title, price_all, bundle_books(books:public_books(id, title, cover_path, price_all, status, is_adult))")
+          .select("id, title, price_all, bundle_books(books:public_books(id, title, cover_path, price_all, sale_price_all, sale_ends_on, status, is_adult))")
           .in("id", bundleIds)
           .eq("status", "published")
           .not("price_all", "is", null)
@@ -1787,7 +1787,10 @@ export default async function BookDetailPage({
                   const memberBooks = members
                     .map((m) => m.books)
                     .filter((b): b is NonNullable<typeof b> => !!b);
-                  const savings = formatBundleSavingsAll(resolveBundleSavingsAll(bundle.price_all, members.map((m) => m.books)));
+                  // P7b (bb1 a): members at today's price, as on the bundle page.
+                  const savings = formatBundleSavingsAll(
+                    resolveBundleSavingsAll(bundle.price_all, bundleMembersAtTodayPrice(members.map((m) => m.books))),
+                  );
                   return (
                     <li key={bundle.id}>
                       <Link href={`/paketa/${bundle.id}`} className="focus-ring group flex items-center gap-3.5 rounded-sm">

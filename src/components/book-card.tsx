@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatCatalogPriceLabel } from "@/lib/catalog-price";
+import { CardPrice } from "@/components/sale-price";
 import type { Book } from "@/lib/types";
 import { CoverPlaceholder } from "@/components/cover-placeholder";
 import { authorPagePath } from "@/lib/pen-names";
@@ -44,7 +44,7 @@ export function BookCard({
   // Optional: a caller without them shows no badge (buying a pre-order
   // is refused by the database either way); every page caller selects
   // "*" from public_books, so they have both.
-  book: Pick<Book, "id" | "title" | "genre" | "price_all" | "pen_name_id" | "original_author" | "is_adult"> &
+  book: Pick<Book, "id" | "title" | "genre" | "price_all" | "sale_price_all" | "sale_ends_on" | "pen_name_id" | "original_author" | "is_adult"> &
     { status?: string | null; release_date?: string | null };
   coverUrl: string | null;
   authorName?: string | null;
@@ -111,7 +111,7 @@ export function BookCard({
       <span
         className={`text-sm font-bold ${book.price_all === 0 ? "text-[#2f6b4f]" : "text-primary"}`}
       >
-        {formatCatalogPriceLabel(book.price_all)}
+        <CardPrice book={book} />
       </span>
     </div>
   );

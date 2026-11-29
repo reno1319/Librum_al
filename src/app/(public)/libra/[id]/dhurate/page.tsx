@@ -5,8 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { Alert } from "@/components/ui/alert";
 import { buttonClasses } from "@/components/ui/button";
 import { resolveBookByline } from "@/lib/book-byline";
-import { resolveCatalogPriceState, formatCatalogPriceLabel } from "@/lib/catalog-price";
+import { resolveCatalogPriceState } from "@/lib/catalog-price";
 import { GIFT_NOTE_MAX } from "@/lib/cart";
+import { CardPrice } from "@/components/sale-price";
 import { pageErrorMessage } from "@/lib/page-messages";
 import type { PublicBook } from "@/lib/types";
 import type { PenNameRef } from "@/lib/pen-names";
@@ -85,7 +86,10 @@ export default async function GiftPage({
           <div className="min-w-0">
             <p className="font-serif text-lg break-words">{book.title}</p>
             {byline && <p className="text-sm text-muted">nga {byline}</p>}
-            <p className="mt-1 font-semibold">{formatCatalogPriceLabel(book.price_all)}</p>
+            <p className="mt-1 font-semibold">
+              {/* sp8 a: a gift costs today's price, as in the cart. */}
+              <CardPrice book={book} />
+            </p>
           </div>
         </div>
         <form action={saveGift.bind(null, id, itemId)} className="mt-8 flex flex-col gap-5">

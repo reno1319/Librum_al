@@ -35,7 +35,7 @@ type Sale = NonNullable<SaleState["sale"]>;
 const COPY = {
   author: {
     title: "Ofertë",
-    intro: "Ulni çmimin për disa ditë. Lexuesit shohin çmimin e zakonshëm të vizatuar dhe ditën kur mbaron oferta.",
+    intro: "Ulni çmimin për disa ditë. Lexuesit shohin çmimin e zakonshëm të hequr me vijë dhe ditën kur mbaron oferta.",
     on: "Oferta po zbatohet",
     planned: "Oferta e planifikuar",
     days: formatSaleDays,
