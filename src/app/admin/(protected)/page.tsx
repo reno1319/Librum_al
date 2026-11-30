@@ -33,6 +33,13 @@ import {
 import { runPreorderJobAsOwner } from "./preorder-job-actions";
 import { FailedPreorderEmails } from "./failed-preorder-emails";
 import { SiteTotals } from "./site-totals";
+import {
+  buildEditorToday,
+  describeDrafts,
+  describeNextScheduled,
+  EDITOR_SOON_DAYS,
+  type EditorTodayPost,
+} from "../editor-today-logic";
 
 export const metadata: Metadata = {
   title: "Today",
@@ -185,6 +192,19 @@ export default async function AdminPage({
   const feedbackFailed = Boolean(feedbackResult?.error);
   const openFeedback = parseAdminFeedbackRows(feedbackResult?.data);
 
+  // ED1: the Editor role's own Today (blog only). Every other role's
+  // page is unchanged and never runs this read.
+  const showEditorBlog = role === "editor";
+  const editorPostsResult = showEditorBlog
+    ? await supabase
+        .from("blog_posts")
+        .select("id, title, status, published_at, updated_at")
+        .returns<EditorTodayPost[]>()
+    : null;
+  const editorBlogFailed = Boolean(editorPostsResult?.error);
+  const editorToday = showEditorBlog ? buildEditorToday(editorPostsResult?.data ?? [], new Date()) : null;
+  const shownTodoItems = editorToday ? editorToday.todo : todoItems;
+
   const activityResult = showActivity ? await listAdminAuditEvents({ limit: 5 }) : null;
   const activity: AuditEventRow[] = activityResult?.ok ? activityResult.data : [];
 
@@ -232,6 +252,22 @@ export default async function AdminPage({
       failed: feedbackFailed,
       count: openFeedback.length,
       oldestAt: openFeedback[openFeedback.length - 1]?.createdAt ?? null,
+    },
+    editorToday !== null && {
+      key: "blog-drafts",
+      href: "/admin/blog?status=draft",
+      label: "Blog drafts",
+      failed: editorBlogFailed,
+      count: editorToday.draftCount,
+      line: describeDrafts(editorToday.draftCount),
+    },
+    editorToday !== null && {
+      key: "blog-scheduled",
+      href: "/admin/blog?status=scheduled",
+      label: "Scheduled posts",
+      failed: editorBlogFailed,
+      count: editorToday.scheduledCount,
+      line: describeNextScheduled(editorToday.scheduledCount, editorToday.nextScheduledAt),
     },
     showRefunds && {
       key: "refunds",
@@ -295,7 +331,11 @@ export default async function AdminPage({
                 {tile.failed ? "—" : tile.count}
               </p>
               <p className="mt-1 text-[0.8125rem] text-muted">
-                {tile.failed ? "Couldn’t load. Open the page to check." : describeTileWaiting(tile.count, tile.oldestAt)}
+                {tile.failed
+                  ? "Couldn’t load. Open the page to check."
+                  : "line" in tile
+                    ? tile.line
+                    : describeTileWaiting(tile.count, tile.oldestAt)}
               </p>
             </Link>
           ))}
@@ -316,17 +356,26 @@ export default async function AdminPage({
           <h2 id="today-todo" className="font-serif text-[1.375rem] font-bold text-primary md:text-2xl">
             To do
           </h2>
-          <p className="mt-1 mb-4 text-sm text-muted">Oldest first. Each item opens the page where you act on it.</p>
+          <p className="mt-1 mb-4 text-sm text-muted">
+            {editorToday
+              ? `Posts going live in the next ${EDITOR_SOON_DAYS} days, soonest first, then your latest drafts.`
+              : "Oldest first. Each item opens the page where you act on it."}
+          </p>
+          {editorBlogFailed && (
+            <p role="alert" className="mb-3 text-sm text-red-700">
+              Blog posts couldn’t be loaded. Open Blog to check.
+            </p>
+          )}
           {(reportsFailed || refundsFailed || reviewsFailed || readerReviewsFailed) && (
             <p role="alert" className="mb-3 text-sm text-red-700">
               Some items couldn’t be loaded. Open Books, Reader reviews, Book reports or Refund requests to check.
             </p>
           )}
-          {todoItems.length === 0 ? (
+          {shownTodoItems.length === 0 ? (
             <p className="border-t border-border pt-4 text-sm text-muted">Nothing waiting.</p>
           ) : (
             <ul className="flex flex-col">
-              {todoItems.map((item) => (
+              {shownTodoItems.map((item) => (
                 <li
                   key={item.key}
                   className="flex flex-col gap-2.5 border-t border-border py-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3"

@@ -20,6 +20,8 @@ import type { Book, DiscountCode } from "@/lib/types";
 import type { Metadata } from "next";
 import { pageErrorMessage, pageSuccessMessage } from "@/lib/page-messages";
 import { ROYALTY_DISCOUNT_NOTE } from "@/lib/royalty";
+import { discountCodeShareable, discountLinkTargets } from "@/lib/discount-link";
+import { DiscountLinkButtons } from "@/components/discount-link-buttons";
 
 export const metadata: Metadata = {
   title: "Zbritjet",
@@ -30,7 +32,7 @@ export const metadata: Metadata = {
 // route audit (discount_codes' discount columns are rendered below).
 export const dynamic = "force-dynamic";
 
-type DiscountCodeWithBook = DiscountCode & { books: Pick<Book, "title"> | null };
+type DiscountCodeWithBook = DiscountCode & { books: Pick<Book, "title" | "status"> | null };
 
 export default async function DiscountsPage({
   searchParams,
@@ -63,7 +65,7 @@ export default async function DiscountsPage({
 
   const { data: codes } = await supabase
     .from("discount_codes")
-    .select("*, books(title)")
+    .select("*, books(title, status)")
     .eq("author_id", user!.id)
     .order("created_at", { ascending: false })
     .returns<DiscountCodeWithBook[]>();
@@ -240,6 +242,11 @@ export default async function DiscountsPage({
           // as lek; checkout refuses it (discount_not_applicable).
           const discount = describeDiscountCode(code);
           const uses = usesByCode ? (usesByCode.get(code.id) ?? 0) : null;
+          // X4 (x4s3 a): a ready link only for a code that works now.
+          const link =
+            code.books && discountCodeShareable(code, uses, code.books.status)
+              ? discountLinkTargets({ id: code.book_id, title: code.books.title }, code.code)
+              : null;
 
           return (
             <li
@@ -261,6 +268,11 @@ export default async function DiscountsPage({
                     (!code.max_uses ? ` · Përdorur: ${uses}` : ` · Përdorur: ${uses} nga ${code.max_uses}`)}
                   {!code.active && " · Çaktivizuar"}
                 </p>
+                {link && (
+                  <div className="mt-2">
+                    <DiscountLinkButtons url={link.url} whatsapp={link.whatsapp} code={code.code} />
+                  </div>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <form action={toggleDiscountCode.bind(null, code.id, code.active)}>
