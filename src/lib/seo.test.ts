@@ -82,6 +82,34 @@ describe("buildBookJsonLd", () => {
     });
   });
 
+  it("has the sale price, valid until the sale's last day, while a sale is on (P7)", () => {
+    expect(build({ sale_price_all: 299, sale_ends_on: "2026-12-05" }, { paidCheckoutOn: true }).offers).toEqual({
+      "@type": "Offer",
+      url: `${ORIGIN}/libra/${BOOK.id}`,
+      price: 299,
+      priceCurrency: "ALL",
+      priceValidUntil: "2026-12-05",
+      availability: "https://schema.org/InStock",
+    });
+  });
+
+  it("keeps the normal price, with no end date, when no valid sale is on", () => {
+    for (const sale of [
+      { sale_price_all: null, sale_ends_on: null },
+      { sale_price_all: 299, sale_ends_on: null },
+      { sale_price_all: 499, sale_ends_on: "2026-12-05" },
+      { sale_price_all: 50, sale_ends_on: "2026-12-05" },
+    ]) {
+      const offers = build(sale, { paidCheckoutOn: true }).offers as Record<string, unknown>;
+      expect(offers.price).toBe(499);
+      expect(offers).not.toHaveProperty("priceValidUntil");
+    }
+  });
+
+  it("has no price during a sale while paid checkout is off", () => {
+    expect(build({ sale_price_all: 299, sale_ends_on: "2026-12-05" })).not.toHaveProperty("offers");
+  });
+
   it("never has a price for a free or unpriced book", () => {
     expect(build({ price_all: 0 }, { paidCheckoutOn: true })).not.toHaveProperty("offers");
     expect(build({ price_all: null }, { paidCheckoutOn: true })).not.toHaveProperty("offers");
