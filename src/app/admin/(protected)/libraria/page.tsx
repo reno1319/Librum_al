@@ -502,7 +502,7 @@ function SlideForm({
           className="text-sm file:mr-3 file:rounded-full file:border file:border-primary file:bg-transparent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary"
         />
         <span className="text-xs font-normal text-muted">
-          JPG or PNG under 5 MB. Wide: about 2400 × 640 pixels. The left side sits behind the cover and words.
+          JPG or PNG under 5 MB. Wide: about 2400 × 800 pixels, main subject on the right. The left side sits behind the cover and words.
         </span>
       </label>
 

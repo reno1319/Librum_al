@@ -141,6 +141,8 @@ describe("AdminLibrariaPage", () => {
     expect(html).toContain("Add a slide");
     expect(html).not.toContain('name="slideId"');
     expect(html).toMatch(/<input[^>]*data-slide-picture="wide"[^>]*required=""/);
+    // wb3 a (2026-11-30): the banner is full width and taller now.
+    expect(html).toContain("Wide: about 2400 × 800 pixels, main subject on the right.");
     // Two-pictures fix: the pictures never travel inside the form (no
     // name); the form carries only their waiting-file names.
     expect(html).not.toMatch(/<input[^>]*type="file"[^>]*name=/);
