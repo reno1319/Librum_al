@@ -514,9 +514,10 @@ describe("BookDetailPage: redesign step 3", () => {
   it("a paid book's price card carries the mockup's three lines and the existing security note", async () => {
     const html = await render({ user: { id: "reader" } });
     expect(html).toContain(">Blej librin</button>");
-    // P1: EPUB and DRM sit in their own smaller spans; the words are the same.
-    expect(html.replace(/<[^>]+>/g, "")).toContain("EPUB, pa DRM. Lexojeni në telefon, tablet ose lexues elektronik.");
-    expect(html).toContain("Shkarkojeni kurdo nga Biblioteka juaj në Librum.");
+    // Amazon page (Renato 10:46): his three lines; EPUB sits in its own
+    // smaller span. "pa DRM" moved to the Formati detail line.
+    expect(html.replace(/<[^>]+>/g, "")).toContain("EPUB mund ta lexoni në telefon, tablet ose lexues elektronik.");
+    expect(html).toContain("Shkarkojeni nga Biblioteka juaj në Librum.");
     expect(html).toContain("Paguani me kartë.");
     expect(html).not.toContain("POK app");
     expect(html).toMatch(/Pagesë e sigurt( me POK)?\./);
@@ -534,6 +535,30 @@ describe("BookDetailPage: redesign step 3", () => {
     const html = await render({ user: null, book: { ...BOOK_ROW, genre: "Poezi" } });
     expect(html).toContain('aria-label="Rruga e navigimit"');
     expect(html).toContain('href="/librari?genre=Poezi"');
+  });
+
+  // BK2 (bk2 a): Libraria › Ebook › genre › title, "Ebook" as plain text.
+  it("BK2: the breadcrumb reads Libraria, Ebook, the genre, the title", async () => {
+    const html = await render({ user: null, book: { ...BOOK_ROW, genre: "Poezi" } });
+    const nav = html.slice(html.indexOf('aria-label="Rruga e navigimit"'), html.indexOf("</nav>"));
+    const at = (t: string) => nav.indexOf(t);
+    expect(at(">Libraria</a>")).toBeGreaterThan(0);
+    expect(at("<li>Ebook</li>")).toBeGreaterThan(at(">Libraria</a>"));
+    expect(at(">Poezi</a>")).toBeGreaterThan(at("<li>Ebook</li>"));
+    expect(at('aria-current="page"')).toBeGreaterThan(at(">Poezi</a>"));
+  });
+
+  it("BK2: with no genre the breadcrumb is Libraria, Ebook, the title", async () => {
+    const html = await render({ user: null, book: { ...BOOK_ROW, genre: null } });
+    const nav = html.slice(html.indexOf('aria-label="Rruga e navigimit"'), html.indexOf("</nav>"));
+    expect(nav).toContain("<li>Ebook</li>");
+    expect(nav).not.toContain("?genre=");
+  });
+
+  // BK1: no "click the cover" hint.
+  it("BK1: no 'Klikoni ballinën' hint under the cover", async () => {
+    const html = await render({ user: null });
+    expect(html).not.toContain("Klikoni ballinën");
   });
 
   // FIX1 (X4): no star row until the first review.
@@ -644,18 +669,18 @@ describe("BookDetailPage: P1 design B", () => {
   });
 
   // DR1 fix 1: on phones the one price box sits under the title block,
-  // by visual order only; DR1 fix 4: serif section headings.
+  // by visual order only. Amazon page (fs1 a): sans 21px bold headings.
   // Patch A: on phones a 7.5rem cover sits beside the title (row 1), the
   // box is row 2 and the rest row 3.
   it("phone order: cover beside the title, then the one price box, then the description", async () => {
     const html = await render({});
     expect(html.match(/id="blerja"/g)).toHaveLength(1);
     expect(html).toContain('grid grid-cols-[7.5rem_minmax(0,1fr)]');
-    expect(html).toContain('<div class="min-w-0 max-md:contents"><div class="max-md:col-start-2 max-md:row-start-1 max-md:self-center"><h1');
-    expect(html).toMatch(/<div class="max-md:col-span-2 max-md:row-start-3"><hr class="my-4 max-md:mt-0 /);
+    expect(html).toContain('<div class="min-w-0 max-md:contents lg:pr-5 lg:pl-[3.125rem]"><div class="max-md:col-start-2 max-md:row-start-1 max-md:self-center"><h1');
+    expect(html).toMatch(/<div class="max-md:col-span-2 max-md:row-start-3"><hr class="my-3.5 /);
     expect(html).toMatch(/<aside aria-label="Çmimi dhe marrja e librit" class="w-full max-md:col-span-2 max-md:row-start-2 md:col-start-2 lg:col-start-3 lg:row-start-1">/);
-    expect(html).toContain('<h2 class="font-serif text-2xl font-normal text-primary">Rreth autorit</h2>');
-    expect(html).toContain('<h2 class="font-serif text-2xl font-normal text-primary">Vlerësimet</h2>');
+    expect(html).toContain('<h2 id="rreth-autorit-titulli" class="text-xl leading-7 font-bold text-foreground md:text-[1.3125rem]">Rreth autorit</h2>');
+    expect(html).toContain('<h2 class="text-xl leading-7 font-bold text-foreground md:text-[1.3125rem]">Vlerësimet</h2>');
   });
 
   it("an ordinary book: the pen name, linked to its page, then (Autor)", async () => {
@@ -664,12 +689,18 @@ describe("BookDetailPage: P1 design B", () => {
     expect(html).toMatch(/href="\/autore\/pen-an-author"[^>]*>An Author<\/a> <span class="text-muted">\(Autor\)<\/span>/);
   });
 
-  it("the price box: a gold pill main action (patch A, 1a), the sample as an outline pill and on the cover, WhatsApp and copy link", async () => {
+  // Amazon page (items 28, 29): the sample left the box for under the
+  // cover; save-for-later is the heart on the cover.
+  it("the price box: a gold pill main action (patch A, 1a), the sample under the cover, the heart on it, WhatsApp and copy link", async () => {
     const html = await render({ user: { id: "reader" } });
     const box = html.slice(html.indexOf('id="blerja"'), html.indexOf("</aside>"));
     expect(box).toMatch(/<button type="submit" class="[^"]*rounded-full bg-accent [^"]*text-accent-foreground[^"]*">Blej librin<\/button>/);
-    expect(box).toMatch(/<button type="button" class="[^"]*rounded-full border border-primary[^"]*">Lexo një pjesë<\/button>/);
-    expect(box).toContain(">Ruaje për më vonë</button>");
+    expect(box).not.toContain("Lexo një pjesë");
+    expect(box).not.toContain("Ruaje për më vonë");
+    const cover = html.slice(html.indexOf('data-cover-column=""'), html.indexOf("max-md:contents"));
+    expect(cover).toMatch(/<button type="button" class="[^"]*rounded-full border border-foreground[^"]*">Lexo një pjesë<\/button>/);
+    expect(cover).toMatch(/<button type="submit" aria-label="Ruaje për më vonë" aria-pressed="false"/);
+    expect(cover).toContain('aria-label="Ndajeni librin"');
     // SOCIAL (soc2): logos only -- WhatsApp, Facebook, X, LinkedIn, then
     // Copy link (a plain link to this page without JavaScript). The phone
     // menu button is never in the server HTML.
@@ -679,7 +710,7 @@ describe("BookDetailPage: P1 design B", () => {
     ]);
     expect(box).toMatch(/<a href="[^"]*\/libra\/11111111-1111-4111-8111-111111111111" aria-label="Kopjo lidhjen"/);
     expect(box).not.toContain("Më shumë mënyra për ta ndarë");
-    expect(html).toMatch(/<button type="button" class="[^"]*rounded-full[^"]*">Shiko brenda<\/button>/);
+    expect(html).not.toContain("Shiko brenda");
   });
 
   it("an owner gets no sample anywhere (unchanged rule)", async () => {
@@ -784,6 +815,32 @@ describe("BookDetailPage: patch A buy box and sticky bar", () => {
     }
   });
 
+  // P7a (item 1, bp13 a): a sale on today. BOOK_ROW costs 250 lekë.
+  it("a sale: the box shows Ofertë, the struck normal price and the end day; no promo code; the bar shows the sale price", async () => {
+    const html = await render({ user: { id: "reader" }, book: { ...BOOK_ROW, sale_price_all: 199, sale_ends_on: "2026-12-05", sale_last_ended_at: null } });
+    const box = html.slice(html.indexOf('id="blerja"'), html.indexOf("</aside>"));
+    expect(box).toContain(">Ofertë<");
+    expect(box).toContain("−20%");
+    expect(box).toContain("199 lekë");
+    expect(box).toContain("Çmimi i zakonshëm: <s>250 lekë</s>");
+    expect(box).toContain("Oferta mbaron më 5 dhjetor");
+    expect(box).toContain("Blej librin");
+    expect(html).not.toContain('name="code"');
+    expect(html).not.toContain("Keni një kod promocional");
+    const b = bar(html)!;
+    expect(b).toContain("199 lekë");
+    expect(b).toContain("<s");
+    expect(b).not.toContain("−20%");
+  });
+
+  it("no sale columns, or a sale not below the normal price: the normal box", async () => {
+    for (const book of [BOOK_ROW, { ...BOOK_ROW, sale_price_all: 250, sale_ends_on: "2026-12-05" }]) {
+      const html = await render({ user: { id: "reader" }, book });
+      expect(html).not.toContain(">Ofertë<");
+      expect(html).toContain("Keni një kod promocional");
+    }
+  });
+
   it("the promo code sits in a closed <details>, same input name", async () => {
     const html = await render({ user: { id: "reader" } });
     expect(html).toMatch(/<details class="[^"]*"><summary class="[^"]*min-h-11[^"]*">Keni një kod promocional\?<\/summary><input type="text" [^>]*name="code"\/><\/details>/);
@@ -792,7 +849,9 @@ describe("BookDetailPage: patch A buy box and sticky bar", () => {
 
   it("no rating line under the title before the first review; one quiet line in the empty section, none for the owner", async () => {
     const reader = await render({ user: { id: "reader" } });
-    expect(reader).not.toContain('href="#vleresimet"');
+    // Amazon page P2: the section bar links to the reviews too, so
+    // the check is on the rating line itself.
+    expect(reader).not.toContain("data-rating-line");
     expect(reader).toContain("Ende pa vlerësime. Vlerësimi i parë mund të jetë i juaji, pasi ta lexoni librin.");
     expect(reader).not.toContain("Ende nuk ka vlerësime.");
     const owner = await render({ user: { id: "reader" }, owns: true });
@@ -812,6 +871,6 @@ describe("BookDetailPage: patch A buy box and sticky bar", () => {
 
   it("the page leaves room for the bar on phones and sizes card genre labels on this page only", async () => {
     const html = await render({ user: { id: "reader" } });
-    expect(html).toMatch(/^<div class="flex flex-1 flex-col bg-surface max-md:pb-20 \[&amp;_\[data-card-genre\]\]:text-\[0.8125rem\]/);
+    expect(html).toMatch(/^<div class="flex flex-1 flex-col bg-surface max-md:pb-20 \[&amp;_.font-serif\]:font-sans \[&amp;_\[data-card-genre\]\]:text-\[0.8125rem\]/);
   });
 });

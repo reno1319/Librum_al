@@ -90,15 +90,17 @@ describe("null-priced books are excluded from every discovery surface", () => {
     expect(source).toContain('.not("price_all", "is", null)');
   });
 
-  it("book detail excludes them from ALL THREE of its rails, not just one", () => {
-    // series neighbours, more-by-author, and you-might-like. One rail
-    // left unfiltered would keep surfacing unbuyable books from the
-    // page of a book the reader is already looking at.
+  it("book detail excludes them from BOTH of its rails, not just one", () => {
+    // series neighbours and you-might-like (Amazon page, md1 a: the
+    // more-by-author shelf is gone). One rail left unfiltered would keep
+    // surfacing unbuyable books from the page of a book the reader is
+    // already looking at.
     const source = code(read("libra/[id]/page.tsx"));
-    // P1: plus the "N libra në Librum" count, which counts exactly the
-    // books "More by" may list.
+    // P1: plus the "N libra në Librum" count. Amazon page P2: plus the
+    // shelf's "Nga <autori>" and category chips, and the bundle list.
+    // Amazon page P5: plus the "bought together" books read.
     const occurrences = source.split('.not("price_all", "is", null)').length - 1;
-    expect(occurrences).toBe(4);
+    expect(occurrences).toBe(7);
   });
 
   // LR1 (lr1-6 c): Libraria has no price filter and no sort any more;
@@ -183,11 +185,16 @@ describe("no active book surface renders a dollar sign or a legacy USD formatter
   });
 
   it("the book card and the author row both render the one catalog label", () => {
-    for (const file of ["../../components/book-card.tsx", "../../components/author-book-row.tsx"]) {
+    // P7b: the book card prices through CardPrice, which shows the same
+    // catalog label whenever no sale is on.
+    for (const file of ["../../components/sale-price.tsx", "../../components/author-book-row.tsx"]) {
       const source = code(read(file));
       expect(source).toContain("formatCatalogPriceLabel(book.price_all)");
       expect(source).not.toContain("price_cents");
     }
+    const card = code(read("../../components/book-card.tsx"));
+    expect(card).toContain("<CardPrice book={book} />");
+    expect(card).not.toContain("price_cents");
   });
 });
 

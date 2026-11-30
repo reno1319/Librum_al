@@ -8,6 +8,8 @@ import { Alert } from "@/components/ui/alert";
 import { buttonClasses } from "@/components/ui/button";
 import { resolveBookByline } from "@/lib/book-byline";
 import { cartCountLabel, cartLineBuyable, cartTotal, lekLabel } from "@/lib/cart";
+import { CardPrice } from "@/components/sale-price";
+import { cartSaleEndedNote } from "@/lib/book-sale";
 import { pageErrorMessage } from "@/lib/page-messages";
 import { removeFromCart } from "./actions";
 import { readCartLines } from "./cart-lines";
@@ -72,6 +74,8 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
                   ? supabase.storage.from("covers").getPublicUrl(book.cover_path).data.publicUrl
                   : null;
                 const byline = book ? resolveBookByline(book) : null;
+                // sp8 a: a line whose sale ended after it was added says so.
+                const endedNote = buyable ? cartSaleEndedNote(book!, line.created_at) : null;
                 return (
                   <li key={line.id} className="flex gap-4 py-5">
                     {coverUrl ? (
@@ -109,7 +113,14 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
                         </form>
                       </div>
                     </div>
-                    {buyable && <p className="shrink-0 font-semibold">{lekLabel(book!.price_all as number)}</p>}
+                    {buyable && (
+                      <div className="shrink-0 text-right">
+                        <p className="font-semibold">
+                          <CardPrice book={book!} stacked />
+                        </p>
+                        {endedNote && <p className="mt-0.5 max-w-40 text-[0.8125rem] text-muted sm:max-w-none">{endedNote}</p>}
+                      </div>
+                    )}
                   </li>
                 );
               })}

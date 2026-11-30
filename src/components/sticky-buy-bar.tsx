@@ -15,7 +15,8 @@ export function StickyBuyBar({
 }: {
   targetId: string;
   title: string;
-  price: string;
+  // P7: a sale shows "−25% 299 lekë 399 lekë" (struck), a ReactNode.
+  price: React.ReactNode;
   children: React.ReactNode;
 }) {
   const [show, setShow] = useState(false);

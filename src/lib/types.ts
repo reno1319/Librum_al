@@ -108,6 +108,12 @@ export type Book = {
   // author's "only on Librum" tick, false on a public-domain edition (a
   // free classic never qualifies). Optional like lbn.
   only_on_librum?: boolean;
+  // P7 sale price (public_books only): set only while a sale is on
+  // today (Tirana days); sale_last_ended_at is when the latest sale
+  // ended, for the cart's "Oferta mbaroi" note. See src/lib/book-sale.ts.
+  sale_price_all?: number | null;
+  sale_ends_on?: string | null;
+  sale_last_ended_at?: string | null;
   genre: string | null;
   series_id: string | null;
   series_position: number | null;
@@ -262,6 +268,8 @@ export type PublicReview = {
   // approved this review ("Autor në Librum" tag); frozen then, never
   // which pen name.
   reviewer_is_author: boolean;
+  // P6 (item 17): the optional title, null when there is none.
+  title: string | null;
 };
 
 export type Contributor = {

@@ -7,6 +7,8 @@ import { Alert } from "@/components/ui/alert";
 import { buttonClasses } from "@/components/ui/button";
 import { CARD_PAYMENT_SOON_LINE, PAY_PRESSED_LINE, cartLineBuyable, cartTotal, lekLabel } from "@/lib/cart";
 import { pressPay } from "../actions";
+import { CardPrice } from "@/components/sale-price";
+import { cartSaleEndedNote } from "@/lib/book-sale";
 import { readCartLines } from "../cart-lines";
 
 // CART (Renato 2026-11-25, c1 a): the last step. Card payment is not
@@ -42,15 +44,22 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
       <div className="mt-6 max-w-xl rounded-[12px] border border-border bg-surface p-5">
         <h2 className="font-semibold">Porosia juaj</h2>
         <ul className="mt-3 divide-y divide-border text-sm">
-          {lines.map((line) => (
+          {lines.map((line) => {
+            // sp8 a: a line whose sale ended after it was added says so.
+            const endedNote = cartSaleEndedNote(line.book!, line.created_at);
+            return (
             <li key={line.id} className="flex justify-between gap-4 py-2.5">
               <span className="min-w-0 break-words">
                 {line.book!.title}
                 {line.gift_email && <span className="text-muted"> · dhuratë për {line.gift_email}</span>}
               </span>
-              <span className="shrink-0">{lekLabel(line.book!.price_all as number)}</span>
+              <span className="shrink-0 text-right">
+                <CardPrice book={line.book!} stacked />
+                {endedNote && <span className="block text-[0.8125rem] text-muted">{endedNote}</span>}
+              </span>
             </li>
-          ))}
+            );
+          })}
         </ul>
         <div className="mt-3 flex items-baseline justify-between border-t border-border pt-3">
           <span className="font-semibold">Totali</span>

@@ -169,18 +169,23 @@ describe("AUTHOR-1C privacy contract: books/[id]/page.tsx's reviewer join no lon
     // BD13: plus the verified-purchase flag (5a) and the author tag, still
     // no account column.
     expect(source).toContain(
-      '.select("id, book_id, rating, body, created_at, reviewer_name, verified, reviewer_is_author")',
+      '.select("id, book_id, rating, body, created_at, reviewer_name, verified, reviewer_is_author, title")',
     );
     expect(source).not.toMatch(/profiles\(display_name\)/);
     expect(source).not.toMatch(/\.from\("public_reviews"\)\s*\.select\("[^"]*reader_id/);
   });
 
   it("review names show reviewer_name with a generic fallback, never a profiles field", () => {
+    // Amazon page P3: one review is drawn by ReviewListItem (book page
+    // and the all-reviews page), so the rule is checked there.
+    const item = readSrc("components/review-list-item.tsx");
+    expect(source).toContain("<ReviewListItem key={review.id} review={review} />");
     // BD13: the fallback text moved to src/lib/reader-reviews.ts.
-    expect(source).toContain("review.reviewer_name ?? ANONYMOUS_REVIEWER_NAME");
+    expect(item).toContain("review.reviewer_name ?? ANONYMOUS_REVIEWER_NAME");
     // BD13: an author reviewer gets only the neutral tag, never a pen name.
-    expect(source).toContain("{review.reviewer_is_author && (");
-    expect(source).toContain("{AUTHOR_REVIEWER_LABEL}");
+    expect(item).toContain("{review.reviewer_is_author && (");
+    expect(item).toContain("{AUTHOR_REVIEWER_LABEL}");
+    expect(item).not.toMatch(/review\.profiles/);
     expect(source).not.toMatch(/review\.profiles[^`]/); // the one hit left is a backticked comment
   });
 
@@ -190,7 +195,10 @@ describe("AUTHOR-1C privacy contract: books/[id]/page.tsx's reviewer join no lon
   it("every author-attribution select on this page reads the pen name view, never the base profiles table", () => {
     expect(source).toContain('.select("*, pen:public_pen_names(id, name, bio, avatar_path, links)")');
     const shelfSelects = source.match(/\.select\("\*, pen:public_pen_names\(id, name\)"\)/g) ?? [];
-    expect(shelfSelects.length).toBe(2); // moreByAuthor + youMightLike
+    // youMightLike, plus the Amazon page P2 shelf chips "Nga <autori>"
+    // and one per category. Amazon page P5: plus the "bought together"
+    // books (chip "Blerë bashkë me këtë" and "Blihen shpesh bashkë").
+    expect(shelfSelects.length).toBe(4);
     expect(source).not.toMatch(/public_author_profiles\(/);
     expect(source).not.toMatch(/profiles\(display_name, public_author_name/);
   });

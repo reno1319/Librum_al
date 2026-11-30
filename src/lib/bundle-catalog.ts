@@ -1,7 +1,7 @@
 // ALL-WIRING-5: the bundle-specific decisions that sit on top of the
 // shared whole-ALL catalog primitives in ./catalog-price. Pure: no
-// import other than that module, no database, provider or environment
-// access, so every rule here is unit-testable without a page.
+// import other than that module (and P7b's pure ./book-sale), no
+// database, provider or environment access, so every rule here is unit-testable without a page.
 //
 // A bundle's price is `bundles.price_all`, with exactly the same
 // three-way meaning a book's has (null = no authored ALL price, 0 =
@@ -10,6 +10,7 @@
 // price, not as a fallback, not as a free/paid signal.
 
 import { formatCatalogAmountAll, resolveCatalogPriceState } from "@/lib/catalog-price";
+import { priceTodayAll, type SaleFields } from "@/lib/book-sale";
 
 /**
  * What a bundle page may claim about buying the books separately.
@@ -67,6 +68,17 @@ export function resolveBundleSavingsAll(
   if (!Number.isSafeInteger(originalTotalAll) || !(savingsAll > 0)) return { show: false };
 
   return { show: true, originalTotalAll, savingsAll };
+}
+
+/**
+ * P7b (bb1 a): the members as the comparison counts them, each at the
+ * price a reader pays today (the sale price while a sale is on). An
+ * unresolvable member stays null, so the comparison is still withheld.
+ */
+export function bundleMembersAtTodayPrice(
+  members: ReadonlyArray<SaleFields | null>,
+): BundleSavingsMember[] {
+  return members.map((member) => (member ? { price_all: priceTodayAll(member) } : null));
 }
 
 /** The "bought separately" comparison line, or null when it is withheld. */

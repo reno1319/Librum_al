@@ -277,15 +277,17 @@ begin
   -- D, migration 20261107140000: word_count appended after that; X19,
   -- migration 20261121180000: original_title appended after that; LBN,
   -- migration 20261124190000: lbn appended after that; LR1 patch 2,
-  -- migration 20261125150000: only_on_librum appended after that)
+  -- migration 20261125150000: only_on_librum appended after that; P7,
+  -- migration 20261128200000: sale_price_all, sale_ends_on and
+  -- sale_last_ended_at appended after that)
   perform pg_temp.assert(pg_temp.cols('public.public_books') =
-    'id,title,subtitle,description,preview_text,keywords,isbn,language,publisher,edition,original_publication_date,genre,series_id,series_position,price_cents,cover_path,status,published_at,created_at,updated_at,price_all,librum_choice_at,pen_name_id,original_author,categories,is_adult,reading_age_min,edition_number,pd_work_id,pd_editor_credit,release_date,book_type,word_count,original_title,lbn,only_on_librum',
+    'id,title,subtitle,description,preview_text,keywords,isbn,language,publisher,edition,original_publication_date,genre,series_id,series_position,price_cents,cover_path,status,published_at,created_at,updated_at,price_all,librum_choice_at,pen_name_id,original_author,categories,is_adult,reading_age_min,edition_number,pd_work_id,pd_editor_credit,release_date,book_type,word_count,original_title,lbn,only_on_librum,sale_price_all,sale_ends_on,sale_last_ended_at',
     'part1: public_books columns (no author_id, file_path, pen_name)');
   perform pg_temp.assert(pg_temp.cols('public.public_series') = 'id,title,pen_name_id,created_at', 'part1: public_series columns');
   perform pg_temp.assert(pg_temp.cols('public.public_bundles') =
     'id,title,description,price_cents,status,created_at,updated_at,price_all,pen_name_id', 'part1: public_bundles columns');
-  perform pg_temp.assert(pg_temp.cols('public.public_reviews') = 'id,book_id,rating,body,created_at,reviewer_name,verified,reviewer_is_author',
-    'part1: public_reviews columns (no reader_id; BD13 adds verified and reviewer_is_author)');
+  perform pg_temp.assert(pg_temp.cols('public.public_reviews') = 'id,book_id,rating,body,created_at,reviewer_name,verified,reviewer_is_author,title',
+    'part1: public_reviews columns (no reader_id; BD13 adds verified and reviewer_is_author; P6 appends title)');
   perform pg_temp.assert(pg_temp.cols('public.reader_bundle_purchases') =
     'id,stripe_checkout_session_id,stripe_payment_intent_id,bundle_id,bundle_title,reader_id,bundle_price_cents_at_checkout,total_amount_cents,items,protection_expires_at,fulfilled_at,refunded_at,created_at,regime,currency,royalty_rate_bps',
     'part1: reader_bundle_purchases columns (no author_id)');

@@ -27,23 +27,25 @@ describe("Book Detail: Subtitle near the Title", () => {
     expect(heroBlock).not.toContain("${book.subtitle}");
   });
 
-  // REDESIGN STEP 3 (brief P2): the subtitle is now a muted italic
-  // serif line, as in the A2 mockup -- still visually secondary: muted,
-  // italic and smaller, never the h1's own green upright display size.
-  it("is visually secondary (muted italic, not the h1's own treatment)", () => {
+  // Amazon page (fs1 a, 11-28): one sans font, so the subtitle is a plain
+  // muted line -- still visually secondary: muted and smaller, never the
+  // h1's own display size.
+  it("is visually secondary (muted, smaller, not the h1's own treatment)", () => {
     const subtitleLine = source.match(/\{book\.subtitle && \([\s\S]*?\)\)?\}/)![0];
     expect(subtitleLine).toContain("text-muted");
-    expect(subtitleLine).toContain("italic");
+    expect(subtitleLine).toContain("text-base");
+    expect(subtitleLine).not.toContain("font-serif");
     expect(subtitleLine).not.toContain("text-primary");
     expect(subtitleLine).not.toMatch(/text-(4xl|5xl)|font-(semibold|bold)/);
   });
 });
 
-// P1 (design B, 2026-11-10): the details are now two lists -- a row of
-// tiles (Faqe, Kohë leximi, Gjuha, Botuar, Formati) and plain
-// "Label: value" lines for the rest. Every rule below is the old one.
+// P1 (design B, 2026-11-10): the details are two lists -- a row of
+// tiles and "Label: value" lines. Amazon page (items 5, 6): the tiles
+// add Botuesi and Mosha (Faqe, Kohë leximi, Gjuha, Botuesi, Botuar,
+// Mosha, Formati) and the lines moved lower on the page.
 describe("Book Detail: metadata tiles and rows, order and conditional rendering", () => {
-  const tiles = block('<dl data-detail-tiles=""', "</dl>");
+  const tiles = block("<TileStrip>", "</TileStrip>");
   const rows = block('<dl data-detail-rows=""', "</dl>");
 
   it("Format remains always visible, unconditional (the last tile)", () => {
@@ -51,8 +53,8 @@ describe("Book Detail: metadata tiles and rows, order and conditional rendering"
     expect(tiles).not.toContain("E-libër");
   });
 
-  it("tiles in the exact order: Faqe, Kohë leximi, Gjuha, Botuar, Formati", () => {
-    const labels = ["PAGE_ESTIMATE_LABEL", "READING_TIME_LABEL", 'label="Gjuha"', 'label="Botuar"', 'label="Formati"'];
+  it("tiles in the exact order: Faqe, Kohë leximi, Gjuha, Botuesi, Botuar, Mosha, Formati", () => {
+    const labels = ["PAGE_ESTIMATE_LABEL", "READING_TIME_LABEL", 'label="Gjuha"', 'label="Botuesi"', 'label="Botuar"', "READING_AGE_LABEL", 'label="Formati"'];
     const positions = labels.map((label) => {
       const idx = tiles.indexOf(label);
       expect(idx, `expected to find tile "${label}"`).toBeGreaterThan(-1);
@@ -147,7 +149,7 @@ describe("Book Detail: metadata tiles and rows, order and conditional rendering"
 
 describe("Book Detail: no exposure of internal/private fields", () => {
   it("never renders a storage path, only public-URL-derived image src or plain text metadata", () => {
-    for (const dl of [block('<dl data-detail-tiles=""', "</dl>"), block('<dl data-detail-rows=""', "</dl>")]) {
+    for (const dl of [block("<TileStrip>", "</TileStrip>"), block('<dl data-detail-rows=""', "</dl>")]) {
       expect(dl).not.toContain("file_path");
       expect(dl).not.toContain("cover_path");
     }
@@ -158,9 +160,12 @@ describe("Book Detail: no exposure of internal/private fields", () => {
 // first written, from public_reviews.created_at, via the shared Tirana
 // date helper -- never a raw ISO string or the runtime's own locale.
 describe("Book Detail: review date", () => {
-  const reviewItem = block("{allReviews.map((review) => (", "</li>");
+  // Amazon page P3: one review is drawn by ReviewListItem.
+  const itemSource = readFileSync(path.join(__dirname, "../../../../components/review-list-item.tsx"), "utf8");
+  const reviewItem = itemSource.slice(itemSource.indexOf("<li data-review"), itemSource.indexOf("</li>"));
 
   it("renders the review's created_at through formatTimestampAsDate inside a <time>", () => {
+    expect(source).toContain("<ReviewListItem key={review.id} review={review} />");
     expect(reviewItem).toContain("<time");
     expect(reviewItem).toContain("dateTime={review.created_at}");
     expect(reviewItem).toContain("{formatTimestampAsDate(review.created_at)}");
@@ -177,18 +182,19 @@ describe("Book Detail: review date", () => {
 });
 
 // Upload notes 3a (Enkelejd 11-06): no "E-libër" on the book page.
-// Upload notes C: the eyebrow is bookEyebrow() (type, then genre; tested
-// in src/lib/book-types.test.ts), shown only when it has something.
+// Upload notes C: the eyebrow is the book's type; BK3 (bk3 a): no genre
+// there any more, the breadcrumb shows it.
 describe("Book Detail: format wording", () => {
   it("never says E-libër", () => {
     expect(source).not.toMatch(/E-lib[eë]r/i);
   });
 
-  // P1 (design B): plain words under the byline, no capitals.
-  it("the eyebrow is the type and genre, and only when there is one", () => {
+  // Amazon page: the type, plain, right under the title.
+  it("the eyebrow is the type only, and only when there is one", () => {
     expect(source).toContain(
-      '{bookEyebrow(book) && (\n            <p className="mt-1 text-[0.8125rem] text-muted">{bookEyebrow(book)}</p>',
+      '{bookTypeOf(book) && (\n            <p data-book-type="" className="mt-0.5 text-base text-muted">{bookTypeOf(book)}</p>',
     );
+    expect(source).not.toContain("bookEyebrow");
   });
 
   it("Të dhënat e librit shows the type before the genres", () => {
@@ -205,7 +211,7 @@ describe("Book Detail: format wording", () => {
 // Kohë leximi (Renato 11-10 a) comes from the same count.
 describe("Book Detail: page estimate and reading time", () => {
   it("shows the Faqe tile first, and only with a count", () => {
-    const tiles = block('<dl data-detail-tiles=""', "</dl>");
+    const tiles = block("<TileStrip>", "</TileStrip>");
     expect(source).toContain("const pagesText = pageEstimateText(book.word_count);");
     expect(source).toContain("const readingTime = readingTimeText(book.word_count);");
     expect(tiles.indexOf("{pagesText && (")).toBeGreaterThan(0);

@@ -1,4 +1,5 @@
 import { formatCatalogAmountAll, resolveCatalogPriceState } from "@/lib/catalog-price";
+import { priceTodayAll } from "@/lib/book-sale";
 
 // CART (Renato 2026-11-25, item 32): the cart's pure rules and copy.
 // The database enforces the same rules (migration
@@ -50,6 +51,10 @@ export type CartBook = {
   price_all: number | null;
   status: string;
   cover_path: string | null;
+  // P7: public_books' sale columns (set only while a sale is on).
+  sale_price_all?: number | null;
+  sale_ends_on?: string | null;
+  sale_last_ended_at?: string | null;
 };
 
 // A row whose book is no longer live and paid (taken down, made free,
@@ -60,7 +65,7 @@ export function cartLineBuyable(book: CartBook | null | undefined): boolean {
 }
 
 export function cartTotal(lines: { book: CartBook | null | undefined }[]): number {
-  return lines.reduce((sum, line) => (cartLineBuyable(line.book) ? sum + (line.book!.price_all as number) : sum), 0);
+  return lines.reduce((sum, line) => (cartLineBuyable(line.book) ? sum + (priceTodayAll(line.book!) as number) : sum), 0);
 }
 
 export function lekLabel(amount: number): string {

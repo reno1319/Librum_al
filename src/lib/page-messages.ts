@@ -8,6 +8,10 @@
 import { AUTH_GENERIC_ERROR_MESSAGE } from "@/lib/auth-page-messages";
 
 export const PAGE_ERROR_MESSAGES: ReadonlySet<string> = new Set([
+  // P7a sale price (2026-11-28): the editor's price save while a sale is
+  // set (SALE_PRICE_LOCKED_MESSAGE, src/lib/book-sale.ts). The sale box's
+  // own answers travel as ?oferta=<word>, never as text.
+  "Çmimi i zakonshëm nuk ndryshon sa kohë ka ofertë. Mbyllni ofertën për ta ndryshuar.",
   // CSV-1 (2026-11-27, idea 35): Bilanci's "Shkarko të gjitha (CSV)".
   "Skedari nuk u krijua. Provoni përsëri.",
   "Ka shumë lëvizje për një skedar. Na shkruani te support@librum.al.",
@@ -157,6 +161,8 @@ export const PAGE_ERROR_MESSAGES: ReadonlySet<string> = new Set([
   "Kjo paketë nuk mund të blihet tani",
   "Kodi nuk u krijua dot. Provoni përsëri.",
   "Komenti mund të ketë deri në 4.000 karaktere.",
+  "Titulli mund të ketë deri në 80 karaktere.",
+  "Titulli ka shenja që nuk lejohen. Shkruajeni përsëri.",
   "Konfigurimi i pagesave bankare nuk është i disponueshëm ende.",
   "Ballina e ngarkuar ka skaduar ose nuk u lexua dot. Zgjidhni skedarin përsëri",
   "Ballina e ngarkuar nuk u lexua dot. Provoni përsëri",

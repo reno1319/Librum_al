@@ -253,7 +253,7 @@ select pg_temp.assert(
 select pg_temp.assert(
   (select a.attname from pg_attribute a
     where a.attrelid = 'public.public_books'::regclass and a.attnum > 0 and not a.attisdropped
-    order by a.attnum desc limit 1) in ('book_type', 'word_count', 'original_title', 'lbn', 'only_on_librum')
+    order by a.attnum desc limit 1) in ('book_type', 'word_count', 'original_title', 'lbn', 'only_on_librum', 'sale_price_all', 'sale_ends_on', 'sale_last_ended_at')
   and (select a.attnum from pg_attribute a
         where a.attrelid = 'public.public_books'::regclass and a.attname = 'book_type')
       = (select a.attnum + 1 from pg_attribute a
