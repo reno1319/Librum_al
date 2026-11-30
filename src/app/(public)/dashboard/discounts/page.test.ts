@@ -220,3 +220,50 @@ describe("DiscountsPage: max uses and use counts", () => {
     expect(rowFor(html, "SUMMER")).toContain("Vlen deri më 10 korrik 2027");
   });
 });
+
+// X4 (x4s3 a): "Kopjo lidhjen" + "WhatsApp" only for a code that works
+// now -- on, not expired, uses left, on a live book.
+describe("DiscountsPage: code links", () => {
+  beforeEach(() => {
+    vi.unstubAllEnvs();
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://librum.al");
+    mockCreateClient.mockReset();
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  const live = { title: "Test Book", status: "published" };
+
+  it("a working code on a live book gets the link and the WhatsApp share", async () => {
+    const html = await renderWith([{ ...codeRow("c1", "VERA20", { percent_off: 20 }), books: live }]);
+    const row = rowFor(html, "VERA20");
+    expect(row).toContain('href="https://librum.al/libra/book-1?kodi=VERA20"');
+    expect(row).toContain("Kopjo lidhjen");
+    expect(row).toContain(
+      `href="https://wa.me/?text=${encodeURIComponent("Test Book në Librum, me kodin e zbritjes VERA20: https://librum.al/libra/book-1?kodi=VERA20").replace(/&/g, "&amp;")}"`,
+    );
+    expect(row).toContain('target="_blank" rel="noopener noreferrer"');
+  });
+
+  it("no link for a switched-off, expired, used-up code or a book that isn't live", async () => {
+    const html = await renderWith(
+      [
+        { ...codeRow("c1", "OFFCODE", { percent_off: 10 }), books: live, active: false },
+        { ...codeRow("c2", "OLDCODE", { percent_off: 10 }), books: live, expires_at: "2020-01-01T00:00:00Z" },
+        { ...codeRow("c3", "FULLCODE", { percent_off: 10 }), books: live, max_uses: 2 },
+        { ...codeRow("c4", "DRAFTCODE", { percent_off: 10 }), books: { title: "Test Book", status: "draft" } },
+        { ...codeRow("c5", "PRECODE", { percent_off: 10 }), books: { title: "Test Book", status: "preorder" } },
+      ],
+      undefined,
+      { data: [{ discount_code_id: "c3", uses: 2 }], error: null },
+    );
+    for (const code of ["OFFCODE", "OLDCODE", "FULLCODE", "DRAFTCODE", "PRECODE"]) {
+      expect(rowFor(html, code), code).not.toContain("Kopjo lidhjen");
+      expect(rowFor(html, code), code).not.toContain("wa.me");
+    }
+  });
+
+  it("the code is encoded in the link", async () => {
+    const html = await renderWith([{ ...codeRow("c1", "A&B 1", { percent_off: 20 }), books: live }]);
+    expect(html).toContain('href="https://librum.al/libra/book-1?kodi=A%26B%201"');
+  });
+});
