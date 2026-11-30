@@ -4,6 +4,7 @@ import { isValidIsbn } from "@/lib/book-identifiers";
 import { authorPagePath } from "@/lib/pen-names";
 import { buildBookstoreHref } from "@/lib/bookstore";
 import { bookCategories, descriptionSnippet } from "@/lib/book-reader-details";
+import { liveSale } from "@/lib/book-sale";
 import type { PublicBook } from "@/lib/types";
 
 // P2 (Renato 10-29): canonical links, the sitemap's per-item entries and
@@ -74,13 +75,15 @@ type BookJsonLdInput = Pick<
   | "published_at"
   | "price_all"
 > &
-  Partial<Pick<PublicBook, "categories">>;
+  Partial<Pick<PublicBook, "categories" | "sale_price_all" | "sale_ends_on">>;
 
 // schema.org Book data for a PUBLISHED book's public page. The author is
 // the book's pen name and links to its /autore/<pen name id> page --
 // never an account. The price is included only while paid checkout is
 // actually on (P2 1a): until then nobody can pay it, and a free book
-// never carries one.
+// never carries one. While a sale is on it is the sale price, the same
+// one the page shows and checkout charges (liveSale, P7), valid until
+// the sale's last day.
 export function buildBookJsonLd(
   book: BookJsonLdInput,
   {
@@ -139,11 +142,13 @@ export function buildBookJsonLd(
   else if (categories.length > 1) data.genre = categories;
   if (book.published_at) data.datePublished = book.published_at.slice(0, 10);
   if (paidCheckoutOn && book.price_all !== null && book.price_all > 0) {
+    const sale = liveSale(book);
     data.offers = {
       "@type": "Offer",
       url,
-      price: book.price_all,
+      price: sale ? sale.salePriceAll : book.price_all,
       priceCurrency: "ALL",
+      ...(sale ? { priceValidUntil: sale.endsOn } : {}),
       availability: "https://schema.org/InStock",
     };
   }
