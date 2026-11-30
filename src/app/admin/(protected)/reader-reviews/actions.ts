@@ -2,6 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyAuthorOfApprovedReview } from "@/lib/review-emails";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/staff";
 import {
@@ -39,6 +42,21 @@ function withQuery(path: string, key: "error" | "success", message: string): str
   return `${path}${path.includes("?") ? "&" : "?"}${key}=${encodeURIComponent(message)}`;
 }
 
+// X3 (rq5 a): after the response, tell each approved review's author,
+// once (the database marks it before the send). Never blocks or fails
+// the approval.
+function notifyAuthorsAfterResponse(reviewIds: string[]): void {
+  if (reviewIds.length === 0) return;
+  after(async () => {
+    try {
+      const admin = createAdminClient();
+      for (const reviewId of reviewIds) await notifyAuthorOfApprovedReview(admin, reviewId);
+    } catch (error) {
+      console.error("reader-reviews: the author email failed", error);
+    }
+  });
+}
+
 function revalidateBook(bookId: unknown): void {
   revalidatePath(READER_REVIEWS_PATH);
   revalidatePath("/admin");
@@ -66,6 +84,7 @@ export async function approveReaderReviewAsStaff(formData: FormData): Promise<vo
     redirect(withQuery(READER_REVIEWS_PATH, "error", failure));
   }
 
+  notifyAuthorsAfterResponse([reviewId as string]);
   revalidateBook(bookId);
   redirect(withQuery(READER_REVIEWS_PATH, "success", REVIEW_APPROVED_MESSAGE));
 }
@@ -86,6 +105,7 @@ export async function approveSelectedReaderReviewsAsStaff(formData: FormData): P
   const supabase = await createClient();
   const counts = emptyReviewBulkCounts();
   const approvedBooks = new Set<string>();
+  const approvedReviews: string[] = [];
   for (const pick of picks) {
     const { data, error } = await supabase.rpc("staff_approve_reader_review", {
       p_review_id: pick.reviewId,
@@ -93,8 +113,13 @@ export async function approveSelectedReaderReviewsAsStaff(formData: FormData): P
     });
     if (error) console.error("approveSelectedReaderReviewsAsStaff: staff_approve_reader_review failed:", error.code);
     tallyReviewResult(counts, data, Boolean(error));
-    if (!error && data === "approved") approvedBooks.add(pick.bookId);
+    if (!error && data === "approved") {
+      approvedBooks.add(pick.bookId);
+      approvedReviews.push(pick.reviewId);
+    }
   }
+
+  notifyAuthorsAfterResponse(approvedReviews);
 
   revalidatePath(READER_REVIEWS_PATH);
   revalidatePath("/admin");

@@ -850,3 +850,97 @@ export async function sendAccountDeletionRequestedEmail(
   const { subject, html } = accountDeletionRequestedEmail(details);
   await sendEmail(to, subject, html, { replyTo: SUPPORT_EMAIL });
 }
+
+// REVIEW-EMAILS (idea 34 + X3, Renato 11-30, texts OK-ed 20:48Z, "ju"
+// rq8 a). Plain-line subjects only: a title or name never adds a line.
+const REVIEW_EMAIL_FOOTER_STYLE = "font-size: 12px; color: #666;";
+const REVIEW_STAR_STYLE = "color: #b8860b; text-decoration: none; font-size: 28px;";
+
+function starsText(rating: number): string {
+  const full = Math.max(0, Math.min(5, Math.round(rating)));
+  return "★".repeat(full) + "☆".repeat(5 - full);
+}
+
+// Idea 34 (rq1 a): the one "please review" email per reader and book.
+// Each star opens the book page's review form with that many stars
+// already picked (?yje=N, the K8 preselect).
+export function readerReviewRequestEmail({
+  title,
+  authorName,
+  bookId,
+  offUrl,
+}: {
+  title: string;
+  authorName: string | null;
+  bookId: string;
+  offUrl: string;
+}): { subject: string; html: string } {
+  const origin = resolveSiteOrigin();
+  const safeTitle = escapeEmailHtml(title);
+  const byline = authorName ? ` nga ${escapeEmailHtml(authorName)}` : "";
+  const stars = [1, 2, 3, 4, 5]
+    .map(
+      (n) =>
+        `<a href="${escapeEmailHtml(`${origin}/libra/${bookId}?yje=${n}#vleresimet`)}" style="${REVIEW_STAR_STYLE}" aria-label="${n} yje">★</a>`,
+    )
+    .join("&nbsp;");
+  return {
+    subject: `Ju pëlqeu «${subjectName(title)}»?`,
+    html: `${AUTHOR_EMAIL_OPEN}
+        <p>Përshëndetje,</p>
+        <p>Shpresojmë që ta keni shijuar librin «${safeTitle}»${byline}.</p>
+        <p>Një vlerësim i shkurtër, qoftë edhe vetëm me yje, i ndihmon lexuesit e tjerë të zgjedhin librin e tyre të radhës dhe i jep zë autorit.</p>
+        <p><strong>Sa yje i jepni?</strong></p>
+        <p>${stars}</p>
+        <p>Ekipi i Librum</p>
+        <p style="${REVIEW_EMAIL_FOOTER_STYLE}">E morët këtë email sepse ky libër është në Bibliotekën tuaj në Librum. Për çdo libër ju dërgojmë vetëm një email të tillë. ${emailLink(offUrl, "Mos më dërgoni email për vlerësime")}</p>
+      </div>`,
+  };
+}
+
+// X3 (rq5 a, rq6 a): the author hears once, when staff approve a review,
+// with the whole public review. Line breaks of the text are kept.
+export function authorNewReviewEmail({
+  bookTitle,
+  bookId,
+  rating,
+  reviewTitle,
+  reviewBody,
+  reviewerName,
+  offUrl,
+}: {
+  bookTitle: string;
+  bookId: string;
+  rating: number;
+  reviewTitle: string | null;
+  reviewBody: string | null;
+  reviewerName: string | null;
+  offUrl: string;
+}): { subject: string; html: string } {
+  const origin = resolveSiteOrigin();
+  const safeTitle = escapeEmailHtml(bookTitle);
+  const titleLine = reviewTitle?.trim()
+    ? `<p style="margin: 8px 0 0;"><strong>${escapeEmailHtml(reviewTitle.trim())}</strong></p>`
+    : "";
+  const bodyLine = reviewBody?.trim()
+    ? `<p style="margin: 8px 0 0;">${escapeEmailHtml(reviewBody.trim()).replace(/\r?\n/g, "<br>")}</p>`
+    : "";
+  const nameLine = reviewerName?.trim() ? `<p style="margin: 8px 0 0; color: #555;">— ${escapeEmailHtml(reviewerName.trim())}</p>` : "";
+  return {
+    subject: `Vlerësim i ri për «${subjectName(bookTitle)}»: ${rating} nga 5 yje`,
+    html: `${AUTHOR_EMAIL_OPEN}
+        <p>Përshëndetje,</p>
+        <p>Një lexues la një vlerësim për librin tuaj «${safeTitle}». Vlerësimi tani duket në faqen e librit.</p>
+        <div style="background: #f4f2ee; border-radius: 8px; padding: 12px 16px;">
+          <p style="margin: 0;"><span style="color: #b8860b; font-size: 18px;">${starsText(rating)}</span> ${rating} nga 5</p>
+          ${titleLine}
+          ${bodyLine}
+          ${nameLine}
+        </div>
+        <p>${emailLink(`${origin}/libra/${bookId}#vleresimet`, "Shikoni vlerësimet e librit")}</p>
+        <p>Nëse mendoni se ky vlerësim shkel rregullat e Librum, na shkruani në ${SUPPORT_EMAIL}.</p>
+        <p>Ekipi i Librum</p>
+        <p style="${REVIEW_EMAIL_FOOTER_STYLE}">E morët këtë email sepse jeni autori i këtij libri në Librum. ${emailLink(offUrl, "Mos më dërgoni email për vlerësimet e reja")}</p>
+      </div>`,
+  };
+}
