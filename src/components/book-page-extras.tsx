@@ -8,6 +8,8 @@ import { IconClose, IconShare } from "@/components/icons";
 // content on the server, so without JavaScript nothing is hidden:
 // - ExpandableText: the full text; once the browser has measured it and
 //   it is taller than `lines` lines, it folds and "Lexo më shumë" opens it.
+//   The fold ends under a whole line of text (al1 a, 2026-11-30), never
+//   through one, even when a paragraph gap sits inside the folded part.
 // - CoverZoom: a link to the cover image itself; with JavaScript it opens
 //   the large cover in a popup instead.
 // - ShareIconButton (Amazon page, item 29): the round share button on the
@@ -35,9 +37,14 @@ export function ExpandableText({
   useEffect(() => {
     const el = contentRef.current;
     if (!el) return;
-    const lineHeight = parseFloat(window.getComputedStyle(el).lineHeight) || 24;
-    // A little room, so one short extra line never gets a button.
-    setFoldHeight(el.scrollHeight > lineHeight * (lines + 0.5) ? Math.round(lineHeight * lines) : null);
+    const measure = () => {
+      const lineHeight = parseFloat(window.getComputedStyle(el).lineHeight) || 24;
+      setFoldHeight(foldHeightForLines(textLineBoxes(el), lines, lineHeight, el.scrollHeight));
+    };
+    measure();
+    // Lines wrap differently when the window gets narrower or wider.
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
   }, [lines]);
 
   const foldable = foldHeight !== null;
@@ -71,6 +78,56 @@ export function ExpandableText({
       )}
     </div>
   );
+}
+
+// The top and bottom (px, from the top of `el`) of every piece of text
+// inside it, as the browser laid them out.
+function textLineBoxes(el: HTMLElement): { top: number; bottom: number }[] {
+  const origin = el.getBoundingClientRect().top;
+  const boxes: { top: number; bottom: number }[] = [];
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.textContent?.trim()) continue;
+    range.selectNodeContents(node);
+    for (const r of Array.from(range.getClientRects())) {
+      if (r.height > 0) boxes.push({ top: r.top - origin, bottom: r.bottom - origin });
+    }
+  }
+  return boxes;
+}
+
+// Where to fold so that exactly the first `lines` lines of text show in
+// full: just under the `lines`-th line, half of the leading below its
+// letters (so the next line's letters never peek in). null = the text has
+// `lines` lines or fewer (or one short extra), so it never folds. Without
+// any laid-out text (no layout), falls back to `lines` x line height.
+export function foldHeightForLines(
+  boxes: { top: number; bottom: number }[],
+  lines: number,
+  lineHeight: number,
+  scrollHeight: number,
+): number | null {
+  if (boxes.length === 0) {
+    // A little room, so one short extra line never gets a button.
+    return scrollHeight > lineHeight * (lines + 0.5) ? Math.round(lineHeight * lines) : null;
+  }
+  // Pieces of text on the same line (e.g. a bold word) share a line:
+  // group them by where they sit, top to bottom.
+  const sorted = [...boxes].sort((a, b) => a.top - b.top);
+  const rows: { top: number; bottom: number }[] = [];
+  for (const b of sorted) {
+    const last = rows[rows.length - 1];
+    if (last && b.top < last.bottom - 2) {
+      last.bottom = Math.max(last.bottom, b.bottom);
+    } else {
+      rows.push({ ...b });
+    }
+  }
+  if (rows.length <= lines) return null;
+  const row = rows[lines - 1];
+  const leading = Math.max(0, (lineHeight - (row.bottom - row.top)) / 2);
+  return Math.ceil(row.bottom + leading);
 }
 
 export function CoverZoom({
