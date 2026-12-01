@@ -146,6 +146,8 @@ describe("words for the author", () => {
     expect(describeGuess(contents, true, true).state).toBe("Përmbajtja e shkruar nga ju, që fillon me “Përmbajtja”, u hoq. Librum e krijon vetë përmbajtjen e e-librit.");
     expect(describeGuess(contents, false, true).state).toBe("Përmbajtja e shkruar nga ju mbetet në libër: “Përmbajtja”");
     expect(describeGuess(guess({ kind: "scene_break" }), false, true).action).toBe("Shto një ndarje skene");
+    // X20: the empty line is in the Word file, not in the ebook.
+    expect(describeGuess(guess({ kind: "scene_break" }), false, true).state).toMatch(/^Në skedarin Word ka një rresht bosh para: “.*”\. Mund të jetë ndarje skene\.$/);
   });
 
   it("describes the removed copyright page and title page, with an undo (BD3 patch 2, 1a)", () => {

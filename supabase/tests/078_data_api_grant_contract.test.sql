@@ -9,7 +9,7 @@
 --
 -- * Snapshot: every table/view/sequence privilege and every column
 --   privilege that anon, authenticated and service_role hold in public
---   (MAINTAIN excluded) must equal the 338 rows below EXACTLY, both ways.
+--   (MAINTAIN excluded) must equal the 349 rows below EXACTLY, both ways.
 --   The rows are staging's real grants, read on 2026-10-22, which equal
 --   the old-default rebuild of schema.sql, plus PEOPLE-1's three
 --   account_suspensions rows (migration 20261023090000) and DOWNLOADS-1's
@@ -63,7 +63,10 @@
 --   nothing for anon) and three public_libraria_reading_picks rows
 --   (SELECT for every role; migration 20261126090000), plus P7's three
 --   book_sales rows (service_role SELECT only; migration
---   20261128200000). A relation with no
+--   20261128200000), plus REVIEW-EMAILS' nine rows for email_preferences,
+--   review_emails_start and review_request_emails and two column UPDATE
+--   rows on email_preferences (service_role only; migration
+--   20261130210000). A relation with no
 --   privilege for a role is a row with '-'.
 -- * Guard: anon holds no privilege at all (MAINTAIN included), checked
 --   as its effective privilege (PUBLIC and role membership count), on
@@ -97,6 +100,8 @@ insert into grant_contract_expected (kind, line) values
 ('col','cart_items.gift_email | authenticated | INSERT,UPDATE'),
 ('col','cart_items.gift_note | authenticated | INSERT,UPDATE'),
 ('col','cart_items.reader_id | authenticated | INSERT'),
+('col','email_preferences.author_review_emails_off_at | service_role | UPDATE'),
+('col','email_preferences.reader_review_emails_off_at | service_role | UPDATE'),
 ('col','gifts.book_id | authenticated | SELECT'),
 ('col','gifts.buyer_id | authenticated | SELECT'),
 ('col','gifts.claimed_at | authenticated | SELECT'),
@@ -308,6 +313,9 @@ insert into grant_contract_expected (kind, line) values
 ('rel','r discount_codes | anon | -'),
 ('rel','r discount_codes | authenticated | DELETE,SELECT'),
 ('rel','r discount_codes | service_role | DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE'),
+('rel','r email_preferences | anon | -'),
+('rel','r email_preferences | authenticated | -'),
+('rel','r email_preferences | service_role | SELECT'),
 ('rel','r home_featured_slots | anon | -'),
 ('rel','r home_featured_slots | authenticated | -'),
 ('rel','r home_featured_slots | service_role | SELECT'),
@@ -380,6 +388,12 @@ insert into grant_contract_expected (kind, line) values
 ('rel','r refund_requests | anon | -'),
 ('rel','r refund_requests | authenticated | SELECT'),
 ('rel','r refund_requests | service_role | DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE'),
+('rel','r review_emails_start | anon | -'),
+('rel','r review_emails_start | authenticated | -'),
+('rel','r review_emails_start | service_role | -'),
+('rel','r review_request_emails | anon | -'),
+('rel','r review_request_emails | authenticated | -'),
+('rel','r review_request_emails | service_role | DELETE,SELECT'),
 ('rel','r reviews | anon | -'),
 ('rel','r reviews | authenticated | SELECT'),
 ('rel','r reviews | service_role | DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE'),
@@ -462,8 +476,8 @@ declare
   v_diff text;
 begin
   select count(*) into v_expected from grant_contract_expected;
-  if v_expected <> 338 then
-    raise exception 'FAIL: part1: the snapshot must hold 338 rows, holds %', v_expected;
+  if v_expected <> 349 then
+    raise exception 'FAIL: part1: the snapshot must hold 349 rows, holds %', v_expected;
   end if;
 
   select string_agg(side || ' ' || kind || ' ' || line, E'\n' order by side, kind, line)

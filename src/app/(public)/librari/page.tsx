@@ -559,10 +559,14 @@ export default async function BookstorePage({
 
   return (
     <main className="flex-1 bg-surface">
-      <div className="page-container pt-5 pb-10 sm:pt-6 md:pb-12">
-        <h1 className="sr-only">Libraria</h1>
-        {/* LR1 patch 3: no slides saved or showing = no banner. */}
-        {slides.length > 0 && <LibrariaBanner slides={slides} />}
+      <h1 className="sr-only">Libraria</h1>
+      {/* LR1 patch 3: no slides saved or showing = no banner. */}
+      {slides.length > 0 && (
+        <div className="pt-5 sm:pt-6">
+          <LibrariaBanner slides={slides} />
+        </div>
+      )}
+      <div className={`page-container pb-10 md:pb-12 ${slides.length > 0 ? "" : "pt-5 sm:pt-6"}`}>
 
         {newest === null ? (
           <EmptyState

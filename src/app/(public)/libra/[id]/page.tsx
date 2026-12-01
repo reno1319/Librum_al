@@ -138,6 +138,12 @@ import { CoverZoom, ExpandableText, ShareIconButton, TileStrip } from "@/compone
 import { StickyBuyBar } from "@/components/sticky-buy-bar";
 import { SalePriceBox, SalePriceCompact } from "@/components/sale-price";
 import { liveSale, priceTodayAll } from "@/lib/book-sale";
+import {
+  discountLinkPath,
+  discountLinkSaleLine,
+  discountLinkSignedOutLine,
+  parseDiscountLinkCode,
+} from "@/lib/discount-link";
 import { ADD_TO_CART_LABEL, CARD_PAYMENT_SOON_LINE, GIFT_LABEL, IN_CART_LABEL } from "@/lib/cart";
 import { addBothToCart, addToCart } from "../../shporta/actions";
 import {
@@ -396,6 +402,9 @@ export default async function BookDetailPage({
     notify?: string;
     // K8 rate prompt: the stars chosen in the reader (1..5, words only).
     yje?: string;
+    // X4: a discount code shared as a link (fills the code box only;
+    // still checked at Buy).
+    kodi?: string | string[];
   }>;
 }) {
   // ALL-CUTOVER APP-A: schema-sensitive public book detail page (V3 §3)
@@ -416,7 +425,9 @@ export default async function BookDetailPage({
     canceled,
     notify: rawNotify,
     yje: rawRateStars,
+    kodi: rawLinkCode,
   } = await searchParams;
+  const linkCode = parseDiscountLinkCode(rawLinkCode);
   const rateStars = parseRateStars(rawRateStars);
   const error = pageErrorMessage(rawError);
 
@@ -1174,11 +1185,15 @@ export default async function BookDetailPage({
       : purchaseState === "anonymous-paid-checkout-closed"
         ? <Link href={`/login?next=/libra/${book.id}`} className={STICKY_BTN}>{ADD_TO_CART_LABEL}</Link>
       : purchaseState === "paid-unowned"
-        ? <form action={buyBook.bind(null, book.id)}><button type="submit" className={STICKY_BTN}>Blej librin</button></form>
+        ? <form action={buyBook.bind(null, book.id)}>
+            {/* X4: a code link's code goes with the bar's Buy too (never during a sale). */}
+            {linkCode && !sale && <input type="hidden" name="code" value={linkCode} />}
+            <button type="submit" className={STICKY_BTN}>Blej librin</button>
+          </form>
         : purchaseState === "free-unowned"
           ? <form action={getFreeBook.bind(null, book.id)}><button type="submit" className={STICKY_BTN}>Merre falas</button></form>
           : purchaseState === "anonymous-paid" || purchaseState === "anonymous-free"
-            ? <Link href={`/login?next=/libra/${book.id}`} className={STICKY_BTN}>{purchaseState === "anonymous-free" ? "Merre falas" : "Blej librin"}</Link>
+            ? <Link href={purchaseState === "anonymous-paid" && linkCode ? `/login?next=${encodeURIComponent(discountLinkPath(book.id, linkCode))}` : `/login?next=/libra/${book.id}`} className={STICKY_BTN}>{purchaseState === "anonymous-free" ? "Merre falas" : "Blej librin"}</Link>
             : null;
 
   return (
@@ -1720,6 +1735,7 @@ export default async function BookDetailPage({
                 downloadNote={downloadNote}
                 readSlot={ownedRead}
                 saleOn={!!sale}
+                linkCode={linkCode}
               />
             )}
             {preorder && <p className={BOX_NOTE_CLASSES}>{PREORDER_PRICE_NOTE}</p>}
@@ -2767,8 +2783,11 @@ function PurchasePanel({
   downloadNote,
   readSlot,
   saleOn,
+  linkCode,
 }: {
   readSlot: React.ReactNode;
+  // X4: the code from a ?kodi= link, already cleaned (or null).
+  linkCode: string | null;
   // P7 bp13 a: no promo code while a sale is on.
   saleOn: boolean;
   state: BookPurchaseState;
@@ -2862,11 +2881,19 @@ function PurchasePanel({
   }
 
   if (state === "anonymous-paid" || state === "anonymous-free") {
+    // X4 (x4s2 a): sign-in brings a code link's visitor back with the
+    // code still in the address, so the box opens filled.
+    const codeForLogin = state === "anonymous-paid" ? linkCode : null;
     return (
       <div className="flex flex-col gap-2.5">
-        <Link href={`/login?next=/libra/${bookId}`} className={PRIMARY_ACTION_CLASSES}>
+        <Link href={codeForLogin ? `/login?next=${encodeURIComponent(discountLinkPath(bookId, codeForLogin))}` : `/login?next=/libra/${bookId}`} className={PRIMARY_ACTION_CLASSES}>
           {state === "anonymous-free" ? "Merre falas" : "Blej librin"}
         </Link>
+        {codeForLogin && (
+          <p data-discount-link-note="" className="text-center text-[0.8125rem] text-muted">
+            {saleOn ? discountLinkSaleLine(codeForLogin) : discountLinkSignedOutLine(codeForLogin)}
+          </p>
+        )}
         {state === "anonymous-paid" && <CartButtons state={state} bookId={bookId} inCart={inCart} primary={false} />}
       </div>
     );
@@ -2888,13 +2915,21 @@ function PurchasePanel({
           <button type="submit" className={PRIMARY_ACTION_CLASSES}>
             Blej librin
           </button>
-          {!saleOn && <details className="group text-left text-[0.8125rem]">
+          {/* X4 (x4s1 a): a code link during a sale gets one line;
+              the box stays hidden (P7 bp13 a). */}
+          {saleOn && linkCode && (
+            <p data-discount-link-note="" className="text-center text-[0.8125rem] text-muted">
+              {discountLinkSaleLine(linkCode)}
+            </p>
+          )}
+          {!saleOn && <details className="group text-left text-[0.8125rem]" open={linkCode ? true : undefined}>
             <summary className="focus-ring inline-flex min-h-11 cursor-pointer items-center rounded-sm text-muted underline underline-offset-2">
               Keni një kod promocional?
             </summary>
             <input
               name="code"
               type="text"
+              defaultValue={linkCode ?? undefined}
               aria-label="Kodi promocional (opsional)"
               placeholder="Kodi promocional"
               className="focus-ring mt-1 w-full rounded-[8px] border border-[#8c8472] bg-surface px-3 py-2 text-sm"

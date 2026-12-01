@@ -21,6 +21,20 @@ vi.mock("@/lib/staff", () => ({ requireStaff: (permission: string) => mockRequir
 const mockRpc = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createClient: () => Promise.resolve({ rpc: mockRpc }) }));
 
+// X3 (rq5 a): the author email runs after the response, once per
+// approved review; the callbacks are collected and run by hand.
+const afterCallbacks: (() => Promise<void>)[] = [];
+vi.mock("next/server", () => ({ after: (fn: () => Promise<void>) => afterCallbacks.push(fn) }));
+const ADMIN = { admin: true };
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ADMIN }));
+const mockNotify = vi.fn((_admin: unknown, _reviewId: string) => Promise.resolve());
+vi.mock("@/lib/review-emails", () => ({
+  notifyAuthorOfApprovedReview: (admin: unknown, reviewId: string) => mockNotify(admin, reviewId),
+}));
+async function runAfter(): Promise<void> {
+  for (const fn of afterCallbacks.splice(0)) await fn();
+}
+
 const { approveReaderReviewAsStaff, approveSelectedReaderReviewsAsStaff, rejectReaderReviewAsStaff, setReviewNameAsStaff } =
   await import("./actions");
 
@@ -46,6 +60,7 @@ async function target(run: Promise<void>): Promise<string> {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  afterCallbacks.length = 0;
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -57,6 +72,10 @@ describe("approveReaderReviewAsStaff", () => {
     expect(mockRpc).toHaveBeenCalledWith("staff_approve_reader_review", { p_review_id: REVIEW, p_seen_updated_at: SEEN });
     expect(mockRevalidatePath).toHaveBeenCalledWith(`/libra/${BOOK}`);
     expect(to).toBe("/admin/reader-reviews?success=Review approved.");
+    expect(mockNotify).not.toHaveBeenCalled();
+    await runAfter();
+    expect(mockNotify).toHaveBeenCalledTimes(1);
+    expect(mockNotify).toHaveBeenCalledWith(ADMIN, REVIEW);
   });
 
   it("refuses a review the reader changed since, without revalidating", async () => {
@@ -64,6 +83,7 @@ describe("approveReaderReviewAsStaff", () => {
     const to = await target(approveReaderReviewAsStaff(form({ review_id: REVIEW, seen: SEEN, book_id: BOOK })));
     expect(to).toContain("?error=The reader changed this review");
     expect(mockRevalidatePath).not.toHaveBeenCalled();
+    expect(afterCallbacks).toHaveLength(0);
   });
 
   it("refuses a staff member's own review without revalidating (audit r1 S3)", async () => {
@@ -155,6 +175,8 @@ describe("approveSelectedReaderReviewsAsStaff (G4 batch 3)", () => {
     expect(mockRevalidatePath).toHaveBeenCalledWith(`/libra/${BOOK}`);
     expect(mockRevalidatePath).not.toHaveBeenCalledWith(`/libra/${BOOK2}`);
     expect(to).toBe("/admin/reader-reviews?bulk=1.1.0.0.0");
+    await runAfter();
+    expect(mockNotify.mock.calls).toEqual([[ADMIN, REVIEW]]);
   });
 
   it("counts a database error as failed and keeps going", async () => {
@@ -163,6 +185,16 @@ describe("approveSelectedReaderReviewsAsStaff (G4 batch 3)", () => {
       approveSelectedReaderReviewsAsStaff(picks(`${REVIEW}|${SEEN}|${BOOK}`, `${REVIEW2}|${SEEN}|${BOOK2}`)),
     );
     expect(to).toBe("/admin/reader-reviews?bulk=1.0.0.0.1");
+    await runAfter();
+    expect(mockNotify.mock.calls).toEqual([[ADMIN, REVIEW2]]);
+  });
+
+  it("an author email failure never breaks the approval", async () => {
+    mockRpc.mockResolvedValue({ data: "approved", error: null });
+    mockNotify.mockRejectedValueOnce(new Error("boom"));
+    const to = await target(approveReaderReviewAsStaff(form({ review_id: REVIEW, seen: SEEN, book_id: BOOK })));
+    expect(to).toBe("/admin/reader-reviews?success=Review approved.");
+    await expect(runAfter()).resolves.toBeUndefined();
   });
 
   it("calls nothing for an empty or malformed form", async () => {

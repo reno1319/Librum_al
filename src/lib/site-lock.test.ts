@@ -94,14 +94,16 @@ describe("locked page", () => {
     expect(siteLockResponse(request("/login", { method: "POST" }))?.status).toBe(503);
   });
 
-  it("leaves exactly the eight machine routes open", () => {
+  it("leaves exactly the nine machine routes open", () => {
     vi.stubEnv(SITE_LOCK_ENV, KEY);
     expect([...SITE_LOCK_OPEN_PATHS].sort()).toEqual([
+      "/api/csp-report",
       "/api/health",
       "/api/health/db",
       "/api/internal/account-deletions/run",
       "/api/internal/payouts/run",
       "/api/internal/preorders/run",
+      "/api/internal/review-emails/run",
       "/api/internal/tmp-uploads/cleanup",
       "/api/payments/pok/webhook",
       "/auth/callback",

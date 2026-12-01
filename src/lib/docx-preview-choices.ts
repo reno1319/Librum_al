@@ -231,10 +231,12 @@ export function describeGuess(guess: CleanupGuess, on: boolean, canToggle: boole
       return on
         ? { state: `Nëntitull brenda kapitullit: ${t}`, action: act("Ktheje në tekst të zakonshëm"), unsure }
         : { state: `Tekst i zakonshëm (Librum mendoi se ishte nëntitull): ${t}`, action: act("Bëje sërish nëntitull"), unsure };
+    // X20 (Renato 6 Nov): the empty line is only in the Word file; the
+    // preview has already dropped it.
     case "scene_break":
       return on
         ? { state: `Ndarje skene (* * *) para rreshtit: ${t}`, action: act("Hiqe ndarjen"), unsure }
-        : { state: `Një rresht bosh para: ${t}. Mund të jetë ndarje skene.`, action: act("Shto një ndarje skene"), unsure };
+        : { state: `Në skedarin Word ka një rresht bosh para: ${t}. Mund të jetë ndarje skene.`, action: act("Shto një ndarje skene"), unsure };
     case "typed_contents":
       return on
         ? { state: `Përmbajtja e shkruar nga ju, që fillon me ${t}, u hoq. Librum e krijon vetë përmbajtjen e e-librit.`, action: act("Ktheje në libër"), unsure }

@@ -16,6 +16,11 @@ import { SLIDE_ROTATE_MS } from "@/lib/libraria-banner";
 // swipe, stops them. Dots show which slide; phones swipe. Readers who
 // turn motion off get no movement at all. With one slide there are no
 // arrows or dots.
+// Wider banner (Renato 2026-11-30, wb1 d): the picture runs edge to
+// edge (up to 2400, the picture's own width) and is 420 tall from
+// 1280 up (380 from 1024, so less of the picture's sides is cut;
+// 300 from 640 and 340 on phones, as before); the
+// cover, words and arrows stay lined up with the shelves.
 
 export type BannerSlide = {
   id: string;
@@ -69,7 +74,7 @@ export function LibrariaBanner({ slides }: { slides: BannerSlide[] }) {
     <section
       aria-roledescription="carousel"
       aria-label="Të veçuara në Librum"
-      className="relative"
+      className="relative mx-auto max-w-[150rem]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -78,7 +83,7 @@ export function LibrariaBanner({ slides }: { slides: BannerSlide[] }) {
       }}
     >
       <div
-        className="touch-pan-y overflow-hidden rounded-[12px]"
+        className="touch-pan-y overflow-hidden"
         onPointerDown={(e) => {
           startX.current = e.clientX;
           swiped.current = false;
@@ -123,8 +128,11 @@ export function LibrariaBanner({ slides }: { slides: BannerSlide[] }) {
 
       {count > 1 && (
         <>
-          <Arrow direction="back" onClick={() => go(index - 1)} />
-          <Arrow direction="forward" onClick={() => go(index + 1)} />
+          {/* The arrows sit at the shelves' edges, not the screen's. */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-[300px] max-w-[75rem] lg:h-[380px] xl:h-[420px]">
+            <Arrow direction="back" onClick={() => go(index - 1)} />
+            <Arrow direction="forward" onClick={() => go(index + 1)} />
+          </div>
           <div className="mt-3 flex justify-center gap-1">
             {slides.map((slide, i) => (
               <button
@@ -154,7 +162,7 @@ function Slide({ slide, eager }: { slide: BannerSlide; eager: boolean }) {
     <Link
       href={slide.href}
       draggable={false}
-      className="focus-ring group relative flex h-[340px] items-end overflow-hidden rounded-[12px] bg-primary sm:h-[300px] sm:items-center lg:h-[320px]"
+      className="focus-ring group relative flex h-[340px] items-end overflow-hidden bg-primary sm:h-[300px] sm:items-center lg:h-[380px] xl:h-[420px]"
     >
       <picture>
         {slide.phonePictureUrl && <source media="(max-width: 639px)" srcSet={slide.phonePictureUrl} />}
@@ -173,7 +181,7 @@ function Slide({ slide, eager }: { slide: BannerSlide; eager: boolean }) {
         aria-hidden="true"
         className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent sm:bg-gradient-to-r sm:from-black/75 sm:via-black/40"
       />
-      <div className="relative flex w-full items-end gap-4 p-4 sm:items-center sm:gap-7 sm:px-16 sm:py-8">
+      <div className="relative mx-auto flex w-full max-w-[75rem] items-end gap-4 p-4 sm:items-center sm:gap-7 sm:px-[5.5rem] sm:py-8">
         <div className="w-[74px] shrink-0 sm:w-[132px] lg:w-[150px]">
           {slide.coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -217,8 +225,8 @@ function Arrow({ direction, onClick }: { direction: "back" | "forward"; onClick:
       type="button"
       onClick={onClick}
       aria-label={direction === "back" ? "Slajdi i mëparshëm" : "Slajdi tjetër"}
-      className={`focus-ring absolute top-[150px] hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-primary shadow-md transition-colors hover:bg-white sm:grid lg:top-[160px] ${
-        direction === "back" ? "left-3" : "right-3"
+      className={`focus-ring pointer-events-auto absolute top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-primary shadow-md transition-colors hover:bg-white sm:grid ${
+        direction === "back" ? "left-9" : "right-9"
       }`}
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

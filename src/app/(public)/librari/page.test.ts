@@ -583,6 +583,25 @@ describe("BookstorePage: LR1 shop front", () => {
     expect(await render()).not.toContain('aria-roledescription="carousel"');
   });
 
+  it("wb1 d: the banner runs edge to edge above the shelves' column, 420 tall from 1280 (380 from 1024, 300 from 640 as before), square corners", async () => {
+    slideRows = [slideRow(1, "book-03"), slideRow(2, "book-08")];
+    const html = await render();
+    const banner = html.indexOf('aria-roledescription="carousel"');
+    const column = html.indexOf('class="page-container');
+    expect(banner).toBeGreaterThan(-1);
+    // The banner comes before (outside) the shelves' column.
+    expect(banner).toBeLessThan(column);
+    expect(html).toMatch(/class="[^"]*group relative[^"]*sm:h-\[300px\][^"]*lg:h-\[380px\] xl:h-\[420px\]/);
+    expect(html).not.toContain("rounded-[12px]");
+    // Cover, words and arrows stay in the shelves' 75rem column.
+    expect(html).toMatch(/class="relative mx-auto flex w-full max-w-\[75rem\]/);
+    expect(html).toMatch(/class="pointer-events-none absolute inset-x-0 top-0 mx-auto [^"]*max-w-\[75rem\]/);
+  });
+
+  it("with no banner the shelves keep their top space", async () => {
+    expect(await render()).toContain('class="page-container pb-10 md:pb-12 pt-5 sm:pt-6"');
+  });
+
   it("the banner: the view's slides in order, each with the book's own title, author, cover and link (lr3-1 a)", async () => {
     slideRows = [
       slideRow(1, "book-03", { tag: "Ofertë e javës", phone_image_path: PIC(7) }),

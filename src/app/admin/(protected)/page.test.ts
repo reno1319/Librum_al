@@ -293,13 +293,59 @@ describe("AdminPage (Today)", () => {
     }
   });
 
-  it("editor: no tiles, Nothing waiting, no activity, and no queue queries at all", async () => {
+  // ED1 (Renato 2026-11-30): the Editor's Today is the blog's own.
+  it("editor: blog tiles only, no activity, and only the blog_posts read (no queue queries)", async () => {
     const html = await renderAs("editor");
-    expect(html).not.toContain('aria-label="Waiting"');
+    expect(html).toMatch(/Blog drafts.*>0<.*No drafts/);
+    expect(html).toMatch(/Scheduled posts.*>0<.*Nothing scheduled/);
     expect(html).toContain("Nothing waiting.");
     expect(html).not.toContain("Recent activity");
-    expect(queries).toHaveLength(0);
+    expect(html).not.toContain("Open book reports");
+    expect(queries.map((q) => q.table)).toEqual(["blog_posts"]);
+    expect(queries[0].select).toBe("id, title, status, published_at, updated_at");
     expect(mockListAudit).not.toHaveBeenCalled();
+  });
+
+  it("editor: scheduled posts going live soon, then drafts, each opening the editor", async () => {
+    const now = Date.now();
+    const iso = (ms: number) => new Date(now + ms).toISOString();
+    tableRows = {
+      blog_posts: {
+        data: [
+          { id: "p-soon", title: "Soon post", status: "published", published_at: iso(2 * 3_600_000), updated_at: iso(-86_400_000) },
+          { id: "p-far", title: "Far post", status: "published", published_at: iso(20 * 86_400_000), updated_at: iso(-86_400_000) },
+          { id: "p-draft", title: "Draft post", status: "draft", published_at: null, updated_at: iso(-3 * 3_600_000) },
+          { id: "p-live", title: "Live post", status: "published", published_at: iso(-86_400_000), updated_at: iso(-86_400_000) },
+        ],
+        error: null,
+      },
+    };
+    const html = await renderAs("editor");
+    expect(html).toMatch(/Blog drafts.*>1<.*1 post not live yet/);
+    expect(html).toMatch(/Scheduled posts.*>2<.*Next: /);
+    expect(html).toContain('href="/admin/blog/p-soon/edit"');
+    expect(html).toContain('href="/admin/blog/p-draft/edit"');
+    expect(html).not.toContain("Far post");
+    expect(html).not.toContain("Live post");
+    expect(html.indexOf("Soon post")).toBeLessThan(html.indexOf("Draft post"));
+  });
+
+  it("editor: a failed blog read shows dashes and a warning, never a false zero", async () => {
+    tableRows = { blog_posts: { data: null, error: { message: "boom" } } };
+    const html = await renderAs("editor");
+    expect(html).toMatch(/Blog drafts.*>—<.*Couldn’t load/);
+    expect(html).toContain("Blog posts couldn’t be loaded.");
+    expect(html).not.toContain("boom");
+  });
+
+  it("owner, admin and moderator never read blog posts for Today and get no blog tiles", async () => {
+    for (const role of ["owner", "admin", "moderator", "support"] as const) {
+      queries.length = 0;
+      const html = await renderAs(role);
+      expect(queries.map((q) => q.table), role).not.toContain("blog_posts");
+      expect(html, role).not.toContain("Blog drafts");
+      expect(html, role).not.toContain("Scheduled posts");
+    }
   });
 
   it("empty queues: tiles say 0 and Nothing waiting; To do says Nothing waiting.", async () => {
