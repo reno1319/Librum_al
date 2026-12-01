@@ -21,9 +21,38 @@
 // all. That is "same-origin", NOT "no-referrer": under "no-referrer" a
 // browser sends `Origin: null` on a form POST, and the Server Action
 // origin check would then refuse the login form.
+//
+// 37 SECURITY REPORT (idea list 37): a Content-Security-Policy-Report-Only
+// header. It BLOCKS NOTHING: the browser only reports what this stricter
+// policy would have refused, to /api/csp-report (one short, cleaned line
+// in the Vercel logs per finding; see src/app/api/csp-report/route.ts).
+// The policy is the one Librum could enforce today without nonces:
+// Next.js's own inline scripts are allowed ('unsafe-inline'), so a
+// report means something outside this list -- an outside script, picture,
+// connection, frame or form target. Pictures and browser uploads go to
+// Supabase only; Google sign-in and POK payment pages are form targets.
+// In `next dev`, React needs eval (Next's CSP guide), so dev adds it.
+const SUPABASE = "https://*.supabase.co";
+export const CSP_REPORT_PATH = "/api/csp-report";
+const DEV_EVAL = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
+export const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${DEV_EVAL}`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: ${SUPABASE}`,
+  "font-src 'self' data:",
+  `connect-src 'self' ${SUPABASE}`,
+  "frame-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  `form-action 'self' ${SUPABASE} https://accounts.google.com https://*.pokpay.io`,
+  `report-uri ${CSP_REPORT_PATH}`,
+].join("; ");
+
 const SITE_WIDE_HEADERS = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
