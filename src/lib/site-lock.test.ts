@@ -103,6 +103,7 @@ describe("locked page", () => {
       "/api/internal/account-deletions/run",
       "/api/internal/payouts/run",
       "/api/internal/preorders/run",
+      "/api/internal/review-emails/run",
       "/api/internal/tmp-uploads/cleanup",
       "/api/payments/pok/webhook",
       "/auth/callback",

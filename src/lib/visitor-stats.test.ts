@@ -18,6 +18,8 @@ const NOT_COUNTED_FOLDERS = [
   "account",
   "auth",
   "dashboard",
+  // REVIEW-EMAILS: /email/vleresime, the review emails' off page.
+  "email",
   "following",
   "forgot-password",
   // LBN (lbnq9 a): /lbn/<code> only sends the visitor on to /libra/<id>,

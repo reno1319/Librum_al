@@ -38,9 +38,17 @@ describe("vercel.json cron configuration", () => {
     expect(payout?.schedule).toBe(PAYOUT_CYCLE_CRON_EXPRESSION);
   });
 
-  it("contains exactly five cron entries -- payouts, the BD5 clean-up, the two BD16 pre-order runs and DEL's account deletions", () => {
+  it("contains exactly six cron entries -- payouts, the BD5 clean-up, the two BD16 pre-order runs, DEL's account deletions and the review emails", () => {
     const config = readVercelConfig();
-    expect(config.crons).toHaveLength(5);
+    expect(config.crons).toHaveLength(6);
+  });
+
+  // REVIEW-EMAILS (idea 34): the "please review" emails, daily at 09:00
+  // UTC (10:00 or 11:00 Tirana), clear of the 03:xx and 06-07 runs.
+  it("registers the daily review-request email job", () => {
+    const config = readVercelConfig();
+    const run = config.crons.find((cron) => cron.path === "/api/internal/review-emails/run");
+    expect(run?.schedule).toBe("0 9 * * *");
   });
 
   // DEL: the accounts whose 30 days are over, daily at 03:30 UTC.
