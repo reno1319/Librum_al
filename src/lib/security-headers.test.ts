@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { SECURITY_HEADER_RULES } from "./security-headers";
+import { CSP_REPORT_ONLY, CSP_REPORT_PATH, SECURITY_HEADER_RULES } from "./security-headers";
 
 vi.mock("@/lib/supabase/env-guard", () => ({ assertSupabaseEnvSafeForExecution: () => {} }));
 
@@ -25,6 +25,7 @@ describe("B4 security headers", () => {
     expect(headersFor("/:path*")).toEqual({
       "X-Frame-Options": "DENY",
       "Content-Security-Policy": "frame-ancestors 'none'",
+      "Content-Security-Policy-Report-Only": CSP_REPORT_ONLY,
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "strict-origin-when-cross-origin",
       "Permissions-Policy": "camera=(), microphone=(), geolocation=(), browsing-topics=()",
@@ -33,6 +34,32 @@ describe("B4 security headers", () => {
 
   it("the site-wide CSP carries nothing but frame-ancestors", () => {
     expect(headersFor("/:path*")["Content-Security-Policy"]).not.toContain(";");
+  });
+
+  // 37: report-only, so it can never block a page; the enforced CSP
+  // above is unchanged.
+  it("the report-only policy is exactly this, and reports to our own address", () => {
+    expect(CSP_REPORT_PATH).toBe("/api/csp-report");
+    expect(CSP_REPORT_ONLY).toBe(
+      "default-src 'self'; " +
+        "script-src 'self' 'unsafe-inline'; " +
+        "style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' data: blob: https://*.supabase.co; " +
+        "font-src 'self' data:; " +
+        "connect-src 'self' https://*.supabase.co; " +
+        "frame-src 'self'; " +
+        "object-src 'none'; " +
+        "base-uri 'self'; " +
+        "form-action 'self' https://*.supabase.co https://accounts.google.com https://*.pokpay.io; " +
+        "report-uri /api/csp-report",
+    );
+  });
+
+  it("no rule sends an enforced copy of the report-only policy", () => {
+    const enforced = SECURITY_HEADER_RULES.flatMap((r) =>
+      r.headers.filter((h) => h.key === "Content-Security-Policy").map((h) => h.value),
+    );
+    expect(enforced).toEqual(["frame-ancestors 'none'"]);
   });
 
   it.each(["/login", "/payments/:path*", "/auth/:path*"])(

@@ -36,7 +36,9 @@ export const SITE_LOCK_RETRY_AFTER_SECONDS = 86400;
 // (vercel.json, each guarded by its own CRON_SECRET check), the liveness check and the uptime monitor's
 // database check (ALERTS-1, 2a: returns only ok or not ok), and the email
 // confirm/login callback (it only exchanges a code, then redirects to a
-// page, which is locked again without the cookie). Exact paths only --
+// page, which is locked again without the cookie), and the security
+// report address (37: browsers may send reports without cookies; it
+// only writes a cleaned log line). Exact paths only --
 // no prefixes, so nothing new opens up by accident.
 export const SITE_LOCK_OPEN_PATHS: ReadonlySet<string> = new Set([
   "/api/payments/pok/webhook",
@@ -46,6 +48,7 @@ export const SITE_LOCK_OPEN_PATHS: ReadonlySet<string> = new Set([
   "/api/internal/preorders/run",
   "/api/health",
   "/api/health/db",
+  "/api/csp-report",
   "/auth/callback",
 ]);
 
