@@ -12,7 +12,9 @@
 --           checksum-valid IBAN of the wrong length or a country
 --           without IBANs is refused; Albania unchanged.
 --   Part 4  request_book_review(): a PAID draft needs both halves of
---           Payment & tax (LB527); a free draft never asks.
+--           Payment & tax (LB527); a free draft never asks; a paid
+--           LIVE book and a paid PRE-ORDER still send their changes
+--           without it (G1N1: only drafts are gated).
 --   Part 5  the real files: rollback twice (old behaviour back), the
 --           migration again.
 --
@@ -93,6 +95,19 @@ insert into public.books (id, author_id, title, description, status, price_all, 
   ('11310000-0000-4000-8000-0000000000a2', '11300000-0000-4000-8000-000000000003', 'P113 Free', 'About it.', 'draft', 0, null,
    '11300000-0000-4000-8000-000000000003/11310000-0000-4000-8000-0000000000a2/f0000000-0000-4000-8000-000000000002.epub',
    '1131c0de-0000-4000-8000-0000000000a2/cover.png');
+-- G1N1: a paid LIVE book and a paid PRE-ORDER of the same author, each
+-- with a change waiting to be sent (a new description).
+insert into public.books (id, author_id, title, description, status, price_all, published_at, file_path, cover_path,
+                          release_date, preorder_listed_at, preorder_count) values
+  ('11310000-0000-4000-8000-0000000000a3', '11300000-0000-4000-8000-000000000003', 'P113 Paid Live', 'About it.', 'published', 299, now(),
+   '11300000-0000-4000-8000-000000000003/11310000-0000-4000-8000-0000000000a3/f0000000-0000-4000-8000-000000000003.epub',
+   '1131c0de-0000-4000-8000-0000000000a3/cover.png', null, null, 0),
+  ('11310000-0000-4000-8000-0000000000a4', '11300000-0000-4000-8000-000000000003', 'P113 Paid Preorder', 'About it.', 'preorder', 299, null,
+   '11300000-0000-4000-8000-000000000003/11310000-0000-4000-8000-0000000000a4/f0000000-0000-4000-8000-000000000004.epub',
+   '1131c0de-0000-4000-8000-0000000000a4/cover.png', current_date + 30, now(), 1);
+insert into public.book_pending_changes (book_id, file_path, cover_path, description, is_adult, original_author)
+select id, file_path, replace(cover_path, '1131c0de-', '1131c0df-'), 'A new description.', is_adult, original_author
+  from public.books where id in ('11310000-0000-4000-8000-0000000000a3', '11310000-0000-4000-8000-0000000000a4');
 insert into public.book_ai_disclosures (book_id, ai_used)
 select id, false from public.books where title like 'P113%';
 
@@ -254,6 +269,22 @@ begin
     reset role;
   end;
   perform set_config('request.jwt.claim.sub', '', false);
+
+  -- G1N1: only DRAFTS are gated. With nothing given, a paid live book
+  -- and a paid pre-order still send their changes (removing the
+  -- "status = 'draft'" condition must fail here).
+  perform pg_temp.assert(not public.author_payment_details_ready_for(b::uuid),
+    'part4: B has no Payment & tax yet');
+  v := pg_temp.run_as('authenticated', b, $q$select public.request_book_review('11310000-0000-4000-8000-0000000000a3')$q$);
+  perform pg_temp.assert(v = 'OK', format('part4: a paid live book sends its changes without Payment & tax -- got %s', v));
+  v := pg_temp.run_as('authenticated', b, $q$select public.request_book_review('11310000-0000-4000-8000-0000000000a4')$q$);
+  perform pg_temp.assert(v = 'OK', format('part4: a paid pre-order sends its changes without Payment & tax -- got %s', v));
+  perform pg_temp.assert(
+    (select count(*) from public.book_reviews
+      where book_id in ('11310000-0000-4000-8000-0000000000a3', '11310000-0000-4000-8000-0000000000a4')
+        and status = 'pending'
+        and description = 'A new description.') = 2,
+    'part4: one pending review each, carrying the new description');
 
   -- Tax details only: still refused (both halves are needed).
   v := pg_temp.run_as('authenticated', b, $q$select public.set_author_tax_details('XK', 'Author B', '1234567')$q$);

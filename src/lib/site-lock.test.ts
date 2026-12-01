@@ -97,6 +97,7 @@ describe("locked page", () => {
   it("leaves exactly the nine machine routes open", () => {
     vi.stubEnv(SITE_LOCK_ENV, KEY);
     expect([...SITE_LOCK_OPEN_PATHS].sort()).toEqual([
+      "/api/csp-report",
       "/api/health",
       "/api/health/db",
       "/api/internal/account-deletions/run",
