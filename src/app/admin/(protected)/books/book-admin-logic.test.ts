@@ -9,6 +9,7 @@ import {
   MESSAGE_TOO_LONG_MESSAGE,
   WRITE_MESSAGE_MESSAGE,
   bookStateLabel,
+  bookListChip,
   CHECKLIST_INCOMPLETE_MESSAGE,
   GENERIC_REVIEW_ERROR_MESSAGE,
   approveReadinessMessage,
@@ -74,6 +75,17 @@ describe("books list filters (B)", () => {
     expect(bookStateLabel("published", false)).toBe("Live");
     expect(bookStateLabel("draft", false)).toBe("Draft");
     expect(bookStateLabel("draft", true)).toBe("Taken down");
+  });
+
+  it("IR1: a live, pre-order or taken-down book with waiting changes says so", () => {
+    expect(bookListChip("published", false, true)).toEqual({ label: "Live · changes in review", tone: "In review" });
+    expect(bookListChip("preorder", false, true)).toEqual({ label: "Pre-order · changes in review", tone: "In review" });
+    expect(bookListChip("draft", true, true)).toEqual({ label: "Taken down · changes in review", tone: "Taken down" });
+    expect(bookListChip("draft", false, true)).toEqual({ label: "In review", tone: "In review" });
+    expect(bookListChip("published", false, false)).toEqual({ label: "Live", tone: "Live" });
+    expect(bookListChip("preorder", false, false)).toEqual({ label: "Pre-order", tone: "Pre-order" });
+    expect(bookListChip("draft", false, false)).toEqual({ label: "Draft", tone: "Draft" });
+    expect(bookListChip("draft", true, false)).toEqual({ label: "Taken down", tone: "Taken down" });
   });
 });
 

@@ -11,7 +11,7 @@ import { readActiveTakedownBookIds, readPendingReviewBookIds, readSuspendedAutho
 import {
   BOOKS_FILTERS,
   BOOKS_PAGE_SIZE,
-  bookStateLabel,
+  bookListChip,
   booksListHref,
   booksSearchPattern,
   buildBooksSearchOrFilter,
@@ -39,6 +39,8 @@ export const dynamic = "force-dynamic";
 // name), filter Live / Draft / Taken down, 50 per page, newest first.
 // ADMIN-3-REVIEW (G): and "In review" -- a draft with a pending review
 // (read the same way); "Draft" excludes those and taken-down books.
+// IR1 (12-01): "In review" is every book with a pending review, so live
+// and pre-order books with waiting changes show too, matching the badge.
 const LIST_ID_LIMIT = 200;
 const LOAD_ERROR = "Couldn't load the books. Please try again.";
 
@@ -127,7 +129,7 @@ async function loadBooks(filter: ReturnType<typeof parseBooksFilter>, q: string,
     const excluded = [...takenDownIds, ...inReviewIds];
     if (excluded.length > 0) query = query.not("id", "in", `(${excluded.join(",")})`);
   }
-  if (filter === "in_review") query = query.eq("status", "draft").in("id", Array.from(inReviewIds));
+  if (filter === "in_review") query = query.in("id", Array.from(inReviewIds));
   if (filter === "taken_down") query = query.in("id", Array.from(takenDownIds));
   if (orFilter) query = query.or(orFilter);
 
@@ -226,7 +228,7 @@ export default async function AdminBooksPage({
           </p>
           <ul className="flex flex-col">
             {result.rows.map((book) => {
-              const state = bookStateLabel(
+              const chip = bookListChip(
                 book.status,
                 result.takenDownIds.has(book.id),
                 result.inReviewIds.has(book.id),
@@ -245,8 +247,8 @@ export default async function AdminBooksPage({
                       </span>
                     </span>
                     <span className="flex flex-wrap items-center gap-3 text-sm">
-                      <span className={`rounded-[3px] px-2 py-1 text-xs font-bold tracking-wide uppercase ${CHIP_CLASSES[state]}`}>
-                        {state}
+                      <span className={`rounded-[3px] px-2 py-1 text-xs font-bold tracking-wide uppercase ${CHIP_CLASSES[chip.tone]}`}>
+                        {chip.label}
                       </span>
                       {result.suspendedAuthorIds.has(book.author_id) && (
                         <span className={`rounded-[3px] px-2 py-1 text-xs font-bold tracking-wide uppercase ${SUSPENDED_CHIP_CLASSES}`}>
