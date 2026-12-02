@@ -1405,10 +1405,13 @@ export default async function BookDetailPage({
                   // its top is level with the title (no empty strip above
                   // it). width/height only reserve a 2:3 box until it
                   // loads (no jump); the real shape wins after that.
+                  // cv1 b (2026-12-02): no taller than 1 : 1.6 of the
+                  // column (COVER_MAX_HEIGHT_CLASSES); a taller cover
+                  // shows whole, centred, instead of pushing the page down.
                   width={1600}
                   height={2400}
                   data-book-cover=""
-                  className="h-auto w-full rounded-[3px] drop-shadow-[0_2px_8px_rgba(0,0,0,0.18)]"
+                  className={`h-auto w-full object-contain rounded-[3px] drop-shadow-[0_2px_8px_rgba(0,0,0,0.18)] ${COVER_MAX_HEIGHT_CLASSES}`}
                 />
               </CoverZoom>
             ) : (
@@ -2609,6 +2612,10 @@ const INLINE_LINK_CLASSES =
 const BREADCRUMB_LINK_CLASSES =
   "focus-ring inline-flex min-h-11 items-center rounded-sm underline underline-offset-2 hover:text-primary hover:decoration-2";
 const NOTICE_CLASSES = "mt-4 max-w-[32.5rem] rounded-[8px] px-3 py-2 text-sm";
+// cv1 b (2026-12-02): the cover is at most 1.6 times as tall as its
+// column is wide: 7.5rem / 13rem / 17.875rem columns (the hero grid
+// above) x 1.6. page.test.ts checks the two stay in step.
+const COVER_MAX_HEIGHT_CLASSES = "max-h-[12rem] md:max-h-[20.8rem] lg:max-h-[28.6rem]";
 const BOX_NOTE_CLASSES = "text-[0.8125rem] text-muted";
 const TILE_ICON_CLASSES = "size-[1.375rem]";
 // BD3 patch 4 -> P1: the role after the translator's name.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AlbanianDateSelect } from "@/components/albanian-date-select";
 import { EditorSection, EDITOR_CONTROL_CLASSES, EDITOR_FIELD_CLASSES, EDITOR_HINT_CLASSES, EDITOR_LABEL_CLASSES } from "@/components/book-editor-ui";
 import { groupAllDigits, parseCatalogPriceAll } from "@/lib/catalog-price";
 import { authorShareMinor, formatShareMinor } from "@/lib/book-pricing";
@@ -137,32 +138,32 @@ export function BookSaleForm({
             />
             <span className={EDITOR_HINT_CLASSES}>{t.priceHint(state.normalPriceAll)}</span>
           </label>
-          <div className="grid gap-3 sm:max-w-md sm:grid-cols-2">
-            <label className={EDITOR_FIELD_CLASSES}>
+          <div className="grid gap-3">
+            <div className={EDITOR_FIELD_CLASSES}>
               <span className={EDITOR_LABEL_CLASSES}>{t.first}</span>
-              <input
-                type="date"
+              <AlbanianDateSelect
+                label={t.first}
                 name={sale?.status === "on" ? undefined : SALE_FIRST_DAY_FIELD}
-                value={first}
+                defaultValue={first}
                 min={minFirst}
                 disabled={sale?.status === "on"}
-                onChange={(e) => setFirst(e.target.value)}
-                className={EDITOR_CONTROL_CLASSES}
+                onChange={setFirst}
+                lang={mode === "staff" ? "en" : "sq"}
               />
               {sale?.status === "on" && <input type="hidden" name={SALE_FIRST_DAY_FIELD} value={first} />}
-            </label>
-            <label className={EDITOR_FIELD_CLASSES}>
+            </div>
+            <div className={EDITOR_FIELD_CLASSES}>
               <span className={EDITOR_LABEL_CLASSES}>{t.last}</span>
-              <input
-                type="date"
+              <AlbanianDateSelect
+                label={t.last}
                 name={SALE_LAST_DAY_FIELD}
-                value={last}
+                defaultValue={last}
                 min={first && first > today ? first : today}
                 max={first ? addDays(first, SALE_MAX_DAYS - 1) : undefined}
-                onChange={(e) => setLast(e.target.value)}
-                className={EDITOR_CONTROL_CLASSES}
+                onChange={setLast}
+                lang={mode === "staff" ? "en" : "sq"}
               />
-            </label>
+            </div>
           </div>
           <p className={EDITOR_HINT_CLASSES}>
             {t.daysHint}

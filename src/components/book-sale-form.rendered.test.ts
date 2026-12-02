@@ -32,8 +32,14 @@ describe("BookSaleForm", () => {
     expect(html).toContain("Ofertë");
     expect(html).toContain("Ulni çmimin për disa ditë.");
     expect(html).toContain('name="salePrice"');
-    expect(html).toMatch(/<input type="date" min="2026-11-28"[^>]*name="saleFirstDay" value="2026-11-28"/);
-    expect(html).toContain('max="2026-12-27"');
+    // dt1 b: Dita · Muaji · Viti dropdowns, the ISO day in a hidden input.
+    expect(html).not.toContain('type="date"');
+    expect(html).toContain('role="group" aria-label="Dita e parë"');
+    expect(html).toContain('role="group" aria-label="Dita e fundit"');
+    expect(html).toContain('<option value="28" selected="">28</option>');
+    expect(html).toContain('<option value="11" selected="">nëntor</option>');
+    expect(html).toContain('<input type="hidden" name="saleFirstDay" value="2026-11-28"/>');
+    expect(html).toContain('<input type="hidden" name="saleLastDay" value=""/>');
     expect(html).toContain("Ruaj ofertën");
     expect(html).not.toContain("data-sale-summary");
     expect(html).not.toContain("më së shpejti");
@@ -42,7 +48,31 @@ describe("BookSaleForm", () => {
   it("no sale yet allowed: says the earliest day and starts the first day there", () => {
     const html = render("author", { ...NO_SALE, earliestFirstDay: "2026-12-20" });
     expect(html).toContain("Kjo ofertë mund të nisë më së shpejti më 20 dhjetor");
-    expect(html).toMatch(/<input type="date" min="2026-12-20"[^>]*name="saleFirstDay" value="2026-12-20"/);
+    expect(html).toContain('<input type="hidden" name="saleFirstDay" value="2026-12-20"/>');
+  });
+
+  // Audit C r1 N2: the last day still ends at first + 29 days. The
+  // dropdowns carry no max attribute, so this reads the years offered:
+  // first 2 Dec allows up to 31 Dec (no 2027), first 3 Dec up to 1 Jan 2027.
+  it("the last day's window is the first day + 29 days", () => {
+    const lastDayYears = (first: string) => {
+      const html = render("author", { ...NO_SALE, earliestFirstDay: first });
+      const last = html.slice(html.indexOf('aria-label="Dita e fundit"'));
+      return last.slice(last.indexOf('aria-label="Viti"'), last.indexOf("</select>", last.indexOf('aria-label="Viti"')));
+    };
+    expect(lastDayYears("2026-12-02")).not.toContain('value="2027"');
+    expect(lastDayYears("2026-12-03")).toContain('<option value="2027">2027</option>');
+  });
+
+  it("Admin, no sale: the date dropdowns are in English (English in Admin, 12-02)", () => {
+    const html = render("staff", NO_SALE);
+    expect(html).toContain('role="group" aria-label="First day"');
+    expect(html).toContain('role="group" aria-label="Last day"');
+    expect(html).toContain('<select aria-label="Day"');
+    expect(html).toContain('<option value="11" selected="">November</option>');
+    expect(html).not.toContain("Dita");
+    expect(html).not.toContain("nëntor");
+    expect(html).toContain('<input type="hidden" name="saleFirstDay" value="2026-11-28"/>');
   });
 
   it("a running sale: summary, end button, first day fixed and still sent", () => {
@@ -50,8 +80,9 @@ describe("BookSaleForm", () => {
     expect(html).toContain("Oferta po zbatohet: 299 lekë (−25%), 28 nëntor – 5 dhjetor");
     expect(html).toContain("Gjatë ofertës: honorari 70%");
     expect(html).toContain("Mbyll ofertën tani");
-    expect(html).toMatch(/<input type="date"[^>]*disabled=""[^>]*value="2026-11-28"/);
-    expect(html).not.toMatch(/<input type="date"[^>]*name="saleFirstDay"/);
+    const firstDay = html.slice(html.indexOf('aria-label="Dita e parë"'), html.indexOf('aria-label="Dita e fundit"'));
+    expect(firstDay.match(/<select [^>]*disabled=""/g)).toHaveLength(3);
+    expect(html.match(/name="saleFirstDay"/g)).toHaveLength(1);
     expect(html).toContain('type="hidden" name="saleFirstDay" value="2026-11-28"');
     expect(html).toContain("Ruaj ndryshimet e ofertës");
   });
