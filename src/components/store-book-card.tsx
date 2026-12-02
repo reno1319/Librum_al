@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StarIcon } from "@/components/star-icon";
 import { CardPrice } from "@/components/sale-price";
 import type { Book } from "@/lib/types";
 import { CoverPlaceholder } from "@/components/cover-placeholder";
@@ -126,7 +127,7 @@ export function CardButton({ bookId, title, action }: { bookId: string; title: s
   }
 }
 
-// Five gold stars filled to the nearest half, then "(count)". The
+// Five gold stars (lc2 a: dark-gold edge, empty = edge only) filled to the nearest half, then "(count)". The
 // screen-reader text says it in words.
 export function Stars({ rating }: { rating: RatingSummary }) {
   const fills = starFills(rating.average);
@@ -134,20 +135,9 @@ export function Stars({ rating }: { rating: RatingSummary }) {
   return (
     <p className="flex items-center gap-1 text-[0.8125rem] text-muted">
       <span className="sr-only">{label}</span>
-      <span aria-hidden="true" className="flex">
+      <span aria-hidden="true" className="flex gap-[0.1em]">
         {fills.map((fill, i) => (
-          <span
-            key={i}
-            className={
-              fill === "full"
-                ? "text-[#d99a00]"
-                : fill === "half"
-                  ? "bg-[linear-gradient(90deg,#d99a00_50%,#d8d0be_50%)] bg-clip-text text-transparent"
-                  : "text-[#d8d0be]"
-            }
-          >
-            ★
-          </span>
+          <StarIcon key={i} fill={fill} />
         ))}
       </span>
       <span aria-hidden="true">({rating.count})</span>
