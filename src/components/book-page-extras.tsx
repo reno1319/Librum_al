@@ -10,6 +10,9 @@ import { IconClose, IconShare } from "@/components/icons";
 //   it is taller than `lines` lines, it folds and "Lexo më shumë" opens it.
 //   The fold ends under a whole line of text (al1 a, 2026-11-30), never
 //   through one, even when a paragraph gap sits inside the folded part.
+//   With `growToBottomOf` (ba1 b, 2026-12-02), while `growMedia` matches,
+//   the fold grows by whole lines (never under `lines`) until the button
+//   sits level with the bottom of that element (the book page cover).
 // - CoverZoom: a link to the cover image itself; with JavaScript it opens
 //   the large cover in a popup instead.
 // - ShareIconButton (Amazon page, item 29): the round share button on the
@@ -19,16 +22,27 @@ import { IconClose, IconShare } from "@/components/icons";
 //   on a computer with an arrow for the rest; phones swipe.
 // (CopyLinkButton moved into the share row, src/components/share-buttons.tsx.)
 
+// The button's top margin (mt-1.5) plus its height (py-1 + one 20px
+// line), used before the button exists to be measured.
+const BUTTON_BLOCK_FALLBACK = 6 + 28;
+
 export function ExpandableText({
   children,
   lines = 4,
+  growToBottomOf,
+  growMedia,
   className,
 }: {
   children: ReactNode;
   lines?: number;
+  // A CSS selector: grow the fold to end the button level with the
+  // bottom of this element (only while `growMedia` matches, if given).
+  growToBottomOf?: string;
+  growMedia?: string;
   className?: string;
 }) {
   const contentRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const id = useId();
   // The folded height in px, once measured; null = never folds.
   const [foldHeight, setFoldHeight] = useState<number | null>(null);
@@ -37,15 +51,40 @@ export function ExpandableText({
   useEffect(() => {
     const el = contentRef.current;
     if (!el) return;
+    const target = growToBottomOf ? document.querySelector<HTMLElement>(growToBottomOf) : null;
+    const media = target && growMedia ? window.matchMedia(growMedia) : null;
     const measure = () => {
       const lineHeight = parseFloat(window.getComputedStyle(el).lineHeight) || 24;
-      setFoldHeight(foldHeightForLines(textLineBoxes(el), lines, lineHeight, el.scrollHeight));
+      const boxes = textLineBoxes(el);
+      let shown = lines;
+      if (target && (!media || media.matches)) {
+        const targetBottom = target.getBoundingClientRect().bottom - el.getBoundingClientRect().top;
+        const button = buttonRef.current;
+        const buttonBlock = button
+          ? button.offsetHeight + (parseFloat(window.getComputedStyle(button).marginTop) || 0)
+          : BUTTON_BLOCK_FALLBACK;
+        // +1: a part of a pixel past the cover still reads as level.
+        shown = linesToFill(boxes, lines, lineHeight, el.scrollHeight, targetBottom - buttonBlock + 1);
+      }
+      setFoldHeight(foldHeightForLines(boxes, shown, lineHeight, el.scrollHeight));
     };
     measure();
-    // Lines wrap differently when the window gets narrower or wider.
+    // Lines wrap differently when the window gets narrower or wider; the
+    // cover changes height when it loads or the column resizes.
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [lines]);
+    media?.addEventListener("change", measure);
+    const observer = target && typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (target) {
+      observer?.observe(target);
+      target.addEventListener("load", measure);
+    }
+    return () => {
+      window.removeEventListener("resize", measure);
+      media?.removeEventListener("change", measure);
+      observer?.disconnect();
+      target?.removeEventListener("load", measure);
+    };
+  }, [lines, growToBottomOf, growMedia]);
 
   const foldable = foldHeight !== null;
   const folded = foldable && !open;
@@ -67,6 +106,7 @@ export function ExpandableText({
       </div>
       {foldable && (
         <button
+          ref={buttonRef}
           type="button"
           aria-expanded={open}
           aria-controls={id}
@@ -128,6 +168,28 @@ export function foldHeightForLines(
   const row = rows[lines - 1];
   const leading = Math.max(0, (lineHeight - (row.bottom - row.top)) / 2);
   return Math.ceil(row.bottom + leading);
+}
+
+// How many lines to show (never fewer than `minLines`) so the fold ends
+// as low as it can without passing `maxFold` px. The whole text fits =
+// all its lines (then it never folds).
+export function linesToFill(
+  boxes: { top: number; bottom: number }[],
+  minLines: number,
+  lineHeight: number,
+  scrollHeight: number,
+  maxFold: number,
+): number {
+  let shown = minLines;
+  for (;;) {
+    const fold = foldHeightForLines(boxes, shown + 1, lineHeight, scrollHeight);
+    if (fold === null) {
+      // shown + 1 lines is the whole text: show it all only if it fits.
+      return scrollHeight <= maxFold ? shown + 1 : shown;
+    }
+    if (fold > maxFold) return shown;
+    shown += 1;
+  }
 }
 
 export function CoverZoom({

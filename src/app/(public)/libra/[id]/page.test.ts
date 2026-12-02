@@ -724,6 +724,18 @@ describe("BookDetailPage: P1 design B", () => {
     expect(html).toMatch(/<a href="https:\/\/cdn\.example\/x\.png" aria-label="Shikoni ballinën të madhe"[^>]*><img/);
   });
 
+  // ba1 b (2026-12-02): the cover keeps its own shape (no empty strip
+  // above it), with a 2:3 box reserved until it loads.
+  it("the cover keeps its own shape and reserves room before it loads", async () => {
+    const html = await render({ book: { ...BOOK_ROW, cover_path: "c/x.png" } });
+    const img = html.match(/<img[^>]*data-book-cover=""[^>]*>/)?.[0] ?? "";
+    expect(img).toContain('width="1600"');
+    expect(img).toContain('height="2400"');
+    expect(img).toMatch(/class="h-auto w-full /);
+    expect(img).not.toContain("aspect-[5/8]");
+    expect(img).not.toContain("object-bottom");
+  });
+
   it("the description and bio render in full on the server (the fold needs JavaScript)", async () => {
     const html = await render({
       book: { ...BOOK_ROW, description: "Një përshkrim.", pen: { ...BOOK_ROW.pen, bio: "Një bio." } },

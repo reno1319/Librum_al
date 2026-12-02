@@ -1401,7 +1401,14 @@ export default async function BookDetailPage({
                   src={coverUrl}
                   alt={`Ballina e librit ${book.title}`}
                   fetchPriority="high"
-                  className="aspect-[5/8] w-full rounded-[3px] object-contain object-bottom drop-shadow-[0_2px_8px_rgba(0,0,0,0.18)]"
+                  // ba1 b (2026-12-02): the cover keeps its own shape, so
+                  // its top is level with the title (no empty strip above
+                  // it). width/height only reserve a 2:3 box until it
+                  // loads (no jump); the real shape wins after that.
+                  width={1600}
+                  height={2400}
+                  data-book-cover=""
+                  className="h-auto w-full rounded-[3px] drop-shadow-[0_2px_8px_rgba(0,0,0,0.18)]"
                 />
               </CoverZoom>
             ) : (
@@ -1626,11 +1633,18 @@ export default async function BookDetailPage({
 
           {/* MARKDOWN-1: the rich description, parsed -- never rendered
               as HTML. Folded after four lines with "Lexo më shumë" (the
-              whole text without JavaScript). */}
+              whole text without JavaScript). On a computer the fold grows
+              by whole lines until "Lexo më shumë" is level with the
+              cover's bottom (ba1 b, 2026-12-02). */}
           {book.description && (
             <section aria-labelledby="rreth-librit">
               <h2 id="rreth-librit" className="sr-only scroll-mt-20">Rreth librit</h2>
-              <ExpandableText lines={4} className="max-w-[42.5rem] text-sm leading-5 text-foreground">
+              <ExpandableText
+                lines={4}
+                growToBottomOf="[data-book-cover]"
+                growMedia="(min-width: 1024px)"
+                className="max-w-[42.5rem] text-sm leading-5 text-foreground"
+              >
                 <BookDescriptionView stored={book.description} />
               </ExpandableText>
             </section>
