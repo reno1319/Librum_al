@@ -216,6 +216,7 @@ export function CoverZoom({
       >
         {children}
       </a>
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- intended: a mouse click on the dark backdrop closes the picture; keyboard users close it with Escape (built into <dialog>) */}
       <dialog
         ref={dialogRef}
         aria-label={alt}

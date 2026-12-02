@@ -15,7 +15,7 @@ import {
   type PurchaseDownloadState,
 } from "@/lib/book-downloads";
 import type { Metadata } from "next";
-import { bookStateLabel } from "../../books/book-admin-logic";
+import { bookListChip } from "../../books/book-admin-logic";
 import {
   isUuid,
   personBankLabel,
@@ -402,7 +402,7 @@ export default async function AdminPersonPage({
                     <span className="block font-semibold break-words text-primary">{book.title}</span>
                     <span className="block text-sm text-muted">{book.pen?.name ?? "Unknown pen name"}</span>
                   </span>
-                  <span className="text-sm">{bookStateLabel(book.status, takenDown.has(book.id), inReview.has(book.id))}</span>
+                  <span className="text-sm">{bookListChip(book.status, takenDown.has(book.id), inReview.has(book.id)).label}</span>
                 </Link>
               </li>
             ))}
