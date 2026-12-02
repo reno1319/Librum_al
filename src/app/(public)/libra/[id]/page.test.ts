@@ -736,6 +736,21 @@ describe("BookDetailPage: P1 design B", () => {
     expect(img).not.toContain("object-bottom");
   });
 
+  // cv1 b (2026-12-02): the cover is never taller than 1.6 times its
+  // column's width; a taller cover shows whole and centred.
+  it("caps the cover at 1 : 1.6 of its column at every width", async () => {
+    const html = await render({ book: { ...BOOK_ROW, cover_path: "c/x.png" } });
+    const img = html.match(/<img[^>]*data-book-cover=""[^>]*>/)?.[0] ?? "";
+    expect(img).toMatch(/class="h-auto w-full object-contain /);
+    const grid = html.match(/class="[^"]*grid-cols-\[7\.5rem[^"]*"/)?.[0] ?? "";
+    const col = (prefix: string) => Number(grid.match(new RegExp(`(?:^|[ "])${prefix}grid-cols-\\[([\\d.]+)rem_`))?.[1]);
+    const cap = (prefix: string) => Number(img.match(new RegExp(`(?:^|[ "])${prefix}max-h-\\[([\\d.]+)rem\\]`))?.[1]);
+    for (const prefix of ["", "md:", "lg:"]) {
+      expect(col(prefix)).toBeGreaterThan(0);
+      expect(cap(prefix)).toBeCloseTo(col(prefix) * 1.6, 5);
+    }
+  });
+
   it("the description and bio render in full on the server (the fold needs JavaScript)", async () => {
     const html = await render({
       book: { ...BOOK_ROW, description: "Një përshkrim.", pen: { ...BOOK_ROW.pen, bio: "Një bio." } },
