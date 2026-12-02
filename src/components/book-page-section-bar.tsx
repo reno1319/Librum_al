@@ -67,6 +67,7 @@ export function BookPageSectionBar({
       className="sticky top-0 z-20 mt-9 h-14 text-sm [border-image:linear-gradient(var(--color-border)_0_1px,var(--color-surface)_1px_calc(100%-1px),var(--color-border)_calc(100%-1px))_fill_0//0_100vmax] max-md:hidden"
     >
       <div className="flex h-full items-center gap-[1.625rem]">
+        {/* eslint-disable-next-line jsx-a11y/anchor-is-valid -- intended: href="#" is the standard link to the top of the page ("↑ Lart") */}
         <a href="#" className={`${LINK} ${active === null ? LINK_ON : ""}`}>
           ↑ Lart
         </a>

@@ -311,6 +311,7 @@ export function BookPricingForm({
           <>
             <fieldset className="m-0 grid gap-2.5 border-0 p-0 sm:grid-cols-2">
               <legend className="sr-only">Çmimi</legend>
+              {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- false alarm: the label wraps its radio <input>; its text sits one level deeper than the checker looks */}
               <label className={CHOICE_CLASSES}>
                 <input
                   type="radio"
@@ -326,6 +327,7 @@ export function BookPricingForm({
                   <small className="block text-[13px] text-muted">{PRICE_PAID_SUBLINE}</small>
                 </span>
               </label>
+              {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- false alarm: the label wraps its radio <input>; its text sits one level deeper than the checker looks */}
               <label className={CHOICE_CLASSES}>
                 <input
                   type="radio"
@@ -432,7 +434,8 @@ export function BookPricingForm({
             <>
               <fieldset className="m-0 grid gap-2.5 border-0 p-0 sm:grid-cols-2">
                 <legend className="sr-only">{RELEASE_HEADING}</legend>
-                <label className={CHOICE_CLASSES}>
+                {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- false alarm: the label wraps its radio <input>; its text sits one level deeper than the checker looks */}
+              <label className={CHOICE_CLASSES}>
                   <input
                     type="radio"
                     name={RELEASE_MODE_FIELD}
@@ -446,7 +449,8 @@ export function BookPricingForm({
                     <small className="block text-[13px] text-muted">{RELEASE_NOW_SUBLINE}</small>
                   </span>
                 </label>
-                <label className={CHOICE_CLASSES}>
+                {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- false alarm: the label wraps its radio <input>; its text sits one level deeper than the checker looks */}
+              <label className={CHOICE_CLASSES}>
                   <input
                     type="radio"
                     name={RELEASE_MODE_FIELD}

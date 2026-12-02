@@ -293,7 +293,9 @@ export function NoteSheet({
 }) {
   const [value, setValue] = useState(initial);
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- intended: a mouse click on the dim backdrop cancels; keyboard users have the Cancel button
     <div className="absolute inset-0 z-30 flex items-end justify-center bg-black/30 sm:items-center" onClick={onCancel}>
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- intended: only stops a click inside the box from reaching the backdrop */}
       <form
         role="dialog"
         aria-label="Shënimi juaj"
@@ -313,6 +315,8 @@ export function NoteSheet({
         </p>
         <textarea
           id="lb-note"
+          // Intended: the note box opens because the reader asked to write a note, so typing goes straight in.
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- focus moves into a dialog the user just opened
           autoFocus
           value={value}
           maxLength={MAX_NOTE_LENGTH}

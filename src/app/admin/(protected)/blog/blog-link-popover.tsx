@@ -217,6 +217,8 @@ export function LinkSearchBox({
           <input
             type="text"
             value={q}
+            // Intended: the popover opens because the editor asked to add a link, so typing goes straight into search.
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- focus moves into a dialog the user just opened
             autoFocus
             aria-label="Search Librum, or paste a web address"
             role="combobox"

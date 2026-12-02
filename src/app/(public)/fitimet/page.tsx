@@ -162,12 +162,14 @@ export default async function PricingPage() {
           <p className="mt-3 text-[0.9375rem] italic text-foreground/75">Shembuj për një shitje</p>
           {/* Site check-up P6 (11-27): on phones this box scrolls sideways,
               so keyboard users can reach it and screen readers hear its name. */}
+          {/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- intended: a named region that scrolls sideways must be reachable by keyboard (P6) */}
           <div
             role="region"
             aria-label="Shembuj për një shitje"
             tabIndex={0}
             className="focus-ring mx-auto mt-8 max-w-4xl overflow-x-auto text-left"
           >
+            {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
             <table className="w-full min-w-[34rem] border-collapse bg-white text-[0.9375rem]">
               <thead>
                 <tr>
