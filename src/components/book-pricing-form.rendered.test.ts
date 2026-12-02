@@ -308,7 +308,12 @@ describe("BookPricingForm", () => {
 
     it("nothing is red before the click", () => {
       const html = preorderRender("2026-01-01");
-      expect(html.match(/<input[^>]*id="pricing-release-date"[^>]*>/)![0]).not.toContain("border-red-700");
+      const group = html.slice(html.indexOf('id="pricing-release-date"'), html.indexOf('name="releaseDate"'));
+      // Audit C r1 F1: the id sits on the Dita dropdown, so the to-do
+      // link and "what is missing" focus a real control.
+      expect(html).toContain('<select id="pricing-release-date" aria-label="Dita"');
+      expect(group).toContain("<select");
+      expect(group).not.toContain("border-red-700");
       expect(html).not.toContain("Zgjidhni një datë brenda kufijve më sipër.");
     });
   });

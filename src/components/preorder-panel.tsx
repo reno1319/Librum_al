@@ -1,6 +1,6 @@
 import { Alert } from "@/components/ui/alert";
 import { buttonClasses } from "@/components/ui/button";
-import { EDITOR_CONTROL_CLASSES } from "@/components/book-editor-ui";
+import { AlbanianDateSelect } from "@/components/albanian-date-select";
 import {
   FINAL_FILE_MISS_RULE,
   PREORDER_PANEL_HEADING,
@@ -17,6 +17,8 @@ import {
   type FinalFileState,
   type PushState,
 } from "@/lib/preorders";
+
+const PUSH_DATE_LABEL = "Data e re e daljes";
 
 // BD16 P2 (PLAN-BD16-r1 §3.4, P2 row): a live pre-order's box at the top
 // of every editor tab -- the release day, where the final manuscript
@@ -63,17 +65,10 @@ export function PreorderPanel({
         ) : (
           <form action={pushAction} className="mt-1 flex flex-col gap-2">
             <p className="text-sm text-muted">{PUSH_NOTE}</p>
-            <label className="flex flex-col gap-1 text-sm sm:max-w-xs">
-              <span>Data e re e daljes</span>
-              <input
-                type="date"
-                name={RELEASE_DATE_FIELD}
-                required
-                min={window.min}
-                max={window.max}
-                className={EDITOR_CONTROL_CLASSES}
-              />
-            </label>
+            <div className="flex flex-col gap-1 text-sm sm:max-w-xs">
+              <span>{PUSH_DATE_LABEL}</span>
+              <AlbanianDateSelect label={PUSH_DATE_LABEL} name={RELEASE_DATE_FIELD} required min={window.min} max={window.max} />
+            </div>
             <div>
               <button type="submit" className={buttonClasses("outline", "md", "w-full sm:w-auto")}>
                 {PUSH_BUTTON}
