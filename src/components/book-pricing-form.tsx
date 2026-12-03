@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { AlbanianDateSelect } from "@/components/albanian-date-select";
 import {
   PAYMENT_DETAILS_TODO_LABEL,
   PAYMENT_DETAILS_TODO_TAB,
@@ -15,7 +16,6 @@ import {
   EDITOR_LABEL_CLASSES,
   EditorActionBar,
   EditorSection,
-  editorControlClassesFor,
 } from "@/components/book-editor-ui";
 import { groupAllDigits } from "@/lib/catalog-price";
 import {
@@ -311,6 +311,7 @@ export function BookPricingForm({
           <>
             <fieldset className="m-0 grid gap-2.5 border-0 p-0 sm:grid-cols-2">
               <legend className="sr-only">Çmimi</legend>
+              {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- false alarm: the label wraps its radio <input>; its text sits one level deeper than the checker looks */}
               <label className={CHOICE_CLASSES}>
                 <input
                   type="radio"
@@ -326,6 +327,7 @@ export function BookPricingForm({
                   <small className="block text-[13px] text-muted">{PRICE_PAID_SUBLINE}</small>
                 </span>
               </label>
+              {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- false alarm: the label wraps its radio <input>; its text sits one level deeper than the checker looks */}
               <label className={CHOICE_CLASSES}>
                 <input
                   type="radio"
@@ -432,7 +434,8 @@ export function BookPricingForm({
             <>
               <fieldset className="m-0 grid gap-2.5 border-0 p-0 sm:grid-cols-2">
                 <legend className="sr-only">{RELEASE_HEADING}</legend>
-                <label className={CHOICE_CLASSES}>
+                {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- false alarm: the label wraps its radio <input>; its text sits one level deeper than the checker looks */}
+              <label className={CHOICE_CLASSES}>
                   <input
                     type="radio"
                     name={RELEASE_MODE_FIELD}
@@ -446,7 +449,8 @@ export function BookPricingForm({
                     <small className="block text-[13px] text-muted">{RELEASE_NOW_SUBLINE}</small>
                   </span>
                 </label>
-                <label className={CHOICE_CLASSES}>
+                {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- false alarm: the label wraps its radio <input>; its text sits one level deeper than the checker looks */}
+              <label className={CHOICE_CLASSES}>
                   <input
                     type="radio"
                     name={RELEASE_MODE_FIELD}
@@ -462,18 +466,17 @@ export function BookPricingForm({
                 </label>
               </fieldset>
               {releaseMode === "preorder" && (
-                <label className={EDITOR_FIELD_CLASSES}>
+                <div className={EDITOR_FIELD_CLASSES}>
                   <span className={EDITOR_LABEL_CLASSES}>{RELEASE_DATE_LABEL}</span>
-                  <input
+                  <AlbanianDateSelect
                     id="pricing-release-date"
-                    type="date"
+                    label={RELEASE_DATE_LABEL}
                     name={RELEASE_DATE_FIELD}
-                    value={releaseDate}
+                    defaultValue={releaseDate}
                     min={release.window.min}
                     max={release.window.max}
-                    onChange={(e) => setReleaseDate(e.target.value)}
-                    aria-invalid={markReleaseDate ? true : undefined}
-                    className={`${editorControlClassesFor(markReleaseDate)} max-w-48`}
+                    onChange={setReleaseDate}
+                    invalid={markReleaseDate}
                   />
                   <span className={EDITOR_HINT_CLASSES}>{releaseDateHint(release.window)}</span>
                   {markReleaseDate && (
@@ -481,7 +484,7 @@ export function BookPricingForm({
                       {releaseDateOutside ? RELEASE_DATE_OUTSIDE_MESSAGE : MISSING_FOR_SEND_MESSAGE}
                     </span>
                   )}
-                </label>
+                </div>
               )}
             </>
           )}

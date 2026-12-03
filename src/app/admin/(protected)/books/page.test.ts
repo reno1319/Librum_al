@@ -140,7 +140,7 @@ describe("AdminBooksPage", () => {
   });
 
   // ADMIN-3-REVIEW (G)
-  it("In review is the drafts with a pending review; Draft leaves them out too; the row shows the chip", async () => {
+  it("In review is every book with a pending review; Draft leaves them out too; the row shows the chip", async () => {
     const BOOK_C = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
     inReview = new Set([BOOK_C]);
     rows.books = {
@@ -149,7 +149,7 @@ describe("AdminBooksPage", () => {
       count: 1,
     };
     const html = await render({ status: "in_review" });
-    expect(booksCall()?.ops).toContainEqual(["eq", "status", "draft"]);
+    expect(booksCall()?.ops).not.toContainEqual(["eq", "status", "draft"]);
     expect(booksCall()?.ops).toContainEqual(["in", "id", [BOOK_C]]);
     expect(html).toMatch(/>In review</);
     expect(html).toContain('aria-current="true"');
@@ -157,6 +157,33 @@ describe("AdminBooksPage", () => {
     calls.length = 0;
     await render({ status: "draft" });
     expect(booksCall()?.ops).toContainEqual(["not", "id", "in", `(${BOOK_B},${BOOK_C})`]);
+  });
+
+  // IR1 (12-01): live and pre-order books with waiting changes.
+  it("In review lists live and pre-order books with waiting changes, with their own chip in every view", async () => {
+    const BOOK_L = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+    const BOOK_P = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+    inReview = new Set([BOOK_L, BOOK_P]);
+    rows.books = {
+      data: [
+        { id: BOOK_L, title: "Pan", status: "published", author_id: "author-a", published_at: "2026-09-01T10:00:00Z", created_at: "x", pen: { name: "Ana Pena" } },
+        { id: BOOK_P, title: "Soon", status: "preorder", author_id: "author-a", published_at: null, created_at: "x", pen: { name: "Ana Pena" }, release_date: "2027-01-10" },
+      ],
+      error: null,
+      count: 2,
+    };
+    for (const status of ["in_review", "all", "live"]) {
+      calls.length = 0;
+      const html = await render(status === "all" ? {} : { status });
+      expect(html).toContain(">Live · changes in review</span>");
+      expect(html).toContain(">Pre-order · changes in review</span>");
+      expect(html).toContain("bg-[#fbf0d4] text-[#806510]");
+      expect(html).not.toContain(">Live</span>");
+    }
+    calls.length = 0;
+    await render({ status: "in_review" });
+    expect(booksCall()?.ops).toContainEqual(["in", "id", [BOOK_L, BOOK_P]]);
+    expect(booksCall()?.ops.some((op) => op[0] === "eq")).toBe(false);
   });
 
   it("In review with none reads no books, and a failed review read is an error", async () => {

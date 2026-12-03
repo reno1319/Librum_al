@@ -96,6 +96,7 @@ export function DismissableDetails({
   }, [open, closeOnFocusOut]);
 
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- intended: only listens for clicks on links inside (Enter on a link also fires click); <summary> stays the real control
     <details
       ref={ref}
       className={className}

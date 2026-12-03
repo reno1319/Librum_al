@@ -1067,6 +1067,7 @@ export function BookReader({
   );
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- intended: catches arrow/page keys for the whole reader; it takes focus (tabIndex -1), every control inside is a real button
     <div
       ref={rootRef}
       className="flex h-full w-full flex-col outline-none"

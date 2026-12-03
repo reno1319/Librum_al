@@ -94,7 +94,7 @@ describe("locked page", () => {
     expect(siteLockResponse(request("/login", { method: "POST" }))?.status).toBe(503);
   });
 
-  it("leaves exactly the nine machine routes open", () => {
+  it("leaves exactly the ten machine routes open", () => {
     vi.stubEnv(SITE_LOCK_ENV, KEY);
     expect([...SITE_LOCK_OPEN_PATHS].sort()).toEqual([
       "/api/csp-report",

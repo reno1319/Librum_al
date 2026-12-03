@@ -116,6 +116,21 @@ export function bookStateLabel(status: string, takenDown: boolean, inReview = fa
   return inReview ? "In review" : "Draft";
 }
 
+/**
+ * IR1 (12-01): the Books list chip. A live, pre-order or taken-down book
+ * with a pending review reads "<state> · changes in review" (live and
+ * pre-order in the In review colour; taken-down keeps its own colour).
+ */
+export function bookListChip(
+  status: string,
+  takenDown: boolean,
+  inReview: boolean,
+): { label: string; tone: BookStateLabel } {
+  const state = bookStateLabel(status, takenDown, inReview);
+  if (!inReview || state === "In review" || state === "Draft") return { label: state, tone: state };
+  return { label: `${state} · changes in review`, tone: state === "Taken down" ? "Taken down" : "In review" };
+}
+
 // ------------------------------------------------------------
 // Book page (C)
 // ------------------------------------------------------------

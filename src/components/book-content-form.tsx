@@ -187,6 +187,7 @@ export function BookContentForm({
       </EditorSection>
 
       <EditorSection id="content-isbn" title="ISBN dhe botuesi" help="Nuk ju duhet ISBN për të botuar në Librum.">
+        {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- false alarm: the label wraps CheckedBookField, which renders the <input>; the checker cannot see inside it */}
         <label className={`${EDITOR_FIELD_CLASSES} max-w-80`}>
           <span className={EDITOR_LABEL_CLASSES}>
             ISBN
