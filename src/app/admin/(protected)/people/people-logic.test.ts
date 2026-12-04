@@ -88,6 +88,10 @@ describe("People list labels", () => {
   it("status and count", () => {
     expect(personStatusLabel(author)).toBe("Active");
     expect(personStatusLabel({ ...author, suspended: true })).toBe("Suspended");
+    // lq2 a: the Librum account, suspended or not.
+    expect(personStatusLabel(author, true)).toBe("Librum (no sign-in)");
+    expect(personStatusLabel({ ...author, suspended: true }, true)).toBe("Librum (no sign-in)");
+    expect(personStatusLabel(author, false)).toBe("Active");
     expect(peopleCountLabel(1)).toBe("1 person");
     expect(peopleCountLabel(0)).toBe("0 people");
     expect(peopleCountLabel(12)).toBe("12 people");

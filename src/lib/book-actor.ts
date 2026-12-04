@@ -85,6 +85,8 @@ export async function authorBookActor(loginPath = "/login"): Promise<BookActor> 
 }
 
 export const LIBRUM_HOME = "/admin/librum";
+// lq1 a: that page's name, as Admin's menu shows it.
+export const LIBRUM_HOME_LABEL = "Librum's books";
 
 export async function librumBookActor(): Promise<BookActor> {
   const staff = await requireStaff("books.review");

@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/staff";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { readLibrumAccount } from "@/lib/librum-publisher";
 import { formatTimestampAsDate } from "@/lib/book-detail-dates";
 import { formControlClasses } from "@/lib/form-styles";
 import { buttonClasses } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import type { Metadata } from "next";
 import {
+  LIBRUM_ACCOUNT_STATUS,
   PEOPLE_KINDS,
   PEOPLE_PAGE_SIZE,
   PEOPLE_SEARCH_MAX_LENGTH,
@@ -73,6 +76,7 @@ async function loadPeople(kind: PeopleKind, q: string, page: number): Promise<Li
 const STATUS_CLASSES = {
   Active: "text-foreground",
   Suspended: "rounded-[3px] bg-[#f6deda] px-2 py-1 text-xs font-bold tracking-wide text-[#8e2a1e] uppercase",
+  [LIBRUM_ACCOUNT_STATUS]: "text-foreground",
 } as const;
 
 // The phone card's one line of facts; a reader's "-" columns are left out.
@@ -100,7 +104,12 @@ export default async function AdminPeoplePage({
   const q = parsePeopleSearch(params.q);
   const page = parsePeoplePage(params.page);
 
-  const result = await loadPeople(kind, q, page);
+  // lq2 a: which row is the Librum account. Only its id is read, with the
+  // service-role client after the staff check (the table is service role
+  // only); the list itself stays on the staff member's own session. If it
+  // can't be read, every row keeps its usual status.
+  const [result, librumAccount] = await Promise.all([loadPeople(kind, q, page), readLibrumAccount(createAdminClient())]);
+  const librumProfileId = librumAccount.kind === "present" ? librumAccount.profileId : null;
   const lastPage = result.ok ? Math.max(1, Math.ceil(result.total / PEOPLE_PAGE_SIZE)) : 1;
 
   return (
@@ -183,7 +192,7 @@ export default async function AdminPeoplePage({
               </thead>
               <tbody>
                 {result.rows.map((person) => {
-                  const status = personStatusLabel(person);
+                  const status = personStatusLabel(person, person.user_id === librumProfileId);
                   const bank = personBankLabel(person);
                   return (
                     <tr key={person.user_id} className="border-t border-border align-top">
@@ -223,7 +232,7 @@ export default async function AdminPeoplePage({
           </div>
           <ul className="md:hidden">
             {result.rows.map((person) => {
-              const status = personStatusLabel(person);
+              const status = personStatusLabel(person, person.user_id === librumProfileId);
               return (
                 <li key={person.user_id} className="border-t border-border first:border-t-0">
                   <Link
