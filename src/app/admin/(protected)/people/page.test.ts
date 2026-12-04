@@ -76,6 +76,8 @@ vi.mock("@/lib/supabase/admin", () => ({
       const chain: Record<string, unknown> = {};
       for (const op of ["select", "eq", "in", "is", "order", "limit"]) chain[op] = () => chain;
       chain.returns = () => Promise.resolve(tables[table] ?? { data: [], error: null });
+      // PUB audit r1 F1: the Librum account read (none unless a test sets it).
+      chain.maybeSingle = () => Promise.resolve(tables[table] ?? { data: null, error: null });
       return chain;
     },
   }),
@@ -294,6 +296,29 @@ describe("/admin/people/[id]", () => {
     const html = await renderPerson(ANA);
     expect(html).toContain("This is a staff account.");
     expect(html).toContain("Never suspended.");
+  });
+
+  it("PUB audit r1 F1: the Librum account gets a note, and no Suspend, Lift or Try again", async () => {
+    rpcResult = () => ({ data: [person({ account_type: "author" })], error: null });
+    tables.librum_publisher_account = { data: { profile_id: ANA }, error: null };
+    // Banned with no suspension row: the panel would offer "Try again".
+    authUserResult = { data: { user: { banned_until: "2126-10-23T08:00:00Z" } }, error: null };
+    const html = await renderPerson(ANA);
+    expect(html).toContain("This is the Librum account.");
+    expect(html).toContain('href="/admin/librum"');
+    expect(html).not.toContain("Try again");
+    expect(html).not.toContain("Suspend account");
+    expect(html).not.toContain("Lift suspension");
+    expect(authUserReads).toEqual([]);
+  });
+
+  it("PUB audit r1 F1: an unreadable Librum account shows the load error and no panel", async () => {
+    rpcResult = () => ({ data: [person()], error: null });
+    tables.librum_publisher_account = { data: null, error: { message: "boom" } };
+    const html = await renderPerson(ANA);
+    expect(html).toContain("Couldn&#x27;t load everything about this person.");
+    expect(html).not.toContain("Suspend account");
+    expect(html).not.toContain("This is the Librum account.");
   });
 
   it("shows an error, not a blank page, when a detail read fails", async () => {

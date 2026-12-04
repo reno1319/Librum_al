@@ -68,8 +68,18 @@ export function BookContentForm({
   live = false,
   markMissing = [],
   earlierFiles = [],
+  publisherLocked = null,
+  previewUrl = null,
+  downloadHref = null,
 }: {
   action: (formData: FormData) => void | Promise<void>;
+  // PUB build 1 (lp6 a): a Librum book's publisher is always Librum --
+  // shown, not editable (the server sets it whatever is sent).
+  publisherLocked?: string | null;
+  // PUB build 1: a Librum book in Admin reads its preview and download
+  // from staff routes; an author's book keeps the public ones.
+  previewUrl?: string | null;
+  downloadHref?: string | null;
   // Upload notes 2 (Enkelejd 11-06): opened from the Pricing tab's to-do
   // list -- the boxes of what is still missing for the send are red.
   markMissing?: string[];
@@ -151,10 +161,11 @@ export function BookContentForm({
               label="Hap pamjen paraprake"
               mode="full"
               coverUrl={book.coverUrl ?? null}
+              sourceUrl={previewUrl}
             />
             {/* A plain link: the route checks the session and that this is the author's own book.
                 download: the page stays, so the unsaved-changes guard does not ask (upload notes 1). */}
-            <a href={`/api/books/${book.id}/download`} download className={EDITOR_SMALL_BUTTON}>
+            <a href={downloadHref ?? `/api/books/${book.id}/download`} download className={EDITOR_SMALL_BUTTON}>
               Shkarko skedarin tim
             </a>
           </div>
@@ -210,19 +221,29 @@ export function BookContentForm({
             <span className={EDITOR_HINT_CLASSES}>{LBN_LOCKED_NOTE}</span>
           </div>
         )}
-        <label className={EDITOR_FIELD_CLASSES}>
-          <span className={EDITOR_LABEL_CLASSES}>
-            Botuesi / shtëpia botuese
-            <Optional />
-          </span>
-          <input
-            name="publisher"
-            type="text"
-            defaultValue={book.publisher ?? ""}
-            maxLength={200}
-            className={EDITOR_CONTROL_CLASSES}
-          />
-        </label>
+        {publisherLocked ? (
+          <div className={`${EDITOR_FIELD_CLASSES} max-w-80`}>
+            <span className={EDITOR_LABEL_CLASSES}>Botuesi / shtëpia botuese</span>
+            <p className="rounded-md border border-border bg-background px-2.5 py-2 text-base text-muted sm:py-1.5 sm:text-sm">
+              {publisherLocked}
+            </p>
+            <span className={EDITOR_HINT_CLASSES}>Librat e Librum kanë gjithmonë botues Librum.</span>
+          </div>
+        ) : (
+          <label className={EDITOR_FIELD_CLASSES}>
+            <span className={EDITOR_LABEL_CLASSES}>
+              Botuesi / shtëpia botuese
+              <Optional />
+            </span>
+            <input
+              name="publisher"
+              type="text"
+              defaultValue={book.publisher ?? ""}
+              maxLength={200}
+              className={EDITOR_CONTROL_CLASSES}
+            />
+          </label>
+        )}
       </EditorSection>
 
       <EditorActionBar

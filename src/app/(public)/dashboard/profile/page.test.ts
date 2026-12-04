@@ -7,6 +7,9 @@ import path from "path";
 // AUTHOR PROFILI (build 1, approved picture sp2 a): one page with the
 // account name, the main author name card and the pen names.
 const source = readFileSync(path.join(__dirname, "page.tsx"), "utf8");
+// PUB build 1: the author name card moved, unchanged, to a shared
+// component (Admin shows it for the Librum account's author names).
+const card = readFileSync(path.join(__dirname, "../../../../components/pen-name-card.tsx"), "utf8");
 const pick = (from: string, to: string) => source.slice(source.indexOf(from), source.indexOf(to, source.indexOf(from)));
 
 describe("Dashboard Profili (one page for authors)", () => {
@@ -24,14 +27,16 @@ describe("Dashboard Profili (one page for authors)", () => {
   it("Q1 b: the account name belongs to the main card's form, so its one Ruani saves both", () => {
     const field = pick('name="displayName"', "/>");
     expect(field).toContain("form={mainPenName ? MAIN_CARD_FORM_ID : undefined}");
-    expect(source).toContain("id={isMain ? MAIN_CARD_FORM_ID : undefined}");
+    expect(source).toContain("formId={penName.is_default ? MAIN_CARD_FORM_ID : undefined}");
+    expect(card).toContain("id={formId}");
   });
 
   it("one writer for the author name: no publicAuthorName field; the main card edits the default pen name", () => {
     expect(source).not.toContain("publicAuthorName");
-    expect(source).toContain("action={updatePenName.bind(null, penName.id)}");
-    expect(source).toContain('{isMain ? "Emri juaj i autorit" : "Emri"}');
-    expect(source).toContain("Ky emër shfaqet te librat tuaj dhe te faqja juaj e autorit.");
+    expect(source).toContain("updateAction={updatePenName.bind(null, penName.id)}");
+    expect(card).toContain("action={updateAction}");
+    expect(card).toContain('{isMain ? "Emri juaj i autorit" : "Emri"}');
+    expect(card).toContain("Ky emër shfaqet te librat tuaj dhe te faqja juaj e autorit.");
   });
 
   it("the pen names section: heading, text, '+ Shto pseudonim' opening a name box (Q2 a)", () => {
@@ -46,7 +51,8 @@ describe("Dashboard Profili (one page for authors)", () => {
   });
 
   it("only a non-default, unused pen name can be deleted", () => {
-    expect(source).toContain("{!isMain && !used && (");
-    expect(source).toContain("Fshini pseudonimin");
+    expect(source).toContain("deleteAction={deletePenName.bind(null, penName.id)}");
+    expect(card).toContain("{!isMain && !used && deleteAction && (");
+    expect(card).toContain("Fshini pseudonimin");
   });
 });

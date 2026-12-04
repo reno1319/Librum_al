@@ -165,7 +165,7 @@ describe("BD3 patch 4: the original author", () => {
     const form = readSrc("components/book-details-form.tsx");
     expect(form).toContain('name="originalAuthor"');
     expect(form).toContain("defaultValue={initial.originalAuthor}");
-    const page = readSrc("app/(public)/dashboard/books/[id]/editor/page.tsx");
+    const page = readSrc("components/book-editor-view.tsx");
     expect(page).toContain('originalAuthor: working.originalAuthor ?? "",');
   });
 

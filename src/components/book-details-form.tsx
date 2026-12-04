@@ -148,6 +148,8 @@ export function BookDetailsForm({
   markMissing = [],
   onlyOnLibrumOffered = true,
   onlyOnLibrumRemoved = false,
+  createSeriesAction = createSeriesFromEditor,
+  penNamesHref = "/dashboard/profile",
 }: {
   action: (formData: FormData) => void | Promise<void>;
   initial: DetailsFormValues;
@@ -178,6 +180,10 @@ export function BookDetailsForm({
   // lr2-1 a: staff took the tick off; it shows unticked and greyed, with
   // no note (Renato 19:37Z), and is not sent.
   onlyOnLibrumRemoved?: boolean;
+  // PUB build 1: the same form in Admin for a Librum book -- its own
+  // "new series" action, and where its author names are edited.
+  createSeriesAction?: typeof createSeriesFromEditor;
+  penNamesHref?: string;
 }) {
   const [errors, setErrors] = useState<Partial<Record<DetailsField, string>>>(() =>
     Object.fromEntries(markMissing.map((field) => [field, MISSING_FOR_SEND_MESSAGE])),
@@ -268,7 +274,7 @@ export function BookDetailsForm({
     setNewSeriesBusy(true);
     setNewSeriesMessage("");
     try {
-      const result = await createSeriesFromEditor(newSeriesTitle, penNameId);
+      const result = await createSeriesAction(newSeriesTitle, penNameId);
       if (!result.ok) {
         setNewSeriesMessage(result.message);
         return;
@@ -392,7 +398,7 @@ export function BookDetailsForm({
             <span className={EDITOR_HINT_CLASSES}>
               Shtoni ose ndryshoni emra te{" "}
               <Link
-                href="/dashboard/profile"
+                href={penNamesHref}
                 target="_blank"
                 rel="noopener"
                 onClick={() => {

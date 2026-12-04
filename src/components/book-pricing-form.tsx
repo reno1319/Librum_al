@@ -21,6 +21,8 @@ import { groupAllDigits } from "@/lib/catalog-price";
 import {
   CONTENT_MISSING_SECTION,
   editorMissingPath,
+  AUTHOR_BOOKS_BASE,
+  type EditorBase,
   EDITOR_TABS,
   LIVE_SAVE_BUTTON,
   MISSING_FOR_SEND_MESSAGE,
@@ -127,9 +129,9 @@ export type PricingTodo = { key: string; label: string; tab: EditorTab; href: st
 
 // A missing item's link: its tab with the "show missing" flag, and for
 // the Content tab the box it is in.
-function missingItemHref(bookId: string, m: PricingMissing): string {
+function missingItemHref(bookId: string, m: PricingMissing, base: EditorBase): string {
   const section = m.tab === "content" ? CONTENT_MISSING_SECTION[m.label] : undefined;
-  return `${editorMissingPath(bookId, m.tab)}${section ? `#${section}` : ""}`;
+  return `${editorMissingPath(bookId, m.tab, base)}${section ? `#${section}` : ""}`;
 }
 
 /**
@@ -141,9 +143,10 @@ export function pricingTodo(
   bookId: string,
   missing: PricingMissing[],
   ticks: { worldwide: boolean; terms: boolean },
+  base: EditorBase = AUTHOR_BOOKS_BASE,
 ): PricingTodo[] {
   return [
-    ...missing.map((m) => ({ key: `${m.tab}-${m.label}`, label: m.label, tab: m.tab, href: missingItemHref(bookId, m) })),
+    ...missing.map((m) => ({ key: `${m.tab}-${m.label}`, label: m.label, tab: m.tab, href: missingItemHref(bookId, m, base) })),
     ...(ticks.worldwide
       ? []
       : [{ key: "tick-worldwide", label: WORLDWIDE_TODO_LABEL, tab: "pricing" as const, href: "#pricing-worldwide" }]),
@@ -172,6 +175,8 @@ export function BookPricingForm({
   sendRefusedNote = null,
   release = null,
   paymentDetailsMissing = false,
+  editorBase = AUTHOR_BOOKS_BASE,
+  paymentDetailsHref = PAYMENT_PAGE_PATH,
   priceLockedBySale = null,
 }: {
   // P7 (sp2 a): a sale is set (planned or on) until this last day; the
@@ -181,6 +186,10 @@ export function BookPricingForm({
   // BUILD 3 (sg1 a): the author's Payment & tax details are not
   // complete. A PAID book then has one more to-do; a free one does not.
   paymentDetailsMissing?: boolean;
+  // PUB build 1: the same form in Admin for a Librum book -- the to-do
+  // links' editor address, and where its Payment & tax details are.
+  editorBase?: EditorBase;
+  paymentDetailsHref?: string;
   action: (formData: FormData) => void | Promise<void>;
   // BD15 P5b-2: a live book -- its saved price (a new one needs the tick
   // under the price, LIVE-PRICE-CONFIRM-1) and whether it has waiting
@@ -231,7 +240,7 @@ export function BookPricingForm({
     releaseDate !== "" &&
     (releaseDate < release.window.min || releaseDate > release.window.max);
   const todo = [
-    ...pricingTodo(bookId, preorder ? missing.filter((m) => !m.preorderOptional) : missing, { worldwide, terms }),
+    ...pricingTodo(bookId, preorder ? missing.filter((m) => !m.preorderOptional) : missing, { worldwide, terms }, editorBase),
     ...(preorder && (releaseDate === "" || releaseDateOutside)
       ? [{ key: "release-date", label: RELEASE_DATE_TODO_LABEL, tab: "pricing" as const, href: "#pricing-release-date" }]
       : []),
@@ -241,7 +250,7 @@ export function BookPricingForm({
             key: "payment-details",
             label: PAYMENT_DETAILS_TODO_LABEL,
             tab: "pricing" as const,
-            href: PAYMENT_PAGE_PATH,
+            href: paymentDetailsHref,
             place: PAYMENT_DETAILS_TODO_TAB,
             external: true as const,
           },
