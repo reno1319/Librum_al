@@ -10,10 +10,14 @@ import path from "node:path";
 // server"). Unit tests import the real function, so they passed.
 //
 // This guard reads the source: a file without "use client" may import
-// components (PascalCase names), types and UPPER_CASE constants from a
-// "use client" file, but nothing else. UPPER_CASE string constants
-// (EDITOR_*_CLASSES, SHELF_ITEM_CLASSES) were checked in a real
-// `next start` render and arrive as their values. A file without
+// components (PascalCase names) and types from a "use client" file, but
+// nothing else -- no functions and no constants either. A constant is a
+// client reference on the server too: used as className={X} it happens
+// to resolve in the browser, but inside a template such as
+// `${EDITOR_FIELD_CLASSES} max-w-80` it became the reference function's
+// text in the class attribute (audit F1, Content tab ISBN/LBN/Publisher).
+// Shared constants live in files without "use client" (for example
+// src/lib/book-editor-classes.ts). A file without
 // "use client" that only client files import is client code too; none
 // does this today, so the rule has no exceptions. If one ever needs
 // it, move the helper to a file without "use client" instead.
@@ -49,9 +53,11 @@ function resolveImport(from: string, spec: string): string | null {
 }
 
 const IMPORT = /import\s+(type\s+)?([^;]*?)\s+from\s+["']([^"']+)["']/g;
-const ALLOWED = /^(?:[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*|[A-Z][A-Z0-9_]*)$/;
+// PascalCase with at least one lower-case letter: a component. An
+// UPPER_CASE constant is not allowed (see above).
+const ALLOWED = /^[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*$/;
 
-/** Names a server-side file imports as values from "use client" files, other than components and constants. */
+/** Names a server-side file imports as values from "use client" files, other than components. */
 function clientValueImports(file: string, source: string): string[] {
   const found: string[] = [];
   for (const m of source.matchAll(IMPORT)) {
@@ -86,9 +92,21 @@ describe("server files call no function from a \"use client\" file", () => {
     ]);
   });
 
-  it("allows components, types and UPPER_CASE constants", () => {
-    const ok = 'import { ShelfSlider, SHELF_ITEM_CLASSES, type Foo } from "@/components/shelf-slider";\nimport type { X } from "@/components/book-details-form";';
+  it("allows components and types", () => {
+    const ok = 'import { ShelfSlider, type Foo } from "@/components/shelf-slider";\nimport type { X } from "@/components/book-details-form";';
     expect(clientValueImports(path.join(SRC, "app", "x.tsx"), ok)).toEqual([]);
+  });
+
+  it("would have caught the Content tab class name bug (audit F1)", () => {
+    const broken = 'import {\n  EDITOR_FIELD_CLASSES,\n  EditorSection,\n} from "@/components/book-editor-ui";';
+    expect(clientValueImports(path.join(SRC, "components", "book-content-form.tsx"), broken)).toEqual([
+      `EDITOR_FIELD_CLASSES from ${path.join("components", "book-editor-ui.tsx")}`,
+    ]);
+  });
+
+  it("refuses UPPER_CASE constants from a client file, also as a default import", () => {
+    const bad = 'import { SHELF_ITEM_CLASSES } from "@/components/shelf-slider";\nimport X_Y from "@/components/shelf-slider";';
+    expect(clientValueImports(path.join(SRC, "app", "x.tsx"), bad)).toHaveLength(2);
   });
 
   it("catches a lower-case default import and a namespace import", () => {

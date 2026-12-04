@@ -2,16 +2,16 @@ import { CoverField } from "@/components/cover-field";
 import { ManuscriptField } from "@/components/manuscript-field";
 import { CheckedBookField } from "@/components/checked-book-field";
 import { BookSampleReader } from "@/components/book-sample-reader";
+import { EditorActionBar, EditorSection, Optional } from "@/components/book-editor-ui";
+// A server component: the class names come from a file without "use
+// client", so they arrive as strings (audit F1, 12-04).
 import {
   EDITOR_CONTROL_CLASSES,
   EDITOR_FIELD_CLASSES,
   EDITOR_HINT_CLASSES,
   EDITOR_LABEL_CLASSES,
   EDITOR_SMALL_BUTTON,
-  EditorActionBar,
-  EditorSection,
-  Optional,
-} from "@/components/book-editor-ui";
+} from "@/lib/book-editor-classes";
 import { UnsavedChangesGuard } from "@/components/unsaved-changes-guard";
 import {
   AI_QUESTION,
