@@ -22,6 +22,16 @@ vi.mock("@/lib/supabase/server", () => ({
     }),
 }));
 
+// sp1 a: librum_book_sale_state (service role) answers a row only for a
+// Librum book.
+let librumRpc: { data: unknown; error: { code?: string } | null };
+const adminRpcCalls: { name: string; args: unknown }[] = [];
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    rpc: (name: string, args: unknown) => (adminRpcCalls.push({ name, args }), Promise.resolve(librumRpc)),
+  }),
+}));
+
 const { staffSaveBookSale, staffEndBookSale } = await import("./sale-actions");
 const BOOK = "22222222-2222-4222-8222-222222222222";
 
@@ -50,6 +60,8 @@ describe("staff sale actions", () => {
     rpcCalls.length = 0;
     revalidated.length = 0;
     rpcResult = { data: "ok", error: null };
+    librumRpc = { data: [], error: null };
+    adminRpcCalls.length = 0;
     vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
 
@@ -92,5 +104,39 @@ describe("staff sale actions", () => {
     expect(rpcCalls).toEqual([{ name: "staff_end_book_sale", args: { p_book_id: BOOK } }]);
     rpcResult = { data: "no_sale", error: null };
     expect(await target(staffEndBookSale(BOOK))).toContain("oferta=no_sale");
+  });
+
+  // sp1 a (Renato 12-04): a Librum book's sale lives in the Librum editor.
+  const LIBRUM_ROW = [{ normal_price_all: 499, earliest_first_day: "2026-12-20", sale_price_all: null, first_day: null, last_day: null, set_by: null, status: null }];
+
+  it("sends a Librum book to the Librum editor's Pricing tab and starts no sale", async () => {
+    librumRpc = { data: LIBRUM_ROW, error: null };
+    expect(await target(staffSaveBookSale(BOOK, form("299", "2026-12-01", "2026-12-05")))).toBe(
+      `/admin/librum/books/${BOOK}/editor?tab=pricing`,
+    );
+    expect(adminRpcCalls).toEqual([{ name: "librum_book_sale_state", args: { p_book_id: BOOK } }]);
+    expect(rpcCalls).toEqual([]);
+  });
+
+  it("refuses when the Librum check fails", async () => {
+    librumRpc = { data: null, error: { code: "XX000" } };
+    expect(await target(staffSaveBookSale(BOOK, form("299", "2026-12-01", "2026-12-05")))).toBe(
+      `/admin/books/${BOOK}?oferta=error#pricing-sale`,
+    );
+    expect(rpcCalls).toEqual([]);
+  });
+
+  it("another author's book saves as before (the check answers no row)", async () => {
+    expect(await target(staffSaveBookSale(BOOK, form("299", "2026-12-01", "2026-12-05")))).toBe(
+      `/admin/books/${BOOK}?oferta=ok#pricing-sale`,
+    );
+    expect(adminRpcCalls.map((c) => c.name)).toEqual(["librum_book_sale_state"]);
+    expect(rpcCalls.map((c) => c.name)).toEqual(["staff_set_book_sale"]);
+  });
+
+  it("still ends a sale on a Librum book (unchanged, no Librum check)", async () => {
+    librumRpc = { data: LIBRUM_ROW, error: null };
+    expect(await target(staffEndBookSale(BOOK))).toBe(`/admin/books/${BOOK}?oferta=mbyll#pricing-sale`);
+    expect(adminRpcCalls).toEqual([]);
   });
 });

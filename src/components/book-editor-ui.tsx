@@ -9,24 +9,23 @@ import { useFormStatus } from "react-dom";
 // fields like KDP's, and one action bar at the end of every tab.
 // Look only: every field keeps its name, value and rule.
 //
-// Field sizes: 34px tall with 14px text on a computer; 44px with 16px
-// text on a phone, because iPhone Safari zooms in on any text box with
-// smaller text when it is tapped.
+// The class names live in @/lib/book-editor-classes (a file without
+// "use client") so server components get the strings, not client
+// references. Re-exported here for the client forms.
+import {
+  EDITOR_CONTROL_CLASSES,
+  EDITOR_FIELD_CLASSES,
+  EDITOR_HINT_CLASSES,
+  EDITOR_LABEL_CLASSES,
+  EDITOR_SMALL_BUTTON,
+} from "@/lib/book-editor-classes";
 
-export const EDITOR_CONTROL_CLASSES =
-  "focus-ring w-full rounded-md border border-control bg-surface px-2.5 h-11 text-base sm:h-[34px] sm:text-sm disabled:bg-background disabled:text-muted";
+export { EDITOR_CONTROL_CLASSES, EDITOR_FIELD_CLASSES, EDITOR_HINT_CLASSES, EDITOR_LABEL_CLASSES, EDITOR_SMALL_BUTTON };
 
 /** The same control outlined in the error colour while its message shows. */
 export function editorControlClassesFor(invalid: boolean): string {
   return invalid ? EDITOR_CONTROL_CLASSES.replace("border-control", "border-red-700") : EDITOR_CONTROL_CLASSES;
 }
-
-/** A field's bold label (above the field). */
-export const EDITOR_LABEL_CLASSES = "text-sm font-bold text-foreground";
-/** A field and its label, hint and error, stacked. */
-export const EDITOR_FIELD_CLASSES = "flex flex-col gap-1";
-/** A small line under a field. */
-export const EDITOR_HINT_CLASSES = "text-[13px] text-muted";
 
 /** "(opsional)" in grey after a label. */
 export function Optional({ children = "opsional" }: { children?: ReactNode }) {
@@ -78,9 +77,6 @@ export const EDITOR_PRIMARY_BUTTON = `${BAR_BUTTON} border border-primary bg-pri
 // Something is still missing: a dashed outline, not a faded green that
 // looks broken (mockup change 7).
 export const EDITOR_BLOCKED_BUTTON = `${BAR_BUTTON} cursor-not-allowed border border-dashed border-control bg-surface text-muted`;
-/** A small outlined button inside a section (Hiq, + Krijo seri të re...). */
-export const EDITOR_SMALL_BUTTON =
-  "focus-ring inline-flex min-h-11 w-fit items-center justify-center rounded-full border border-control bg-surface px-3.5 text-sm font-medium text-foreground hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-8";
 /** A text-link-looking button. */
 export const EDITOR_LINK_BUTTON =
   "focus-ring w-fit rounded-sm bg-transparent p-0 text-sm font-medium text-primary underline underline-offset-2 hover:decoration-2 disabled:cursor-not-allowed disabled:opacity-60";

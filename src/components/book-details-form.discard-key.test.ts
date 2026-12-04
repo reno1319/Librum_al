@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -9,10 +9,7 @@ import path from "node:path";
 // three values, so React builds it again whenever the server's values
 // change. This repo has no DOM test harness, so the key rule is tested
 // here and its use in the editor is checked in the source.
-vi.mock("@/app/(public)/dashboard/books/editor-actions", () => ({ createSeriesFromEditor: async () => ({ ok: false, message: "" }) }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
-
-const { detailsFormKey } = await import("./book-details-form");
+import { detailsFormKey } from "@/lib/book-details-form-key";
 
 const waiting = { description: "Përshkrim i ri që pret shqyrtim.", isAdult: true, originalAuthor: "Arthur Machen" };
 const live = { description: "Përshkrimi në shitje.", isAdult: false, originalAuthor: "" };

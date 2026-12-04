@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -16,6 +16,7 @@ import {
   encodeAuditCursor,
   decodeAuditCursor,
   ACTION_LABELS,
+  MORE_ACTION_LABELS,
   getActionLabel,
   formatAuditDetails,
   resolveAuditActorDisplay,
@@ -207,6 +208,43 @@ describe("ACTION_LABELS / getActionLabel", () => {
     const label = getActionLabel("something.totally_unknown");
     expect(label).toBe("Admin action");
     expect(label).not.toContain("totally_unknown");
+  });
+
+  // al1 a (Renato 12-04): no action the database writes shows as the
+  // generic "Admin action". Reads every migration's
+  // `insert into public.admin_audit_log` and the Librum action list, so a
+  // new action without a name fails here.
+  it("every action written to admin_audit_log has its own name", () => {
+    const dir = join(__dirname, "..", "..", "..", "..", "..", "supabase", "migrations");
+    const written = new Set<string>();
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql"))) {
+      const sql = readFileSync(join(dir, file), "utf8");
+      for (const m of sql.matchAll(/insert\s+into\s+(?:public\.)?admin_audit_log\b([^;]*)/gi)) {
+        for (const lit of m[1].matchAll(/'([a-z_]+\.[a-z_]+)'/g)) written.add(lit[1]);
+      }
+    }
+    const librumSource = readFileSync(join(__dirname, "..", "..", "..", "..", "lib", "librum-publisher.ts"), "utf8");
+    const librumUnion = /export type LibrumStaffAction =([^;]*);/.exec(librumSource)?.[1] ?? "";
+    for (const lit of librumUnion.matchAll(/"(librum\.[a-z_]+)"/g)) written.add(lit[1]);
+    // Sanity: the scan finds old, new and Librum actions.
+    expect(written).toContain("staff.added");
+    expect(written).toContain("libraria.banner_slide_saved");
+    expect(written).toContain("librum.sale_ended");
+    expect(written.size).toBeGreaterThan(55);
+    const unnamed = [...written].filter((a) => getActionLabel(a) === "Admin action");
+    expect(unnamed).toEqual([]);
+    // No name for something nothing writes (a typo would hide here).
+    expect(Object.keys(MORE_ACTION_LABELS).filter((a) => !written.has(a))).toEqual([]);
+  });
+
+  it("names Librum and other later actions", () => {
+    expect(getActionLabel("librum.book_details_saved")).toBe("Librum: book details saved");
+    expect(getActionLabel("librum.sale_saved")).toBe("Librum: sale saved");
+    expect(getActionLabel("account.suspended")).toBe("Account suspended");
+    expect(getActionLabel("libraria.reading_pick_deleted")).toBe("Libraria reading pick deleted");
+    // Never an inherited object key.
+    expect(getActionLabel("toString")).toBe("Admin action");
+    for (const label of Object.values(MORE_ACTION_LABELS)) expect(label).not.toMatch(/^[a-z_]+\.[a-z_]+$/);
   });
 });
 

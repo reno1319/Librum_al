@@ -94,10 +94,7 @@ export function ShelfSlider({
   );
 }
 
-// One item of a ShelfSlider row: a phone shows about two and a half,
-// then 3, 4 and 5 across per page.
-export const SHELF_ITEM_CLASSES =
-  "flex w-[42%] shrink-0 snap-start sm:w-[calc((100%-3rem)/3)] md:w-[calc((100%-4.5rem)/4)] lg:w-[calc((100%-6rem)/5)]";
+// A row item's classes: SHELF_ITEM_CLASSES in @/lib/shelf-item-classes.
 
 // Kept in the page at the row's ends, just invisible and out of the
 // tab order, so a focused arrow is never removed (audit N2).

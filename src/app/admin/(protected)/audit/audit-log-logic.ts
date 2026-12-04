@@ -205,6 +205,63 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
   "book.review_sent_back": "Book sent back",
 };
 
+// al1 a (Renato 12-04): every action the database writes today has a
+// name, not only the ones the action filter offers. These are written by
+// later migrations (account suspensions, blog, reader reviews, free
+// classics, Libraria, sale prices, pre-order emails, the Librum account)
+// and are not in AUDIT_ACTIONS, which mirrors the filter the database
+// function accepts and so stays as it is (a new filter value would need
+// a migration). A name only: details stay as before.
+export const MORE_ACTION_LABELS: Readonly<Record<string, string>> = {
+  "account.suspended": "Account suspended",
+  "account.suspension_lifted": "Account suspension lifted",
+  "blog_category.created": "Blog category created",
+  "blog_category.updated": "Blog category changed",
+  "blog_category.moved": "Blog category moved",
+  "blog_category.deleted": "Blog category deleted",
+  "blog_post.published": "Blog post published",
+  "blog_post.scheduled": "Blog post scheduled",
+  "blog_post.schedule_cancelled": "Blog post schedule cancelled",
+  "blog_post.unpublished": "Blog post unpublished",
+  "blog_post.deleted": "Blog post deleted",
+  "review.approved": "Reader review approved",
+  "review.rejected": "Reader review rejected",
+  "review_name.changed": "Reviewer name changed",
+  "review_name.cleared": "Reviewer name cleared",
+  "book.pd_edition_set": "Free classic edition set",
+  "book.pd_edition_replaced": "Free classic edition replaced",
+  "book.only_on_librum_removed": "“Only on Librum” removed",
+  "book.sale_set": "Sale saved by staff",
+  "book.sale_ended": "Sale ended by staff",
+  "libraria.category_buttons_set": "Libraria category buttons saved",
+  "libraria.banner_slide_saved": "Libraria banner slide saved",
+  "libraria.banner_slide_moved": "Libraria banner slide moved",
+  "libraria.banner_slide_deleted": "Libraria banner slide deleted",
+  "libraria.reading_pick_saved": "Libraria reading pick saved",
+  "libraria.reading_pick_deleted": "Libraria reading pick deleted",
+  "preorder_email.handled": "Pre-order email marked handled",
+  "preorder_email.send_again": "Pre-order email sent again",
+  // PUB build 1 (record_librum_staff_action and the account itself).
+  "librum.account_created": "Librum account created",
+  "librum.book_created": "Librum: book created",
+  "librum.book_details_saved": "Librum: book details saved",
+  "librum.book_content_saved": "Librum: book content saved",
+  "librum.book_pricing_saved": "Librum: book pricing saved",
+  "librum.book_sent_for_review": "Librum: book sent for review",
+  "librum.book_review_cancelled": "Librum: review request cancelled",
+  "librum.book_published": "Librum: book published",
+  "librum.book_changes_discarded": "Librum: book changes discarded",
+  "librum.book_unpublished": "Librum: book unpublished",
+  "librum.book_deleted": "Librum: book deleted",
+  "librum.series_created": "Librum: series created",
+  "librum.author_name_added": "Librum: author name added",
+  "librum.author_name_saved": "Librum: author name saved",
+  "librum.preorder_cancelled": "Librum: pre-order cancelled",
+  "librum.preorder_date_moved": "Librum: pre-order date moved",
+  "librum.sale_saved": "Librum: sale saved",
+  "librum.sale_ended": "Librum: sale ended",
+};
+
 const UNKNOWN_ACTION_LABEL = "Admin action";
 
 // Never throws on an action string outside the known vocabulary (a
@@ -213,6 +270,9 @@ const UNKNOWN_ACTION_LABEL = "Admin action";
 export function getActionLabel(action: string): string {
   if (isValidAuditAction(action)) {
     return ACTION_LABELS[action];
+  }
+  if (Object.prototype.hasOwnProperty.call(MORE_ACTION_LABELS, action)) {
+    return MORE_ACTION_LABELS[action];
   }
   return UNKNOWN_ACTION_LABEL;
 }

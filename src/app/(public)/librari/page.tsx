@@ -34,7 +34,8 @@ import { canonicalMetadata } from "@/lib/seo";
 import { DismissableDetails } from "@/components/dismissable-details";
 import { DetailsCloseButton } from "@/components/details-close-button";
 import { LISTED_BOOK_STATUSES } from "@/lib/preorder-reader";
-import { ShelfSlider, SHELF_ITEM_CLASSES } from "@/components/shelf-slider";
+import { ShelfSlider } from "@/components/shelf-slider";
+import { SHELF_ITEM_CLASSES } from "@/lib/shelf-item-classes";
 import { CategoryShelfTabs } from "@/components/category-shelf-tabs";
 
 export const metadata: Metadata = {
