@@ -25,6 +25,17 @@ import type { BookRightsDeclaration } from "@/lib/types";
 
 const FEATURE = "book rights declarations";
 
+// PUB build 1: a Librum book edited from Admin. The caller has already
+// checked the staff member and that the book is the Librum account's;
+// db is then the service-role client and authorId the Librum account,
+// and every read below is bound to that author. The declaration is the
+// Librum account's own (staff tick the boxes for it; the audit log says
+// who). Without it, nothing changes: the signed-in author's session.
+export type RightsActingFor = {
+  db: Awaited<ReturnType<typeof createClient>> | ReturnType<typeof createAdminClient>;
+  authorId: string;
+};
+
 export type RecordRightsDeclarationRefusal =
   | "invalid_basis"
   | "unauthenticated"
@@ -60,14 +71,20 @@ export function sendConfirmationStatement(basis: keyof typeof RIGHTS_STATEMENTS)
 export async function recordRightsDeclaration(
   bookId: string,
   basis: unknown,
-  options: { atSend?: boolean } = {},
+  options: { atSend?: boolean; actingFor?: RightsActingFor } = {},
 ): Promise<RecordRightsDeclarationResult> {
   if (!isRightsBasis(basis)) return { ok: false, reason: "invalid_basis" };
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let supabase: RightsActingFor["db"];
+  let user: { id: string } | null;
+  if (options.actingFor) {
+    supabase = options.actingFor.db;
+    user = { id: options.actingFor.authorId };
+  } else {
+    const session = await createClient();
+    supabase = session;
+    user = (await session.auth.getUser()).data.user;
+  }
   if (!user) return { ok: false, reason: "unauthenticated" };
 
   const { data: book, error: bookError } = await supabase
@@ -143,17 +160,27 @@ export type RightsDeclarationState =
   | { kind: "none" }
   | { kind: "unavailable" };
 
-export async function getRightsDeclarationState(bookId: string): Promise<RightsDeclarationState> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { kind: "unavailable" };
+export async function getRightsDeclarationState(
+  bookId: string,
+  actingFor?: RightsActingFor,
+): Promise<RightsDeclarationState> {
+  let query;
+  if (actingFor) {
+    query = actingFor.db
+      .from("book_rights_declarations")
+      .select("*")
+      .eq("book_id", bookId)
+      .eq("author_id", actingFor.authorId);
+  } else {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { kind: "unavailable" };
+    query = supabase.from("book_rights_declarations").select("*").eq("book_id", bookId);
+  }
 
-  const { data, error } = await supabase
-    .from("book_rights_declarations")
-    .select("*")
-    .eq("book_id", bookId)
+  const { data, error } = await query
     .order("declared_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(1)

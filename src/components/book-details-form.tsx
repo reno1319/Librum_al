@@ -122,6 +122,25 @@ export function detailsExtrasInUse(initial: Pick<DetailsFormValues, "seriesId" |
   return initial.seriesId !== "" || initial.contributors.length > 0 || (edition !== "" && edition !== "1");
 }
 
+/**
+ * Discard fix: the key for the Details form on a book's editor. The
+ * description box, the 18+ tick and the original author keep what was
+ * typed in the browser, and "Hidhni ndryshimet" (and a review decision)
+ * changes them on the server without leaving the page. A new key when
+ * any of the three changes makes React build the form again from the
+ * book, so a discarded value is neither shown nor saved again.
+ */
+export function detailsFormKey(initial: Pick<DetailsFormValues, "description" | "isAdult" | "originalAuthor">): string {
+  const text = JSON.stringify([initial.description, initial.isAdult, initial.originalAuthor]);
+  // FNV-1a, 32 bit: a short key instead of the whole description.
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return `details-${hash.toString(36)}-${text.length}`;
+}
+
 function Section({ title, lead, children }: { title: string; lead?: string; children: React.ReactNode }) {
   const id = `details-section-${title
     .normalize("NFD")
@@ -148,6 +167,9 @@ export function BookDetailsForm({
   markMissing = [],
   onlyOnLibrumOffered = true,
   onlyOnLibrumRemoved = false,
+  createSeriesAction = createSeriesFromEditor,
+  penNamesHref = "/dashboard/profile",
+  penNamesLabel,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   initial: DetailsFormValues;
@@ -178,6 +200,14 @@ export function BookDetailsForm({
   // lr2-1 a: staff took the tick off; it shows unticked and greyed, with
   // no note (Renato 19:37Z), and is not sent.
   onlyOnLibrumRemoved?: boolean;
+  // PUB build 1: the same form in Admin for a Librum book -- its own
+  // "new series" action, and where its author names are edited.
+  createSeriesAction?: typeof createSeriesFromEditor;
+  penNamesHref?: string;
+  // lq1 a + lq3 a (Renato 2026-12-04): where those names are edited, as
+  // the author box names it -- "Librum's books" for a Librum book. Left
+  // out, an author's own editor keeps "profili juaj" and "Profili".
+  penNamesLabel?: string;
 }) {
   const [errors, setErrors] = useState<Partial<Record<DetailsField, string>>>(() =>
     Object.fromEntries(markMissing.map((field) => [field, MISSING_FOR_SEND_MESSAGE])),
@@ -268,7 +298,7 @@ export function BookDetailsForm({
     setNewSeriesBusy(true);
     setNewSeriesMessage("");
     try {
-      const result = await createSeriesFromEditor(newSeriesTitle, penNameId);
+      const result = await createSeriesAction(newSeriesTitle, penNameId);
       if (!result.ok) {
         setNewSeriesMessage(result.message);
         return;
@@ -361,7 +391,10 @@ export function BookDetailsForm({
         </label>
       </Section>
 
-      <Section title="Autori" lead="Emri që shohin lexuesit vjen nga profili juaj.">
+      <Section
+        title="Autori"
+        lead={`Emri që shohin lexuesit vjen nga ${penNamesLabel ?? "profili juaj"}.`}
+      >
         {locked ? (
           <div className={`${EDITOR_FIELD_CLASSES} max-w-80`}>
             <span className={EDITOR_LABEL_CLASSES}>Emri i autorit</span>
@@ -392,7 +425,7 @@ export function BookDetailsForm({
             <span className={EDITOR_HINT_CLASSES}>
               Shtoni ose ndryshoni emra te{" "}
               <Link
-                href="/dashboard/profile"
+                href={penNamesHref}
                 target="_blank"
                 rel="noopener"
                 onClick={() => {
@@ -400,7 +433,7 @@ export function BookDetailsForm({
                 }}
                 className={TEXT_LINK_CLASSES}
               >
-                Profili
+                {penNamesLabel ?? "Profili"}
                 <span className="sr-only"> (hapet në një skedë të re)</span>
               </Link>
               .

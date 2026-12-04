@@ -9,10 +9,13 @@ import { sendAccountSuspendedEmail, sendAccountSuspensionLiftedEmail } from "@/l
 import { scheduleWaitingReaderEmails } from "@/lib/preorder-emails";
 import { resolveMaintenanceMode } from "@/lib/maintenance-mode";
 import { redirectForMaintenance } from "@/lib/maintenance-response";
+import { readLibrumAccount, type LibrumAccountRead } from "@/lib/librum-publisher";
 import {
   ACCESS_FIXED_SUCCESS_MESSAGE,
   ACCESS_RETRY_FAILED_MESSAGE,
   GENERIC_LIFT_ERROR_MESSAGE,
+  LIBRUM_ACCOUNT_CHECK_FAILED_MESSAGE,
+  LIBRUM_ACCOUNT_NOT_MANAGED_MESSAGE,
   LIFTED_SUCCESS_MESSAGE,
   LIFT_AUTH_STEP_FAILED_MESSAGE,
   LIFT_BAN_DURATION,
@@ -64,6 +67,27 @@ async function setBan(userId: string, banDuration: string): Promise<boolean> {
   }
 }
 
+// PUB audit r1 F1: the Librum account (src/lib/librum-publisher.ts) is
+// banned from the start with no suspension row, and nobody signs in to
+// it. Suspend, Lift and Try again refuse it before anything is written,
+// and refuse when the Librum account can't be read (fails closed), so no
+// click here can lift its ban.
+async function refuseLibrumAccount(userId: string, backTo: string): Promise<void> {
+  let account: LibrumAccountRead;
+  try {
+    account = await readLibrumAccount(createAdminClient());
+  } catch (readError) {
+    console.error("people: reading the Librum account threw", { error: readError });
+    account = { kind: "unavailable" };
+  }
+  if (account.kind === "unavailable") {
+    redirect(withQuery(backTo, "error", LIBRUM_ACCOUNT_CHECK_FAILED_MESSAGE));
+  }
+  if (account.kind === "present" && account.profileId === userId) {
+    redirect(withQuery(backTo, "error", LIBRUM_ACCOUNT_NOT_MANAGED_MESSAGE));
+  }
+}
+
 async function emailAccount(userId: string, send: (to: string) => Promise<void>, label: string): Promise<void> {
   try {
     const admin = createAdminClient();
@@ -105,6 +129,7 @@ export async function suspendAccountAsStaff(formData: FormData) {
     redirect(withQuery(userId ? personPath(userId) : "/admin/people", "error", validation.error));
   }
   const backTo = personPath(validation.userId);
+  await refuseLibrumAccount(validation.userId, backTo);
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_suspend_account", {
@@ -145,6 +170,7 @@ export async function liftSuspensionAsStaff(formData: FormData) {
     redirect(withQuery("/admin/people", "error", GENERIC_LIFT_ERROR_MESSAGE));
   }
   const backTo = personPath(userId);
+  await refuseLibrumAccount(userId, backTo);
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_lift_suspension", { p_user_id: userId });
@@ -190,6 +216,7 @@ export async function retryAccountAccessAsStaff(formData: FormData) {
     redirect(withQuery("/admin/people", "error", ACCESS_RETRY_FAILED_MESSAGE));
   }
   const backTo = personPath(userId);
+  await refuseLibrumAccount(userId, backTo);
 
   let fix: ReturnType<typeof accessFixNeeded> | "failed";
   try {

@@ -76,6 +76,8 @@ vi.mock("@/lib/supabase/admin", () => ({
       const chain: Record<string, unknown> = {};
       for (const op of ["select", "eq", "in", "is", "order", "limit"]) chain[op] = () => chain;
       chain.returns = () => Promise.resolve(tables[table] ?? { data: [], error: null });
+      // PUB audit r1 F1: the Librum account read (none unless a test sets it).
+      chain.maybeSingle = () => Promise.resolve(tables[table] ?? { data: null, error: null });
       return chain;
     },
   }),
@@ -167,7 +169,8 @@ describe("/admin/people", () => {
       args: { p_query: "hoxha", p_kind: "authors", p_limit: 50, p_offset: 100 },
     });
     expect(rpcCalls.every((c) => c.fn === "admin_list_people")).toBe(true);
-    expect(adminTables).toHaveLength(0);
+    // lq2 a: the service-role client reads only the Librum account's id.
+    expect(adminTables).toEqual(["librum_publisher_account"]);
   });
 
   it("an empty search is sent as null, an unknown kind as everyone", async () => {
@@ -197,6 +200,29 @@ describe("/admin/people", () => {
     expect(html).toContain(">Reader · Joined");
     // Suspend lives on the person's page, not on the list.
     expect(html).not.toContain("Suspend account");
+  });
+
+  it("lq2 a: the Librum account shows 'Librum (no sign-in)', every other row its usual status", async () => {
+    tables.librum_publisher_account = { data: { profile_id: ANA }, error: null };
+    const html = await renderList();
+    // Table cell and phone card.
+    expect(html.split("Librum (no sign-in)")).toHaveLength(3);
+    expect(html).not.toContain("Active");
+    expect(html).toContain("Suspended");
+  });
+
+  it("lq2 a: no Librum account, or an unreadable one, leaves every status as it was", async () => {
+    tables.librum_publisher_account = { data: null, error: null };
+    let html = await renderList();
+    expect(html).not.toContain("Librum (no sign-in)");
+    expect(html).toContain("Active");
+    tables.librum_publisher_account = { data: null, error: { message: "boom" } };
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    html = await renderList();
+    errorSpy.mockRestore();
+    expect(html).not.toContain("Librum (no sign-in)");
+    expect(html).toContain("Active");
+    expect(html).not.toContain("Couldn&#x27;t load the people.");
   });
 
   it("says so when the read fails", async () => {
@@ -294,6 +320,33 @@ describe("/admin/people/[id]", () => {
     const html = await renderPerson(ANA);
     expect(html).toContain("This is a staff account.");
     expect(html).toContain("Never suspended.");
+  });
+
+  it("PUB audit r1 F1: the Librum account gets a note, and no Suspend, Lift or Try again", async () => {
+    rpcResult = () => ({ data: [person({ account_type: "author" })], error: null });
+    tables.librum_publisher_account = { data: { profile_id: ANA }, error: null };
+    // Banned with no suspension row: the panel would offer "Try again".
+    authUserResult = { data: { user: { banned_until: "2126-10-23T08:00:00Z" } }, error: null };
+    const html = await renderPerson(ANA);
+    expect(html).toContain("This is the Librum account.");
+    expect(html).toContain('href="/admin/librum"');
+    // lq2 a: the heading line and the Status fact.
+    expect(html).toContain("Author · Librum (no sign-in)");
+    expect(html).toMatch(/Status<\/dt><dd[^>]*>Librum \(no sign-in\)</);
+    expect(html).not.toContain("Active");
+    expect(html).not.toContain("Try again");
+    expect(html).not.toContain("Suspend account");
+    expect(html).not.toContain("Lift suspension");
+    expect(authUserReads).toEqual([]);
+  });
+
+  it("PUB audit r1 F1: an unreadable Librum account shows the load error and no panel", async () => {
+    rpcResult = () => ({ data: [person()], error: null });
+    tables.librum_publisher_account = { data: null, error: { message: "boom" } };
+    const html = await renderPerson(ANA);
+    expect(html).toContain("Couldn&#x27;t load everything about this person.");
+    expect(html).not.toContain("Suspend account");
+    expect(html).not.toContain("This is the Librum account.");
   });
 
   it("shows an error, not a blank page, when a detail read fails", async () => {

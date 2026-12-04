@@ -44,8 +44,21 @@ type RawReviewState = {
   latest_sent_back?: { reason?: unknown; message?: unknown; decided_at?: unknown } | null;
 };
 
-export async function getBookReviewState(supabase: SessionClient, bookId: string): Promise<BookReviewState> {
-  const { data, error } = await supabase.rpc("book_review_state", { p_book_id: bookId });
+// PUB build 1: forAuthorId is set only for a Librum book edited from
+// Admin -- the client is then the service-role client and the _for
+// function (service role only) is told the Librum account's id; the
+// database refuses any other author there (assert_book_author_caller).
+// Without it, nothing changes: the author's own session and auth.uid().
+export type ReviewActingFor = string | null | undefined;
+
+export async function getBookReviewState(
+  supabase: SessionClient,
+  bookId: string,
+  forAuthorId?: ReviewActingFor,
+): Promise<BookReviewState> {
+  const { data, error } = forAuthorId
+    ? await supabase.rpc("book_review_state_for", { p_book_id: bookId, p_author_id: forAuthorId })
+    : await supabase.rpc("book_review_state", { p_book_id: bookId });
   if (error || data === null || typeof data !== "object") {
     console.error("getBookReviewState: read failed", { bookId, code: error?.code ?? null });
     return { kind: "unavailable" };
@@ -66,8 +79,12 @@ export async function getBookReviewState(supabase: SessionClient, bookId: string
 // of its own (a storage rewrite, a helper that only reports "error")
 // asks this afterwards: a book now waiting for review was sent from
 // another tab, and the author is told so instead of a generic failure.
-export async function isWaitingForReview(supabase: SessionClient, bookId: string): Promise<boolean> {
-  const state = await getBookReviewState(supabase, bookId);
+export async function isWaitingForReview(
+  supabase: SessionClient,
+  bookId: string,
+  forAuthorId?: ReviewActingFor,
+): Promise<boolean> {
+  const state = await getBookReviewState(supabase, bookId, forAuthorId);
   return state.kind === "ok" && state.pending;
 }
 
@@ -99,8 +116,14 @@ export type RequestBookReviewResult =
     };
 
 // request_book_review()'s own refusals, by message (P0001) or SQLSTATE.
-export async function requestBookReview(supabase: SessionClient, bookId: string): Promise<RequestBookReviewResult> {
-  const { error } = await supabase.rpc("request_book_review", { p_book_id: bookId });
+export async function requestBookReview(
+  supabase: SessionClient,
+  bookId: string,
+  forAuthorId?: ReviewActingFor,
+): Promise<RequestBookReviewResult> {
+  const { error } = forAuthorId
+    ? await supabase.rpc("request_book_review_for", { p_book_id: bookId, p_author_id: forAuthorId })
+    : await supabase.rpc("request_book_review", { p_book_id: bookId });
   if (!error) return { ok: true };
   if (error.code === "LB460") return { ok: false, reason: "taken_down" };
   // BD15 P5a: no manuscript, no cover or no "AI used" answer (LB489).
@@ -131,8 +154,14 @@ export function isInReviewLockError(error: { code?: string | null } | null | und
 
 export type WithdrawBookReviewResult = { ok: true } | { ok: false; reason: "not_pending" | "failed" };
 
-export async function withdrawBookReview(supabase: SessionClient, bookId: string): Promise<WithdrawBookReviewResult> {
-  const { error } = await supabase.rpc("withdraw_book_review", { p_book_id: bookId });
+export async function withdrawBookReview(
+  supabase: SessionClient,
+  bookId: string,
+  forAuthorId?: ReviewActingFor,
+): Promise<WithdrawBookReviewResult> {
+  const { error } = forAuthorId
+    ? await supabase.rpc("withdraw_book_review_for", { p_book_id: bookId, p_author_id: forAuthorId })
+    : await supabase.rpc("withdraw_book_review", { p_book_id: bookId });
   if (!error) return { ok: true };
   if (error.message === "this book is not waiting for review") return { ok: false, reason: "not_pending" };
   console.error("withdrawBookReview: withdraw failed", { bookId, code: error.code ?? null });

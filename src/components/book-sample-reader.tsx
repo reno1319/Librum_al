@@ -34,6 +34,7 @@ export function BookSampleReader({
   triggerClassName,
   confirmFirst = false,
   ratePrompt = false,
+  sourceUrl = null,
 }: {
   bookId: string;
   bookTitle: string;
@@ -54,6 +55,9 @@ export function BookSampleReader({
   // P1 book page (design B): the opening button's own look (the pill on
   // the cover, the outline pill in the price box), in place of `variant`.
   triggerClassName?: string;
+  // PUB build 1: the address the book is read from, in place of the
+  // public routes (Admin's preview of a Librum book).
+  sourceUrl?: string | null;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pushedRef = useRef(false);
@@ -71,8 +75,9 @@ export function BookSampleReader({
   const load = useCallback(
     (accept = false) => {
       setState({ status: "loading" });
-      const url =
-        mode === "owned"
+      const url = sourceUrl
+        ? sourceUrl
+        : mode === "owned"
           ? `/api/books/${bookId}/read${accept ? "?accept=1" : ""}`
           : `/api/books/${bookId}/sample${mode === "full" ? "?mode=full" : ""}`;
       fetch(url)
@@ -98,7 +103,7 @@ export function BookSampleReader({
         })
         .catch(() => setState({ status: "error" }));
     },
-    [bookId, mode],
+    [bookId, mode, sourceUrl],
   );
 
   // Back button (popstate) closes the popup.

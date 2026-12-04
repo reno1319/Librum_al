@@ -9,7 +9,7 @@
 --
 -- * Snapshot: every table/view/sequence privilege and every column
 --   privilege that anon, authenticated and service_role hold in public
---   (MAINTAIN excluded) must equal the 349 rows below EXACTLY, both ways.
+--   (MAINTAIN excluded) must equal the 352 rows below EXACTLY, both ways.
 --   The rows are staging's real grants, read on 2026-10-22, which equal
 --   the old-default rebuild of schema.sql, plus PEOPLE-1's three
 --   account_suspensions rows (migration 20261023090000) and DOWNLOADS-1's
@@ -250,6 +250,11 @@ insert into grant_contract_expected (kind, line) values
 ('rel','r libraria_reading_picks | anon | -'),
 ('rel','r libraria_reading_picks | authenticated | SELECT'),
 ('rel','r libraria_reading_picks | service_role | SELECT'),
+-- PUB build 1 part 1: the Librum account row, read by the service role
+-- only; written only through create_librum_publisher_account.
+('rel','r librum_publisher_account | anon | -'),
+('rel','r librum_publisher_account | authenticated | -'),
+('rel','r librum_publisher_account | service_role | SELECT'),
 ('rel','r blog_post_reactions | anon | -'),
 ('rel','r blog_post_reactions | authenticated | SELECT'),
 ('rel','r blog_post_reactions | service_role | -'),
@@ -476,8 +481,8 @@ declare
   v_diff text;
 begin
   select count(*) into v_expected from grant_contract_expected;
-  if v_expected <> 349 then
-    raise exception 'FAIL: part1: the snapshot must hold 349 rows, holds %', v_expected;
+  if v_expected <> 352 then
+    raise exception 'FAIL: part1: the snapshot must hold 352 rows, holds %', v_expected;
   end if;
 
   select string_agg(side || ' ' || kind || ' ' || line, E'\n' order by side, kind, line)

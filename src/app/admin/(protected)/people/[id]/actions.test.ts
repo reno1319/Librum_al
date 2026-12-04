@@ -26,6 +26,8 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: () => Promise.resolve({ 
 
 type Result = { data: unknown; error: unknown };
 let suspensionRow: Result = { data: null, error: null };
+// PUB audit r1 F1: the Librum account row (none by default).
+let librumRow: Result = { data: null, error: null };
 const mockGetUserById = vi.fn();
 const mockUpdateUserById = vi.fn();
 vi.mock("@/lib/supabase/admin", () => ({
@@ -35,7 +37,14 @@ vi.mock("@/lib/supabase/admin", () => ({
         select: () => chain,
         eq: () => chain,
         is: () => chain,
-        maybeSingle: () => Promise.resolve(table === "account_suspensions" ? suspensionRow : { data: null, error: null }),
+        maybeSingle: () =>
+          Promise.resolve(
+            table === "account_suspensions"
+              ? suspensionRow
+              : table === "librum_publisher_account"
+                ? librumRow
+                : { data: null, error: null },
+          ),
       };
       return chain;
     },
@@ -91,6 +100,7 @@ beforeEach(() => {
   mockSuspendedEmail.mockReset().mockResolvedValue(undefined);
   mockLiftedEmail.mockReset().mockResolvedValue(undefined);
   suspensionRow = { data: null, error: null };
+  librumRow = { data: null, error: null };
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
@@ -283,5 +293,43 @@ describe("retryAccountAccessAsStaff", () => {
     mockUpdateUserById.mockResolvedValueOnce({ data: null, error: { code: "unexpected_failure" } });
     const target = await redirectOf(() => retryAccountAccessAsStaff(form({ userId: ANA })));
     expect(messageOf(target, "error")).toBe("Couldn't update sign-in. Please try again.");
+  });
+});
+
+describe("PUB audit r1 F1: the Librum account is not managed here", () => {
+  const NOT_MANAGED =
+    "This is the Librum account. It can't be suspended here, and its sign-in stays blocked. Nothing was changed.";
+  const CHECK_FAILED = "Couldn't check the account. Nothing was changed. Please try again.";
+  const runs = [
+    ["Suspend", () => suspendAccountAsStaff(form({ userId: ANA, reason: "Test" }))],
+    ["Lift", () => liftSuspensionAsStaff(form({ userId: ANA }))],
+    ["Try again", () => retryAccountAccessAsStaff(form({ userId: ANA }))],
+  ] as const;
+
+  it.each(runs)("%s refuses the Librum account and changes nothing", async (_label, run) => {
+    librumRow = { data: { profile_id: ANA }, error: null };
+    mockGetUserById.mockResolvedValue({ data: { user: { email: "x@example.com", banned_until: FUTURE } }, error: null });
+    const target = await redirectOf(run);
+    expect(target.startsWith(PAGE)).toBe(true);
+    expect(messageOf(target, "error")).toBe(NOT_MANAGED);
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(mockUpdateUserById).not.toHaveBeenCalled();
+    expect(mockSuspendedEmail).not.toHaveBeenCalled();
+    expect(mockLiftedEmail).not.toHaveBeenCalled();
+  });
+
+  it.each(runs)("%s refuses when the Librum account can't be read (fails closed)", async (_label, run) => {
+    librumRow = { data: null, error: { code: "XX000" } };
+    const target = await redirectOf(run);
+    expect(messageOf(target, "error")).toBe(CHECK_FAILED);
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(mockUpdateUserById).not.toHaveBeenCalled();
+  });
+
+  it("another account still works when the Librum account exists", async () => {
+    librumRow = { data: { profile_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" }, error: null };
+    const target = await redirectOf(() => liftSuspensionAsStaff(form({ userId: ANA })));
+    expect(messageOf(target, "success")).not.toBeNull();
+    expect(mockUpdateUserById).toHaveBeenCalledWith(ANA, { ban_duration: "none" });
   });
 });

@@ -98,6 +98,11 @@ const PUBLIC_BASE_READS: Record<string, string[]> = {
   // patch 4 moved this read, unchanged, out of librari/page.tsx so the
   // "Më shumë" page shares it.
   "lib/libraria-picks-read.ts": ["books"],
+  // PUB build 1 part 1: the book editor (moved here from the dashboard so
+  // Admin's Librum editor shares it) reads the caller's own book and
+  // series, filtered by the actor's author id (the signed-in author, or
+  // the Librum account after the staff check).
+  "components/book-editor-view.tsx": ["books", "series"],
 };
 // A helper that takes the author id as a parameter names it so.
 const OWN_ROW_EQ_BY_FILE: Record<string, RegExp> = {
@@ -169,6 +174,24 @@ describe("PEN-NAMES-2 static guard: staff pages (MF2, MF3)", () => {
     // G4 batch 3: the Today site totals count live books (a count, no
     // rows), rendered only for people.view + finance.view holders.
     "app/admin/(protected)/site-totals.tsx",
+    // PUB build 1 part 1: the Librum account's books (its own rows only),
+    // after requireStaff("books.review") -- on the page itself, through
+    // librumBookActor() on the author-name page, and in the two staff
+    // routes that call the file helper.
+    "app/admin/(protected)/librum/page.tsx",
+    "app/admin/(protected)/librum/authors/[id]/page.tsx",
+    "app/admin/(protected)/librum/books/[id]/librum-book-file.ts",
+    // PUB build 1 part 2: an earlier file of a Librum book (its own row
+    // only), after requireStaff("books.review").
+    "app/admin/(protected)/librum/books/[id]/versions/[versionId]/route.ts",
+  ];
+  // PUB build 1 part 1: readers gated another way than a literal
+  // requireStaff call in the file.
+  const LIBRUM_ACTOR_GATED = "app/admin/(protected)/librum/authors/[id]/page.tsx";
+  const LIBRUM_FILE_HELPER = "app/admin/(protected)/librum/books/[id]/librum-book-file.ts";
+  const LIBRUM_FILE_HELPER_CALLERS = [
+    "app/admin/(protected)/librum/books/[id]/file/route.ts",
+    "app/admin/(protected)/librum/books/[id]/preview/route.ts",
   ];
   // The shared helper is gated by its callers; each caller is listed.
   const BOOK_READ_HELPER = "app/admin/(protected)/books/admin-book-reads.ts";
@@ -190,13 +213,24 @@ describe("PEN-NAMES-2 static guard: staff pages (MF2, MF3)", () => {
 
   it("each staff books reader is gated by requireStaff, the shared helper by its callers (ADMIN-2)", () => {
     for (const name of BOOKS_ALLOWED) {
-      if (name === BOOK_READ_HELPER) continue;
+      if (name === BOOK_READ_HELPER || name === LIBRUM_ACTOR_GATED || name === LIBRUM_FILE_HELPER) continue;
       expect(code(join(SRC, name)), name).toMatch(/requireStaff\("(reports\.view|reports\.resolve|books\.review|people\.view)"\)/);
     }
     const callers = ADMIN_FILES.filter((file) => code(file).includes("/admin-book-reads\"")).map(rel);
     expect(callers.sort()).toEqual([...HELPER_CALLERS].sort());
     for (const name of callers) expect(code(join(SRC, name)), name).toMatch(/requireStaff\(/);
     expect(readFileSync(join(SRC, BOOK_READ_HELPER), "utf8")).toMatch(/^import "server-only";/);
+  });
+
+  it("the Librum readers are gated by librumBookActor or by their staff-gated callers (PUB build 1)", () => {
+    expect(code(join(SRC, LIBRUM_ACTOR_GATED))).toMatch(/await librumBookActor\(\)/);
+    const actorSource = code(join(SRC, "lib", "book-actor.ts"));
+    const librumActor = actorSource.slice(actorSource.indexOf("export async function librumBookActor("));
+    expect(librumActor).toMatch(/^[^]*?\{\s*const staff = await requireStaff\("books\.review"\);/);
+    const callers = ADMIN_FILES.filter((file) => code(file).includes('/librum-book-file"')).map(rel);
+    expect(callers.sort()).toEqual([...LIBRUM_FILE_HELPER_CALLERS].sort());
+    for (const name of callers) expect(code(join(SRC, name)), name).toMatch(/await requireStaff\("books\.review"\)/);
+    expect(readFileSync(join(SRC, LIBRUM_FILE_HELPER), "utf8")).toMatch(/^import "server-only";/);
   });
 
   it("profiles is read only on reports.view / staff.view pages, plus admin-shell's own-row read (O-b)", () => {

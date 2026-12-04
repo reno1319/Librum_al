@@ -56,6 +56,8 @@ import {
   SERIES_NOT_OWN_MESSAGE,
   editorPath,
 } from "@/lib/book-editor-copy";
+import { bookActorFor, librumBookActor, type BookActor, type BookActorMode } from "@/lib/book-actor";
+import { LIBRUM_ACCOUNT_NAME } from "@/lib/librum-publisher";
 
 type SessionClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -119,14 +121,22 @@ function onlyOnLibrumWrite(existing: ExistingBook | null, details: BookDetails):
   return { only_on_librum: details.onlyOnLibrum };
 }
 
-async function ownsPenName(supabase: SessionClient, userId: string, penNameId: string): Promise<boolean> {
+// PUB build 1: notDefault refuses the account's own default name -- for
+// the Librum account that is "Librum" itself, never a book's author.
+async function ownsPenName(
+  supabase: SessionClient,
+  userId: string,
+  penNameId: string,
+  notDefault = false,
+): Promise<boolean> {
   if (!UUID.test(penNameId)) return false;
   const { data } = await supabase
     .from("pen_names")
-    .select("id")
+    .select(notDefault ? "id, is_default" : "id")
     .eq("id", penNameId)
     .eq("author_id", userId)
-    .maybeSingle<{ id: string }>();
+    .maybeSingle<{ id: string; is_default?: boolean }>();
+  if (notDefault && data?.is_default !== false) return false;
   return data?.id === penNameId;
 }
 
@@ -206,17 +216,19 @@ function withQuery(path: string, key: "error" | "success", message: string): str
 // take the 18+ label in one save (LB493 is checked on the waiting row
 // against the categories it then has).
 async function saveLiveBookDetails(
-  supabase: SessionClient,
-  userId: string,
+  // PUB part 2: the author, or staff for the Librum account.
+  actor: BookActor,
   existing: ExistingBook,
   details: BookDetails,
   formData: FormData,
 ): Promise<never> {
-  const here = editorPath(existing.id, "details");
-  const inReviewPage = () => redirect(withQuery(editorPath(existing.id, "details"), "error", IN_REVIEW_LOCKED_MESSAGE));
+  const supabase = actor.db;
+  const userId = actor.authorId;
+  const here = editorPath(existing.id, "details", actor.base);
+  const inReviewPage = () => redirect(withQuery(here, "error", IN_REVIEW_LOCKED_MESSAGE));
 
   // 1. The rights basis.
-  const rights = await getRightsDeclarationState(existing.id);
+  const rights = await getRightsDeclarationState(existing.id, actor.rightsFor);
   if (rights.kind === "unavailable") redirect(withQuery(here, "error", SAVE_FAILED_MESSAGE));
   const currentBasis = rights.kind === "present" ? rights.declaration.basis : null;
   if (details.rightsBasis !== null && details.rightsBasis !== (currentBasis ?? "own_rights")) {
@@ -307,6 +319,9 @@ async function saveLiveBookDetails(
   if (!isExactlyOneRowWritten(data) || data?.[0]?.id !== existing.id) {
     redirect(withQuery(here, "error", LIVE_NOT_LIVE_MESSAGE));
   }
+  // PUB part 2: recorded once the live row is written, so a refusal
+  // below (waiting version, contributors) still leaves its audit row.
+  await actor.record("librum.book_details_saved", existing.id, { title: existing.title, live: true });
 
   // 4. The waiting version.
   const wanted: PendingChanges = {
@@ -354,7 +369,7 @@ async function saveLiveBookDetails(
 
   // 5. Contributors.
   if (!(await syncContributors(supabase, existing.id, details.contributors))) {
-    if (await isWaitingForReview(supabase, existing.id)) inReviewPage();
+    if (await isWaitingForReview(supabase, existing.id, actor.reviewFor)) inReviewPage();
     // BD15 P7 (Q1 a): a picked edition's contributors are frozen (LB497).
     if (isPickedPdEdition(existing)) redirect(withQuery(here, "error", PD_FROZEN_MESSAGE));
     redirect(withQuery(here, "error", CONTRIBUTORS_NOT_SAVED_MESSAGE));
@@ -362,14 +377,14 @@ async function saveLiveBookDetails(
   // An older live book with no rights record keeps own rights (the only
   // basis LB492 allows it); recorded only when it was chosen.
   if (rights.kind === "none" && details.rightsBasis === "own_rights") {
-    const recorded = await recordRightsDeclaration(existing.id, "own_rights");
+    const recorded = await recordRightsDeclaration(existing.id, "own_rights", { actingFor: actor.rightsFor });
     if (!recorded.ok) {
       console.error("saveBookDetails: rights declaration not recorded", { bookId: existing.id, reason: recorded.reason });
       redirect(withQuery(here, "error", RIGHTS_NOT_SAVED_MESSAGE));
     }
   }
 
-  const next = editorPath(existing.id, String(formData.get("intent") ?? "") === "next" ? "content" : "details");
+  const next = editorPath(existing.id, String(formData.get("intent") ?? "") === "next" ? "content" : "details", actor.base);
   redirect(withQuery(next, "success", waiting ? LIVE_SAVED_PENDING_MESSAGE : LIVE_SAVED_MESSAGE));
 }
 
@@ -378,18 +393,23 @@ async function saveLiveBookDetails(
 // named are removed: a waiting ballinë that is not the live one, and the
 // waiting manuscript unless the retention rule still keeps it.
 export async function discardBookPendingChanges(bookId: string) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    redirect("/login");
-  }
+  return discardBookPendingChangesAs("author", bookId);
+}
+
+// PUB part 2 (lp2-1 a): the same, by staff on a live Librum book (Admin).
+export async function discardLibrumBookPendingChanges(bookId: string) {
+  return discardBookPendingChangesAs("librum", bookId);
+}
+
+async function discardBookPendingChangesAs(mode: BookActorMode, bookId: string) {
+  const actor = await bookActorFor(mode);
+  const supabase = actor.db;
+  const user = { id: actor.authorId };
   const existing = await readOwnBook(supabase, user.id, bookId);
   if (!existing) {
-    redirect("/dashboard");
+    redirect(actor.home);
   }
-  const here = editorPath(existing.id, "details");
+  const here = editorPath(existing.id, "details", actor.base);
   const catalogWriter = createCatalogWriteClient();
   const read = await readPendingChanges(catalogWriter, existing.id);
   if (!read.ok) redirect(withQuery(here, "error", SAVE_FAILED_MESSAGE));
@@ -402,7 +422,7 @@ export async function discardBookPendingChanges(bookId: string) {
   });
   if (!dropped.ok) {
     if (dropped.reason === "in_review") {
-      redirect(withQuery(editorPath(existing.id, "details"), "error", IN_REVIEW_LOCKED_MESSAGE));
+      redirect(withQuery(here, "error", IN_REVIEW_LOCKED_MESSAGE));
     }
     if (dropped.reason === "conflict") redirect(withQuery(here, "error", BOOK_CHANGED_WHILE_EDITING_MESSAGE));
     redirect(withQuery(here, "error", SAVE_FAILED_MESSAGE));
@@ -448,19 +468,30 @@ export async function discardBookPendingChanges(bookId: string) {
   }
 
   revalidatePath("/dashboard");
+  await actor.record("librum.book_changes_discarded", existing.id);
   redirect(withQuery(here, "success", CHANGES_DISCARDED_MESSAGE));
 }
 
+// PUB build 1 (lp1 a): the author's own action, and the same action for
+// staff on a Librum book (Admin; src/lib/book-actor.ts checks the staff
+// member first). Both run the same body.
 export async function saveBookDetails(bookId: string | null, formData: FormData) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    redirect("/login");
-  }
+  return saveBookDetailsAs("author", bookId, formData);
+}
 
-  const here = bookId ? editorPath(bookId, "details") : "/dashboard/books/new";
+export async function saveLibrumBookDetails(bookId: string | null, formData: FormData) {
+  return saveBookDetailsAs("librum", bookId, formData);
+}
+
+async function saveBookDetailsAs(mode: BookActorMode, bookId: string | null, formData: FormData) {
+  const actor = await bookActorFor(mode);
+  // The author's rows: the author's session, or (Librum) the service
+  // client, every query bound to the Librum account's id.
+  const supabase = actor.db;
+  const user = { id: actor.authorId };
+  const base = actor.base;
+
+  const here = bookId ? editorPath(bookId, "details", base) : actor.newBookPath;
 
   // The browser checks the same rules first (src/lib/book-details.ts),
   // so this refusal is for a form that skipped them.
@@ -474,26 +505,26 @@ export async function saveBookDetails(bookId: string | null, formData: FormData)
   if (bookId) {
     existing = await readOwnBook(supabase, user.id, bookId);
     if (!existing) {
-      redirect("/dashboard");
+      redirect(actor.home);
     }
     // BD15 P5b-3a: a book in review shows read-only in the editor; an
     // unreadable review state saves nothing. (books.status is only ever
     // draft or published.)
     if (existing.status !== "draft" && existing.status !== "published" && existing.status !== "preorder") {
-      redirect("/dashboard");
+      redirect(actor.home);
     }
-    const review = await getBookReviewState(supabase, existing.id);
+    const review = await getBookReviewState(supabase, existing.id, actor.reviewFor);
     if (review.kind !== "ok") {
-      redirect(withQuery(editorPath(existing.id, "details"), "error", SAVE_FAILED_MESSAGE));
+      redirect(withQuery(editorPath(existing.id, "details", base), "error", SAVE_FAILED_MESSAGE));
     }
     if (review.pending) {
-      redirect(withQuery(editorPath(existing.id, "details"), "error", IN_REVIEW_LOCKED_MESSAGE));
+      redirect(withQuery(editorPath(existing.id, "details", base), "error", IN_REVIEW_LOCKED_MESSAGE));
     }
   }
   // BD16 P2: a live pre-order is saved like a live book (its title and
   // pen name are locked from the listing, D4).
   if (existing && (existing.status === "published" || existing.status === "preorder")) {
-    await saveLiveBookDetails(supabase, user.id, existing, details, formData);
+    await saveLiveBookDetails(actor, existing, details, formData);
   }
 
   // N1 and the title lock (migration 20261103200000, LB480/LB481): once a
@@ -507,12 +538,16 @@ export async function saveBookDetails(bookId: string | null, formData: FormData)
   if (locked) {
     penNameId = existing!.pen_name_id;
   } else if (details.penNameId) {
-    if (!(await ownsPenName(supabase, user.id, details.penNameId))) {
+    if (!(await ownsPenName(supabase, user.id, details.penNameId, actor.mode === "librum"))) {
       redirect(withQuery(here, "error", DETAILS_INVALID_MESSAGE));
     }
     penNameId = details.penNameId;
   } else if (existing) {
     penNameId = existing.pen_name_id;
+  } else if (actor.mode === "librum") {
+    // PUB part 1: a Librum book always names its author; the account's
+    // own "Librum" name is never one (the form does not offer it).
+    redirect(withQuery(here, "error", DETAILS_INVALID_MESSAGE));
   } else {
     // A new book with no choice: the author's default pen name.
     const resolved = await resolveOwnPenNameId(user.id, null);
@@ -557,7 +592,13 @@ export async function saveBookDetails(bookId: string | null, formData: FormData)
     // status is left to its default, 'draft' (CATALOG-WRITE-AUTH-1).
     const { data, error } = await catalogWriter
       .from("books")
-      .insert({ id: savedId, author_id: user.id, ...row })
+      .insert({
+        id: savedId,
+        author_id: user.id,
+        ...row,
+        // PUB build 1 (lp6 a): a Librum book's publisher is Librum.
+        ...(actor.mode === "librum" ? { publisher: LIBRUM_ACCOUNT_NAME } : {}),
+      })
       .select("id");
     if (error) {
       console.error("saveBookDetails: insert failed", { code: error.code ?? null });
@@ -587,7 +628,7 @@ export async function saveBookDetails(bookId: string | null, formData: FormData)
       // BD15 P5a: sent for review from another tab after the check
       // above; the book is read-only now (LB490).
       if (isInReviewLockError(error)) {
-        redirect(withQuery(editorPath(existing.id, "details"), "error", IN_REVIEW_LOCKED_MESSAGE));
+        redirect(withQuery(editorPath(existing.id, "details", base), "error", IN_REVIEW_LOCKED_MESSAGE));
       }
       // BD15 P7: a taken-down picked edition is a draft and still frozen.
       if (error.code === "LB497") redirect(withQuery(here, "error", PD_FROZEN_MESSAGE));
@@ -600,30 +641,31 @@ export async function saveBookDetails(bookId: string | null, formData: FormData)
 
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/books");
+  await actor.record(existing ? "librum.book_details_saved" : "librum.book_created", savedId, { title });
 
-  const next = editorPath(savedId, String(formData.get("intent") ?? "") === "next" ? "content" : "details");
+  const next = editorPath(savedId, String(formData.get("intent") ?? "") === "next" ? "content" : "details", base);
 
   // The book row is saved; a contributor or rights failure below never
   // loses it, it is reported on the page the author lands on.
   if (!(await syncContributors(supabase, savedId, details.contributors))) {
     // Audit r1, F4: sent for review from another tab after the row save.
-    if (await isWaitingForReview(supabase, savedId)) {
-      redirect(withQuery(editorPath(savedId, "details"), "error", IN_REVIEW_LOCKED_MESSAGE));
+    if (await isWaitingForReview(supabase, savedId, actor.reviewFor)) {
+      redirect(withQuery(editorPath(savedId, "details", base), "error", IN_REVIEW_LOCKED_MESSAGE));
     }
-    redirect(withQuery(editorPath(savedId, "details"), "error", CONTRIBUTORS_NOT_SAVED_MESSAGE));
+    redirect(withQuery(editorPath(savedId, "details", base), "error", CONTRIBUTORS_NOT_SAVED_MESSAGE));
   }
 
   if (details.rightsBasis) {
-    const current = existing ? await getRightsDeclarationState(savedId) : { kind: "none" as const };
+    const current = existing ? await getRightsDeclarationState(savedId, actor.rightsFor) : { kind: "none" as const };
     const unchanged = current.kind === "present" && current.declaration.basis === details.rightsBasis;
     if (!unchanged) {
-      const recorded = await recordRightsDeclaration(savedId, details.rightsBasis);
+      const recorded = await recordRightsDeclaration(savedId, details.rightsBasis, { actingFor: actor.rightsFor });
       if (!recorded.ok) {
         console.error("saveBookDetails: rights declaration not recorded", { bookId: savedId, reason: recorded.reason });
-        if (await isWaitingForReview(supabase, savedId)) {
-          redirect(withQuery(editorPath(savedId, "details"), "error", IN_REVIEW_LOCKED_MESSAGE));
+        if (await isWaitingForReview(supabase, savedId, actor.reviewFor)) {
+          redirect(withQuery(editorPath(savedId, "details", base), "error", IN_REVIEW_LOCKED_MESSAGE));
         }
-        redirect(withQuery(editorPath(savedId, "details"), "error", RIGHTS_NOT_SAVED_MESSAGE));
+        redirect(withQuery(editorPath(savedId, "details", base), "error", RIGHTS_NOT_SAVED_MESSAGE));
       }
     }
   }
@@ -645,13 +687,33 @@ export async function createSeriesFromEditor(rawTitle: unknown, rawPenNameId: un
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, message: SAVE_FAILED_MESSAGE };
+  return createSeriesFor(supabase, user.id, rawTitle, rawPenNameId);
+}
+
+// PUB build 1: the same, by staff for the Librum account (Admin). The
+// series is the Librum account's, under one of its author names.
+export async function createLibrumSeriesFromEditor(rawTitle: unknown, rawPenNameId: unknown): Promise<CreateSeriesResult> {
+  const actor = await librumBookActor();
+  const result = await createSeriesFor(actor.db, actor.authorId, rawTitle, rawPenNameId, true);
+  if (result.ok) await actor.record("librum.series_created", result.series.id, { title: result.series.title });
+  return result;
+}
+
+async function createSeriesFor(
+  supabase: SessionClient,
+  authorId: string,
+  rawTitle: unknown,
+  rawPenNameId: unknown,
+  notAccountName = false,
+): Promise<CreateSeriesResult> {
+  const user = { id: authorId };
 
   const title = (typeof rawTitle === "string" ? rawTitle : "").replace(/\s+/g, " ").trim();
   if (!title || Array.from(title).length > 300) {
     return { ok: false, message: "Shkruani titullin e serisë (deri në 300 karaktere)." };
   }
   const penNameId = typeof rawPenNameId === "string" ? rawPenNameId : "";
-  if (!(await ownsPenName(supabase, user.id, penNameId))) {
+  if (!(await ownsPenName(supabase, user.id, penNameId, notAccountName))) {
     return { ok: false, message: "Zgjidhni një nga emrat tuaj të autorit." };
   }
 

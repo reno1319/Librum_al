@@ -4,6 +4,7 @@ import { randomUUID } from "crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { librumBookActor, LIBRUM_HOME, type BookActor, type BookActorMode } from "@/lib/book-actor";
 import { groupAllDigits } from "@/lib/catalog-price";
 import { detectCoverImageKind, resolveVerifiedCoverStorageDetails } from "@/lib/cover-image";
 import { IMAGE_CACHE_CONTROL_SECONDS, PEN_NAME_PHOTO_SIZE, shrinkImageToJpeg } from "@/lib/cover-resize";
@@ -50,13 +51,48 @@ const STAGING_BUCKET = "manuscripts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function failAt(page: string, message: string): never {
+  redirect(`${page}?error=${encodeURIComponent(message)}`);
+}
+
 function fail(message: string): never {
-  redirect(`${PAGE}?error=${encodeURIComponent(message)}`);
+  failAt(PAGE, message);
+}
+
+// PUB build 1 (lp1 a): the Librum account's author names are edited by
+// staff in Admin with this same code. Its own default name ("Librum")
+// is not one of them and is never edited here.
+function librumAuthorNamePage(penNameId: string): string {
+  return `${LIBRUM_HOME}/authors/${penNameId}`;
 }
 
 type OwnPenNameRow = { id: string; is_default: boolean; avatar_path: string | null };
 
-async function requireOwnPenName(penNameId: string) {
+async function requireOwnPenName(penNameId: string, mode: BookActorMode = "author") {
+  if (mode === "librum") {
+    const actor = await librumBookActor();
+    const page = UUID_PATTERN.test(penNameId) ? librumAuthorNamePage(penNameId) : LIBRUM_HOME;
+    if (!UUID_PATTERN.test(penNameId)) failAt(page, SAVE_ERROR);
+    const { data: row, error } = await actor.db
+      .from("pen_names")
+      .select("id, is_default, avatar_path")
+      .eq("id", penNameId)
+      .eq("author_id", actor.authorId)
+      .maybeSingle<OwnPenNameRow>();
+    if (error || !row || row.is_default) failAt(LIBRUM_HOME, SAVE_ERROR);
+    // The staff member's own session reads and removes their staged photo;
+    // the name, bio and links are written by the service client, bound to
+    // the Librum account.
+    return {
+      supabase: actor.session,
+      textWriter: actor.db,
+      user: { id: actor.authorId },
+      stagingUserId: actor.sessionUserId,
+      row,
+      page,
+      actor: actor as BookActor | null,
+    };
+  }
   if (!UUID_PATTERN.test(penNameId)) fail(SAVE_ERROR);
   const supabase = await createClient();
   const {
@@ -71,7 +107,7 @@ async function requireOwnPenName(penNameId: string) {
     .eq("author_id", user.id)
     .maybeSingle<OwnPenNameRow>();
   if (error || !row) fail(SAVE_ERROR);
-  return { supabase, user, row };
+  return { supabase, textWriter: supabase, user, stagingUserId: user.id, row, page: PAGE, actor: null as BookActor | null };
 }
 
 // The staged photo (AvatarField: "<uid>/tmp/avatar/<uuid>.<ext>" in the
@@ -81,43 +117,54 @@ async function readStagedPhoto(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string,
   tempPath: string,
+  page: string = PAGE,
 ) {
+  const failHere: (message: string) => never = (message) => failAt(page, message);
   if (!tempPath.startsWith(`${userId}/tmp/avatar/`) || !/\.(jpe?g|png)$/i.test(tempPath) || tempPath.includes("..")) {
-    fail("Kjo foto nuk është më e vlefshme. Zgjidheni skedarin përsëri.");
+    failHere("Kjo foto nuk është më e vlefshme. Zgjidheni skedarin përsëri.");
   }
   // G2 c2: refuse an oversized file before reading it.
   if ((await checkStagedUploadSize(supabase.storage.from(STAGING_BUCKET), tempPath, PEN_NAME_PHOTO_MAX_BYTES)) === "too_large") {
-    fail("Ky imazh e kalon kufirin prej 5 MB.");
+    failHere("Ky imazh e kalon kufirin prej 5 MB.");
   }
   const { data, error } = await supabase.storage.from(STAGING_BUCKET).download(tempPath);
   if (error || !data) {
     console.error("pen names: staged photo download failed:", error);
-    fail("Fotoja e ngarkuar ka skaduar ose nuk u lexua dot. Zgjidheni përsëri.");
+    failHere("Fotoja e ngarkuar ka skaduar ose nuk u lexua dot. Zgjidheni përsëri.");
   }
   const bytes = Buffer.from(await data.arrayBuffer());
-  if (bytes.length > PEN_NAME_PHOTO_MAX_BYTES) fail("Ky imazh e kalon kufirin prej 5 MB.");
+  if (bytes.length > PEN_NAME_PHOTO_MAX_BYTES) failHere("Ky imazh e kalon kufirin prej 5 MB.");
   const kind = await detectCoverImageKind(
     new File([new Uint8Array(bytes)], "pen-name", { type: "application/octet-stream" }),
   );
-  if (!kind) fail("Ky nuk duket si imazh i vlefshëm JPEG ose PNG.");
+  if (!kind) failHere("Ky nuk duket si imazh i vlefshëm JPEG ose PNG.");
   // COVERS-1: the stored photo is always the shrunk JPEG.
   const shrunk = await shrinkImageToJpeg(bytes, PEN_NAME_PHOTO_SIZE);
-  if (!shrunk) fail("Fotoja e ngarkuar nuk u lexua dot. Provoni përsëri.");
+  if (!shrunk) failHere("Fotoja e ngarkuar nuk u lexua dot. Provoni përsëri.");
   const { extension, contentType } = resolveVerifiedCoverStorageDetails("jpeg");
   return { bytes: shrunk, extension, contentType };
 }
 
 export async function updatePenName(penNameId: string, formData: FormData) {
-  const { supabase, user, row } = await requireOwnPenName(penNameId);
+  return updatePenNameAs("author", penNameId, formData);
+}
+
+export async function updateLibrumAuthorName(penNameId: string, formData: FormData) {
+  return updatePenNameAs("librum", penNameId, formData);
+}
+
+async function updatePenNameAs(mode: BookActorMode, penNameId: string, formData: FormData) {
+  const { supabase, textWriter, user, stagingUserId, row, page, actor } = await requireOwnPenName(penNameId, mode);
+  const failHere: (message: string) => never = (message) => failAt(page, message);
 
   const name = parsePenNameName(formData.get("name"));
-  if (!name.ok) fail(name.message);
+  if (!name.ok) failHere(name.message);
   const bio = String(formData.get("bio") ?? "").trim();
   if (bio.length > PEN_NAME_BIO_MAX_LENGTH) {
-    fail(`Biografia mund të ketë deri në ${groupAllDigits(PEN_NAME_BIO_MAX_LENGTH)} karaktere.`);
+    failHere(`Biografia mund të ketë deri në ${groupAllDigits(PEN_NAME_BIO_MAX_LENGTH)} karaktere.`);
   }
   const links = parsePenNameLinks(formData.getAll("links"));
-  if (!links.ok) fail(links.message);
+  if (!links.ok) failHere(links.message);
 
   // AUTHOR PROFILI (build 1, Renato's Q1 b): on Profili the main card's
   // one Ruani also saves the account name, which sits above the card.
@@ -129,13 +176,13 @@ export async function updatePenName(penNameId: string, formData: FormData) {
   let displayName: string | null = null;
   if (row.is_default && formData.has("displayName")) {
     displayName = String(formData.get("displayName") ?? "").trim();
-    if (!displayName) fail("Emri nuk mund të jetë bosh");
-    if (displayName.length > ACCOUNT_NAME_MAX_LENGTH) fail(ACCOUNT_NAME_TOO_LONG_MESSAGE);
+    if (!displayName) failHere("Emri nuk mund të jetë bosh");
+    if (displayName.length > ACCOUNT_NAME_MAX_LENGTH) failHere(ACCOUNT_NAME_TOO_LONG_MESSAGE);
   }
 
   const tempPhotoPath = String(formData.get("avatarStoragePath") ?? "").trim();
   const removePhoto = formData.get("removePhoto") === "on";
-  const photo = tempPhotoPath ? await readStagedPhoto(supabase, user.id, tempPhotoPath) : null;
+  const photo = tempPhotoPath ? await readStagedPhoto(supabase, stagingUserId, tempPhotoPath, page) : null;
 
   if (displayName !== null) {
     const { data: profileRows, error: profileError } = await supabase
@@ -152,11 +199,11 @@ export async function updatePenName(penNameId: string, formData: FormData) {
       console.error("updatePenName: account name update failed", {
         code: (profileError as { code?: string } | null)?.code ?? null,
       });
-      fail(PROFILE_SAVE_ERROR);
+      failHere(PROFILE_SAVE_ERROR);
     }
   }
 
-  const { data: written, error: updateError } = await supabase
+  const { data: written, error: updateError } = await textWriter
     .from("pen_names")
     .update({ name: name.name, bio: bio === "" ? null : bio, links: links.links })
     .eq("id", row.id)
@@ -165,11 +212,11 @@ export async function updatePenName(penNameId: string, formData: FormData) {
   if (updateError) {
     // 23505: the (author, lower(name)) unique index -- another of this
     // author's pen names already has the name.
-    if ((updateError as { code?: string }).code === "23505") fail(PEN_NAME_TAKEN_MESSAGE);
+    if ((updateError as { code?: string }).code === "23505") failHere(PEN_NAME_TAKEN_MESSAGE);
     console.error("updatePenName: update failed", { code: (updateError as { code?: string }).code ?? null });
-    fail(penNameErrorMessage(updateError) ?? SAVE_ERROR);
+    failHere(penNameErrorMessage(updateError) ?? SAVE_ERROR);
   }
-  if (!Array.isArray(written) || written.length !== 1) fail(SAVE_ERROR);
+  if (!Array.isArray(written) || written.length !== 1) failHere(SAVE_ERROR);
 
   const oldPhotoPath = row.avatar_path;
   let newPhotoPath: string | null | undefined;
@@ -185,7 +232,7 @@ export async function updatePenName(penNameId: string, formData: FormData) {
       });
     if (uploadError) {
       console.error("updatePenName: photo upload failed:", uploadError);
-      fail(PHOTO_ERROR);
+      failHere(PHOTO_ERROR);
     }
   } else if (removePhoto && oldPhotoPath !== null) {
     newPhotoPath = null;
@@ -208,7 +255,7 @@ export async function updatePenName(penNameId: string, formData: FormData) {
       if (newPhotoPath) {
         await writer.storage.from(AVATARS_BUCKET).remove([newPhotoPath]);
       }
-      fail(PHOTO_ERROR);
+      failHere(PHOTO_ERROR);
     }
     // The superseded photo, only when it has exactly the canonical shape
     // (it came from this author's own row).
@@ -224,8 +271,12 @@ export async function updatePenName(penNameId: string, formData: FormData) {
   }
 
   if (displayName !== null) revalidatePath("/", "layout");
-  revalidatePath(PAGE);
+  revalidatePath(page);
   revalidatePath(authorPagePath(row.id));
+  if (actor) {
+    await actor.record("librum.author_name_saved", row.id, { name: name.name });
+    redirect(`${page}?success=${encodeURIComponent("Emri i autorit u ruajt.")}`);
+  }
   redirect(`${PAGE}?success=${encodeURIComponent(row.is_default ? "Profili u ruajt." : "Pseudonimi u ruajt.")}`);
 }
 
@@ -277,20 +328,42 @@ export async function createPenName(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=${PAGE}`);
+  return createPenNameFor(supabase, user.id, PAGE, null, formData);
+}
 
+// PUB build 1: "Add name" on Admin > Librum's books -- a new author name
+// of the Librum account, the same rules as an author's own.
+export async function createLibrumAuthorName(formData: FormData) {
+  const actor = await librumBookActor();
+  return createPenNameFor(actor.db, actor.authorId, LIBRUM_HOME, actor, formData);
+}
+
+async function createPenNameFor(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  authorId: string,
+  page: string,
+  actor: BookActor | null,
+  formData: FormData,
+) {
+  const user = { id: authorId };
+  const failHere: (message: string) => never = (message) => failAt(page, message);
   const name = parsePenNameName(formData.get("name"));
-  if (!name.ok) fail(name.message);
+  if (!name.ok) failHere(name.message);
 
   const [{ data: profile }, { data: existing, error: existingError }] = await Promise.all([
     supabase.from("profiles").select("role").eq("id", user.id).single<{ role: string }>(),
     supabase.from("pen_names").select("id").eq("author_id", user.id).returns<{ id: string }[]>(),
   ]);
-  if (profile?.role !== "author" || existingError || !Array.isArray(existing)) fail(CREATE_ERROR);
+  if (profile?.role !== "author" || existingError || !Array.isArray(existing)) failHere(CREATE_ERROR);
 
   const result = await resolveOwnPenNameId(user.id, name.name);
-  if (!result.ok) fail(result.reason === "invalid" ? result.message : CREATE_ERROR);
-  if (existing.some((row) => row.id === result.penNameId)) fail(PEN_NAME_TAKEN_MESSAGE);
+  if (!result.ok) failHere(result.reason === "invalid" ? result.message : CREATE_ERROR);
+  if (existing.some((row) => row.id === result.penNameId)) failHere(PEN_NAME_TAKEN_MESSAGE);
 
-  revalidatePath(PAGE);
+  revalidatePath(page);
+  if (actor) {
+    await actor.record("librum.author_name_added", result.penNameId, { name: name.name });
+    redirect(`${page}?success=${encodeURIComponent("Emri i autorit u shtua.")}`);
+  }
   redirect(`${PAGE}?success=${encodeURIComponent("Pseudonimi u shtua.")}`);
 }

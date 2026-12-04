@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
-import { EDITOR_TABS, editorPath, type EditorTab } from "@/lib/book-editor-copy";
+import { AUTHOR_BOOKS_BASE, EDITOR_TABS, editorPath, type EditorBase, type EditorTab } from "@/lib/book-editor-copy";
 
 // BD15 P2: the new book editor's frame -- back link, heading, the three
 // tabs with their done / not done state, and the page's one message.
@@ -20,6 +20,10 @@ export function BookEditorShell({
   error,
   success,
   readOnly = false,
+  backHref = "/dashboard/books",
+  backLabel = "Librat e mi",
+  notice = null,
+  editorBase = AUTHOR_BOOKS_BASE,
   children,
 }: {
   bookId: string | null;
@@ -33,16 +37,23 @@ export function BookEditorShell({
   success: string | null;
   // BD15 P5b-3a: a book in review shows what was sent, not the tabs.
   readOnly?: boolean;
+  // PUB build 1: the same editor in Admin for a Librum book -- its back
+  // link, the note under it, and the tabs' own addresses.
+  backHref?: string;
+  backLabel?: string;
+  notice?: React.ReactNode;
+  editorBase?: EditorBase;
   children: React.ReactNode;
 }) {
   return (
     <main className="page-container flex-1 pt-5 pb-16 sm:pt-8">
       <Link
-        href="/dashboard/books"
+        href={backHref}
         className="focus-ring rounded-sm text-sm font-medium text-primary underline underline-offset-2 hover:decoration-2"
       >
-        &larr; Librat e mi
+        &larr; {backLabel}
       </Link>
+      {notice}
       <h1 className="mt-3 break-words font-serif text-[1.875rem] font-normal leading-tight text-primary sm:text-[2.5rem]">
         {heading}
       </h1>
@@ -89,7 +100,7 @@ export function BookEditorShell({
             return (
               <li key={t.key}>
                 {bookId && !current ? (
-                  <Link href={editorPath(bookId, t.key)} className={`focus-ring ${classes} hover:bg-[#e7e0d1]`}>
+                  <Link href={editorPath(bookId, t.key, editorBase)} className={`focus-ring ${classes} hover:bg-[#e7e0d1]`}>
                     {body}
                   </Link>
                 ) : (

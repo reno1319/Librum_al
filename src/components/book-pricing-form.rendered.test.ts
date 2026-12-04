@@ -259,7 +259,7 @@ describe("BookPricingForm", () => {
     expect(box("ACCEPT_TERMS_FIELD")).toContain("onChange={(e) => setTerms(e.target.checked)}");
     // BD16 P2: a pre-order listing drops the items it may send without.
     expect(src).toContain(
-      "pricingTodo(bookId, preorder ? missing.filter((m) => !m.preorderOptional) : missing, { worldwide, terms })",
+      "pricingTodo(bookId, preorder ? missing.filter((m) => !m.preorderOptional) : missing, { worldwide, terms }, editorBase)",
     );
     // BD15 P5b-2: a live book with no waiting change has nothing to send.
     // P5b-3a: a taken-down book is never sent (sendRefusedNote).

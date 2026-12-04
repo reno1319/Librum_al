@@ -13,15 +13,22 @@ export function isEditorTab(value: unknown): value is EditorTab {
   return value === "details" || value === "content" || value === "pricing";
 }
 
-export function editorPath(bookId: string, tab: EditorTab): string {
-  return `/dashboard/books/${bookId}/editor?tab=${tab}`;
+// PUB build 1: the same editor opens from two places -- an author's own
+// books (Paneli) and Librum's books (Admin, staff for the Librum
+// account). The base names which one; the author's is the default.
+export const AUTHOR_BOOKS_BASE = "/dashboard/books";
+export const LIBRUM_BOOKS_BASE = "/admin/librum/books";
+export type EditorBase = typeof AUTHOR_BOOKS_BASE | typeof LIBRUM_BOOKS_BASE;
+
+export function editorPath(bookId: string, tab: EditorTab, base: EditorBase = AUTHOR_BOOKS_BASE): string {
+  return `${base}/${bookId}/editor?tab=${tab}`;
 }
 
 // Upload notes 2 (Enkelejd 11-06): the Pricing tab's to-do links open the
 // other tabs with this flag, and those tabs mark what is still missing
 // for the send in red (the page reads ?mungon=1).
-export function editorMissingPath(bookId: string, tab: EditorTab): string {
-  return `${editorPath(bookId, tab)}&mungon=1`;
+export function editorMissingPath(bookId: string, tab: EditorTab, base: EditorBase = AUTHOR_BOOKS_BASE): string {
+  return `${editorPath(bookId, tab, base)}&mungon=1`;
 }
 
 export const MISSING_FOR_SEND_MESSAGE = "Plotësojeni këtë para se ta dërgoni.";

@@ -26442,3 +26442,734 @@ $$;
 
 revoke all on function public.claim_review_author_email(uuid) from public, anon, authenticated, service_role;
 grant execute on function public.claim_review_author_email(uuid) to service_role;
+
+-- ============================================================
+-- LIBRUM PUBLISHER ACCOUNT (migration 20261203210000, PUB build 1
+-- part 1, Renato 2026-12-03): the one no-login Librum account, its
+-- creation and audit functions, and the review functions taking the
+-- author as an argument (today's three keep their names and grants and
+-- call them with auth.uid()). See the migration for the full reasoning.
+-- ============================================================
+
+-- ------------------------------------------------------------
+-- 1. The Librum account
+-- ------------------------------------------------------------
+create table public.librum_publisher_account (
+  only_row boolean primary key default true
+    constraint librum_publisher_account_only_row_check check (only_row),
+  profile_id uuid not null
+    constraint librum_publisher_account_profile_id_key unique
+    references public.profiles(id) on delete restrict,
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.librum_publisher_account enable row level security;
+
+revoke all on table public.librum_publisher_account from public, anon, authenticated, service_role;
+grant select on table public.librum_publisher_account to service_role;
+
+-- ------------------------------------------------------------
+-- 2. Making the account (once)
+-- ------------------------------------------------------------
+create function public.create_librum_publisher_account(p_profile_id uuid, p_actor_id uuid)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_role text;
+begin
+  if p_profile_id is null or p_actor_id is null then
+    raise exception 'missing argument';
+  end if;
+  if not exists (select 1 from public.staff_members sm where sm.user_id = p_actor_id and sm.role = 'owner') then
+    raise exception 'not authorized';
+  end if;
+
+  -- One account only; a second call is told, never a second row.
+  perform 1 from public.librum_publisher_account for update;
+  if found then
+    return 'exists';
+  end if;
+
+  select pr.role into v_role from public.profiles pr where pr.id = p_profile_id for update;
+  if not found then
+    raise exception 'no profile for this id';
+  end if;
+  -- Only a brand-new account: a reader with no books, no pen names and
+  -- no staff row.
+  if v_role is distinct from 'reader'
+     or exists (select 1 from public.books b where b.author_id = p_profile_id)
+     or exists (select 1 from public.pen_names pn where pn.author_id = p_profile_id)
+     or exists (select 1 from public.staff_members sm where sm.user_id = p_profile_id)
+  then
+    raise exception 'not a new account';
+  end if;
+
+  update public.profiles
+     set role = 'author',
+         display_name = 'Librum',
+         public_author_name = 'Librum'
+   where id = p_profile_id;
+
+  insert into public.librum_publisher_account (only_row, profile_id, created_by)
+  values (true, p_profile_id, p_actor_id);
+
+  insert into public.admin_audit_log (actor_id, action, target_type, target_id, metadata)
+  values (p_actor_id, 'librum.account_created', 'profiles', p_profile_id, '{}'::jsonb);
+
+  return 'created';
+end;
+$$;
+
+revoke all on function public.create_librum_publisher_account(uuid, uuid)
+  from public, anon, authenticated, service_role;
+grant execute on function public.create_librum_publisher_account(uuid, uuid) to service_role;
+
+-- ------------------------------------------------------------
+-- 3. Who changed what
+-- ------------------------------------------------------------
+create function public.record_librum_staff_action(
+  p_actor_id uuid,
+  p_action text,
+  p_target_id uuid,
+  p_metadata jsonb default '{}'::jsonb
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_actor_id is null
+     or not exists (select 1 from public.staff_members sm
+                     where sm.user_id = p_actor_id and sm.role in ('owner', 'admin'))
+  then
+    raise exception 'not authorized';
+  end if;
+  if p_action not in (
+    'librum.book_created', 'librum.book_details_saved', 'librum.book_content_saved',
+    'librum.book_pricing_saved', 'librum.book_sent_for_review', 'librum.book_review_cancelled',
+    'librum.book_published', 'librum.series_created', 'librum.author_name_added', 'librum.author_name_saved'
+  ) then
+    raise exception 'invalid action';
+  end if;
+
+  insert into public.admin_audit_log (actor_id, action, target_type, target_id, metadata)
+  values (
+    p_actor_id,
+    p_action,
+    case when p_action like 'librum.author_name%' then 'pen_names'
+         when p_action = 'librum.series_created' then 'series'
+         else 'books' end,
+    p_target_id,
+    coalesce(p_metadata, '{}'::jsonb)
+  );
+end;
+$$;
+
+revoke all on function public.record_librum_staff_action(uuid, text, uuid, jsonb)
+  from public, anon, authenticated, service_role;
+grant execute on function public.record_librum_staff_action(uuid, text, uuid, jsonb) to service_role;
+
+-- ------------------------------------------------------------
+-- 4. The author rule for the review functions
+-- ------------------------------------------------------------
+create function public.assert_book_author_caller(p_author_id uuid)
+returns void
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  -- The signed-in author (today's wrappers pass auth.uid()).
+  if p_author_id is not distinct from auth.uid() then
+    return;
+  end if;
+  -- The server, for the Librum account only. The role GUC is the
+  -- caller's role even inside SECURITY DEFINER.
+  if pg_catalog.current_setting('role', true) = 'service_role'
+     and exists (select 1 from public.librum_publisher_account a where a.profile_id = p_author_id)
+  then
+    return;
+  end if;
+  raise exception 'no book found for this id';
+end;
+$$;
+
+revoke all on function public.assert_book_author_caller(uuid)
+  from public, anon, authenticated, service_role;
+
+-- ------------------------------------------------------------
+-- 5. The review functions, author from the argument
+-- ------------------------------------------------------------
+-- book_review_state body: migration 20261104170000 (BD15 P5b-1).
+create function public.book_review_state_for(p_book_id uuid, p_author_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor_id uuid;
+  v_book record;
+  v_latest record;
+begin
+  v_actor_id := p_author_id;
+  if v_actor_id is null then
+    raise exception 'not authenticated';
+  end if;
+  perform public.assert_book_author_caller(v_actor_id);
+
+  select bo.id, bo.author_id, bo.file_path, bo.cover_path, bo.original_author, bo.description, bo.is_adult
+    into v_book
+    from public.books bo
+   where bo.id = p_book_id;
+
+  if not found or v_book.author_id is distinct from v_actor_id then
+    raise exception 'no book found for this id';
+  end if;
+
+  select r.status, r.reason, r.message_to_author, r.decided_at
+    into v_latest
+    from public.book_reviews r
+   where r.book_id = p_book_id
+   order by r.submitted_at desc, coalesce(r.decided_at, 'infinity'::timestamptz) desc, r.id desc
+   limit 1;
+
+  return pg_catalog.jsonb_build_object(
+    'pending', exists (
+      select 1 from public.book_reviews r
+       where r.book_id = p_book_id and r.status = 'pending'
+    ),
+    'approval_valid', public.book_review_approval_valid(p_book_id, v_book.file_path, v_book.cover_path,
+                                                        v_book.original_author, v_book.description, v_book.is_adult),
+    'latest_sent_back', case
+      when v_latest.status = 'sent_back' then pg_catalog.jsonb_build_object(
+        'reason', v_latest.reason,
+        'message', v_latest.message_to_author,
+        'decided_at', v_latest.decided_at
+      )
+      else null
+    end
+  );
+end;
+$$;
+
+revoke all on function public.book_review_state_for(uuid, uuid)
+  from public, anon, authenticated, service_role;
+grant execute on function public.book_review_state_for(uuid, uuid) to service_role;
+
+create or replace function public.book_review_state(p_book_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor_id uuid;
+begin
+  v_actor_id := auth.uid();
+  if v_actor_id is null then
+    raise exception 'not authenticated';
+  end if;
+  return public.book_review_state_for(p_book_id, v_actor_id);
+end;
+$$;
+
+-- withdraw_book_review body: migration 20261020120000.
+create function public.withdraw_book_review_for(p_book_id uuid, p_author_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor_id uuid;
+  v_review_id uuid;
+begin
+  v_actor_id := p_author_id;
+  if v_actor_id is null then
+    raise exception 'not authenticated';
+  end if;
+  perform public.assert_book_author_caller(v_actor_id);
+
+  perform 1
+    from public.books bo
+   where bo.id = p_book_id
+     and bo.author_id = v_actor_id
+     for update;
+  if not found then
+    raise exception 'no book found for this id';
+  end if;
+
+  update public.book_reviews
+     set status = 'withdrawn',
+         decided_at = pg_catalog.now(),
+         decided_by = v_actor_id
+   where book_id = p_book_id
+     and status = 'pending'
+  returning id into v_review_id;
+
+  if v_review_id is null then
+    raise exception 'this book is not waiting for review';
+  end if;
+end;
+$$;
+
+revoke all on function public.withdraw_book_review_for(uuid, uuid)
+  from public, anon, authenticated, service_role;
+grant execute on function public.withdraw_book_review_for(uuid, uuid) to service_role;
+
+create or replace function public.withdraw_book_review(p_book_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor_id uuid;
+begin
+  v_actor_id := auth.uid();
+  if v_actor_id is null then
+    raise exception 'not authenticated';
+  end if;
+  perform public.withdraw_book_review_for(p_book_id, v_actor_id);
+end;
+$$;
+
+-- request_book_review body: migration 20261124150000 (G1).
+create function public.request_book_review_for(p_book_id uuid, p_author_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor_id uuid;
+  v_book record;
+  v_change record;
+  v_pending record;
+  v_review_id uuid;
+  v_file_path text;
+  v_cover_path text;
+  v_original_author text;
+  v_description text;
+  v_is_adult boolean;
+  v_release_date date;
+  v_today date;
+begin
+  v_actor_id := p_author_id;
+  if v_actor_id is null then
+    raise exception 'not authenticated';
+  end if;
+  perform public.assert_book_author_caller(v_actor_id);
+
+  select bo.id, bo.title, bo.author_id, bo.status, bo.file_path, bo.cover_path, bo.original_author,
+         bo.description, bo.is_adult, bo.categories, bo.release_date, bo.preorder_count, bo.pd_work_id, bo.price_all
+    into v_book
+    from public.books bo
+   where bo.id = p_book_id
+     for update;
+
+  if not found or v_book.author_id is distinct from v_actor_id then
+    raise exception 'no book found for this id';
+  end if;
+
+  if v_book.status not in ('draft', 'published', 'preorder') then
+    raise exception 'this book is already published';
+  end if;
+
+  if exists (
+    select 1 from public.book_takedowns t
+     where t.book_id = p_book_id and t.lifted_at is null
+  ) then
+    raise exception 'Librum took this book down. It can''t be published again until Librum allows it.'
+      using errcode = 'LB460';
+  end if;
+
+  v_release_date := null;
+  if v_book.status in ('published', 'preorder') then
+    -- BD15 P5b-1: a live book sends its pending changes; it stays live.
+    -- BD16: so does a pre-order (its final file comes this way).
+    select c.file_path, c.cover_path, c.original_author, c.description, c.is_adult
+      into v_change
+      from public.book_pending_changes c
+     where c.book_id = p_book_id;
+    if not found
+       or (v_change.file_path, v_change.cover_path, v_change.original_author, v_change.description, v_change.is_adult)
+          is not distinct from
+          (v_book.file_path, v_book.cover_path, v_book.original_author, v_book.description, v_book.is_adult)
+    then
+      raise exception 'this live book has no changes to send'
+        using errcode = 'LB494';
+    end if;
+    v_file_path := v_change.file_path;
+    v_cover_path := v_change.cover_path;
+    v_original_author := v_change.original_author;
+    v_description := v_change.description;
+    v_is_adult := v_change.is_adult;
+    if v_is_adult and v_book.categories && array['Për fëmijë', 'Për të rinj']::text[] then
+      raise exception 'An 18+ book can''t be in the children''s or teen categories.'
+        using errcode = 'LB493';
+    end if;
+  else
+    v_file_path := v_book.file_path;
+    v_cover_path := v_book.cover_path;
+    v_original_author := v_book.original_author;
+    v_description := v_book.description;
+    v_is_adult := v_book.is_adult;
+    if v_book.release_date is not null then
+      -- BD16: a draft with a release date asks for a pre-order listing.
+      if v_book.preorder_count >= 2 then
+        raise exception 'This book has had its 2 pre-orders. It can still be published normally.'
+          using errcode = 'LB501';
+      end if;
+      if v_book.pd_work_id is not null
+         or (select d.basis
+               from public.book_rights_declarations d
+              where d.book_id = p_book_id
+              order by d.declared_at desc, d.id desc
+              limit 1) = 'public_domain'
+      then
+        raise exception 'A public-domain book can''t be a pre-order.'
+          using errcode = 'LB502';
+      end if;
+      v_today := public.tirana_today();
+      if v_book.release_date < v_today + 14
+         or v_book.release_date > (v_today + interval '6 months')::date
+      then
+        raise exception 'A pre-order''s release date is 14 days to 6 months from today.'
+          using errcode = 'LB500';
+      end if;
+      v_release_date := v_book.release_date;
+    elsif public.book_review_approval_valid(p_book_id, v_file_path, v_cover_path, v_original_author,
+                                            v_description, v_is_adult) then
+      raise exception 'this book is already approved';
+    end if;
+  end if;
+
+  -- BD15 P5a: the Content tab's three answers (manuscript, cover, "AI
+  -- used") are required before Librum is asked to look at the book. An
+  -- already approved draft is answered above (it needs no new review).
+  -- BD16 (D5): a pre-order's manuscript may come later.
+  if (v_file_path is null and v_release_date is null and v_book.status <> 'preorder')
+     or v_cover_path is null
+     or not exists (select 1 from public.book_ai_disclosures d where d.book_id = p_book_id)
+  then
+    raise exception 'this book needs a manuscript, a cover and the AI answer before review'
+      using errcode = 'LB489';
+  end if;
+
+  -- G1 (Renato 11-24, "gr a"): a PAID draft also needs the author's
+  -- Payment & tax details (tax details + lek bank account) before
+  -- Librum is asked to look at it -- the database's own copy of the
+  -- app's checkPublishGate rule (BUILD 3, sg1 a). A free book never
+  -- asks. Live books and pre-orders sending changes are not re-gated,
+  -- the same as the app. Yes/no only: no value is read or echoed.
+  if v_book.status = 'draft'
+     and coalesce(v_book.price_all, 0) > 0
+     and not public.author_payment_details_ready_for(v_actor_id)
+  then
+    raise exception 'a paid book needs the Payment & tax details before review'
+      using errcode = 'LB527';
+  end if;
+
+  select r.id, r.file_path, r.cover_path, r.original_author, r.description, r.is_adult, r.release_date
+    into v_pending
+    from public.book_reviews r
+   where r.book_id = p_book_id
+     and r.status = 'pending'
+     for update;
+
+  if found then
+    if (v_pending.file_path, v_pending.cover_path, v_pending.original_author, v_pending.description,
+        v_pending.is_adult, v_pending.release_date)
+       is not distinct from
+       (v_file_path, v_cover_path, v_original_author, v_description, v_is_adult, v_release_date) then
+      raise exception 'this book is already waiting for review';
+    end if;
+    update public.book_reviews
+       set status = 'cancelled',
+           decided_at = pg_catalog.now()
+     where id = v_pending.id;
+  end if;
+
+  insert into public.book_reviews (book_id, book_title, author_id, file_path, cover_path, original_author,
+                                   description, is_adult, release_date, status)
+  values (p_book_id, v_book.title, v_book.author_id, v_file_path, v_cover_path, v_original_author,
+          v_description, v_is_adult, v_release_date, 'pending')
+  returning id into v_review_id;
+
+  return v_review_id;
+end;
+$$;
+
+revoke all on function public.request_book_review_for(uuid, uuid)
+  from public, anon, authenticated, service_role;
+grant execute on function public.request_book_review_for(uuid, uuid) to service_role;
+
+create or replace function public.request_book_review(p_book_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor_id uuid;
+begin
+  v_actor_id := auth.uid();
+  if v_actor_id is null then
+    raise exception 'not authenticated';
+  end if;
+  return public.request_book_review_for(p_book_id, v_actor_id);
+end;
+$$;
+
+-- The three wrappers keep the grants they had (create or replace keeps
+-- them): execute for authenticated only.
+
+-- ============================================================
+-- LIBRUM PUBLISHER PART 2 (migration 20261204170000, PUB build 1
+-- part 2, Renato 2026-12-04, lp2-1 a, lp2-2 a): more audit actions,
+-- push_preorder_release_date_for (today's keeps its name and grant and
+-- calls it with auth.uid()), the sale box for Librum books, and the
+-- Librum account is never suspended. See the migration.
+-- ============================================================
+-- ------------------------------------------------------------
+-- 1. Who changed what: seven more actions
+-- ------------------------------------------------------------
+create or replace function public.record_librum_staff_action(
+  p_actor_id uuid,
+  p_action text,
+  p_target_id uuid,
+  p_metadata jsonb default '{}'::jsonb
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_actor_id is null
+     or not exists (select 1 from public.staff_members sm
+                     where sm.user_id = p_actor_id and sm.role in ('owner', 'admin'))
+  then
+    raise exception 'not authorized';
+  end if;
+  if p_action not in (
+    'librum.book_created', 'librum.book_details_saved', 'librum.book_content_saved',
+    'librum.book_pricing_saved', 'librum.book_sent_for_review', 'librum.book_review_cancelled',
+    'librum.book_published', 'librum.series_created', 'librum.author_name_added', 'librum.author_name_saved',
+    -- PUB part 2.
+    'librum.book_changes_discarded', 'librum.book_unpublished', 'librum.book_deleted',
+    'librum.preorder_cancelled', 'librum.preorder_date_moved', 'librum.sale_saved', 'librum.sale_ended'
+  ) then
+    raise exception 'invalid action';
+  end if;
+
+  insert into public.admin_audit_log (actor_id, action, target_type, target_id, metadata)
+  values (
+    p_actor_id,
+    p_action,
+    case when p_action like 'librum.author_name%' then 'pen_names'
+         when p_action = 'librum.series_created' then 'series'
+         else 'books' end,
+    p_target_id,
+    coalesce(p_metadata, '{}'::jsonb)
+  );
+end;
+$$;
+
+-- create or replace keeps its grants: execute for service_role only.
+
+-- ------------------------------------------------------------
+-- 2. The pre-order's one date move, author from the argument
+-- ------------------------------------------------------------
+create function public.push_preorder_release_date_for(p_book_id uuid, p_release_date date, p_author_id uuid)
+returns date
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_book record;
+begin
+  perform public.assert_book_author_caller(p_author_id);
+
+  select bo.id, bo.author_id, bo.status, bo.release_date, bo.preorder_slip_used
+    into v_book
+    from public.books bo
+   where bo.id = p_book_id
+     for update;
+  if not found or v_book.author_id is distinct from p_author_id then
+    raise exception 'no book found for this id';
+  end if;
+  if v_book.status <> 'preorder' then
+    raise exception 'This book is not a pre-order.'
+      using errcode = 'LB504';
+  end if;
+  if v_book.preorder_slip_used then
+    raise exception 'This pre-order''s date was already moved once.'
+      using errcode = 'LB504';
+  end if;
+  if public.tirana_today() > v_book.release_date - 3 then
+    raise exception 'The manuscript''s due date has passed, so the date can''t be moved now.'
+      using errcode = 'LB504';
+  end if;
+  if p_release_date is null
+     or p_release_date <= v_book.release_date
+     or p_release_date > v_book.release_date + 30 then
+    raise exception 'A pre-order''s date moves later by 1 to 30 days.'
+      using errcode = 'LB504';
+  end if;
+
+  perform pg_catalog.set_config('librum.preorder_write', 'on', true);
+  update public.books
+     set release_date = p_release_date,
+         preorder_slip_used = true
+   where id = p_book_id;
+  perform pg_catalog.set_config('librum.preorder_write', '', true);
+
+  return p_release_date;
+end;
+$$;
+
+revoke all on function public.push_preorder_release_date_for(uuid, date, uuid)
+  from public, anon, authenticated, service_role;
+grant execute on function public.push_preorder_release_date_for(uuid, date, uuid) to service_role;
+
+create or replace function public.push_preorder_release_date(p_book_id uuid, p_release_date date)
+returns date
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor_id uuid;
+begin
+  v_actor_id := auth.uid();
+  if v_actor_id is null then
+    raise exception 'not authenticated';
+  end if;
+  return public.push_preorder_release_date_for(p_book_id, p_release_date, v_actor_id);
+end;
+$$;
+
+-- create or replace keeps its grant: execute for authenticated only.
+
+-- ------------------------------------------------------------
+-- 3. The sale box for a Librum book
+-- ------------------------------------------------------------
+create function public.librum_book_sale_state(p_book_id uuid)
+returns table (
+  normal_price_all integer,
+  earliest_first_day date,
+  sale_price_all integer,
+  first_day date,
+  last_day date,
+  set_by text,
+  status text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1 from public.books b
+      join public.librum_publisher_account a on a.profile_id = b.author_id
+     where b.id = p_book_id
+  ) then
+    return;
+  end if;
+  return query select * from public.book_sale_state_for(p_book_id);
+end;
+$$;
+
+revoke all on function public.librum_book_sale_state(uuid) from public, anon, authenticated, service_role;
+grant execute on function public.librum_book_sale_state(uuid) to service_role;
+
+create function public.librum_set_book_sale(
+  p_book_id uuid,
+  p_sale_price_all integer,
+  p_first_day date,
+  p_last_day date,
+  p_actor_id uuid
+)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_actor_id is null
+     or not exists (select 1 from public.staff_members sm
+                     where sm.user_id = p_actor_id and sm.role in ('owner', 'admin'))
+  then
+    raise exception 'not authorized';
+  end if;
+  if not exists (
+    select 1 from public.books b
+      join public.librum_publisher_account a on a.profile_id = b.author_id
+     where b.id = p_book_id
+  ) then
+    return 'not_found';
+  end if;
+  return public.book_sale_save(p_book_id, p_sale_price_all, p_first_day, p_last_day, 'author', p_actor_id);
+end;
+$$;
+
+revoke all on function public.librum_set_book_sale(uuid, integer, date, date, uuid) from public, anon, authenticated, service_role;
+grant execute on function public.librum_set_book_sale(uuid, integer, date, date, uuid) to service_role;
+
+create function public.librum_end_book_sale(p_book_id uuid)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1 from public.books b
+      join public.librum_publisher_account a on a.profile_id = b.author_id
+     where b.id = p_book_id
+  ) then
+    return 'not_found';
+  end if;
+  return public.book_sale_end(p_book_id, 'author');
+end;
+$$;
+
+revoke all on function public.librum_end_book_sale(uuid) from public, anon, authenticated, service_role;
+grant execute on function public.librum_end_book_sale(uuid) to service_role;
+
+-- ------------------------------------------------------------
+-- 4. The Librum account is never suspended
+-- ------------------------------------------------------------
+create function public.refuse_librum_account_suspension()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (select 1 from public.librum_publisher_account a where a.profile_id = new.user_id) then
+    raise exception 'the Librum account cannot be suspended'
+      using errcode = 'LB542';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.refuse_librum_account_suspension() from public, anon, authenticated, service_role;
+
+create trigger account_suspensions_refuse_librum_account
+  before insert on public.account_suspensions
+  for each row execute function public.refuse_librum_account_suspension();
