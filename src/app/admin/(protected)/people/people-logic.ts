@@ -103,7 +103,14 @@ export function personBankLabel(person: Pick<PersonRow, "account_type" | "has_ba
   return person.account_type === "author" ? "Not added" : "-";
 }
 
-export function personStatusLabel(person: Pick<PersonRow, "suspended">): "Suspended" | "Active" {
+// lq2 a (Renato 2026-12-04): the Librum account, which nobody signs in
+// to, is never shown as "Active".
+export const LIBRUM_ACCOUNT_STATUS = "Librum (no sign-in)";
+
+export type PersonStatusLabel = "Suspended" | "Active" | typeof LIBRUM_ACCOUNT_STATUS;
+
+export function personStatusLabel(person: Pick<PersonRow, "suspended">, isLibrumAccount = false): PersonStatusLabel {
+  if (isLibrumAccount) return LIBRUM_ACCOUNT_STATUS;
   return person.suspended ? "Suspended" : "Active";
 }
 

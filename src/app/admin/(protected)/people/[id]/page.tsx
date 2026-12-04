@@ -262,7 +262,7 @@ export default async function AdminPersonPage({
   const inReview = new Set((reviewsResult.data ?? []).map((r) => r.book_id));
   const takenDown = new Set((takedownsResult.data ?? []).map((t) => t.book_id));
   const staffName = (staffId: string | null) => (staffId ? (staffNames.get(staffId) ?? "A former staff member") : "A former staff member");
-  const status = personStatusLabel(person);
+  const status = personStatusLabel(person, isLibrumAccount);
   const pens = pensResult.data ?? [];
   const reviewName = reviewNameResult.data?.[0]?.review_name ?? null;
 

@@ -150,6 +150,7 @@ export function BookDetailsForm({
   onlyOnLibrumRemoved = false,
   createSeriesAction = createSeriesFromEditor,
   penNamesHref = "/dashboard/profile",
+  penNamesLabel,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   initial: DetailsFormValues;
@@ -184,6 +185,10 @@ export function BookDetailsForm({
   // "new series" action, and where its author names are edited.
   createSeriesAction?: typeof createSeriesFromEditor;
   penNamesHref?: string;
+  // lq1 a + lq3 a (Renato 2026-12-04): where those names are edited, as
+  // the author box names it -- "Librum's books" for a Librum book. Left
+  // out, an author's own editor keeps "profili juaj" and "Profili".
+  penNamesLabel?: string;
 }) {
   const [errors, setErrors] = useState<Partial<Record<DetailsField, string>>>(() =>
     Object.fromEntries(markMissing.map((field) => [field, MISSING_FOR_SEND_MESSAGE])),
@@ -367,7 +372,10 @@ export function BookDetailsForm({
         </label>
       </Section>
 
-      <Section title="Autori" lead="Emri që shohin lexuesit vjen nga profili juaj.">
+      <Section
+        title="Autori"
+        lead={`Emri që shohin lexuesit vjen nga ${penNamesLabel ?? "profili juaj"}.`}
+      >
         {locked ? (
           <div className={`${EDITOR_FIELD_CLASSES} max-w-80`}>
             <span className={EDITOR_LABEL_CLASSES}>Emri i autorit</span>
@@ -406,7 +414,7 @@ export function BookDetailsForm({
                 }}
                 className={TEXT_LINK_CLASSES}
               >
-                Profili
+                {penNamesLabel ?? "Profili"}
                 <span className="sr-only"> (hapet në një skedë të re)</span>
               </Link>
               .

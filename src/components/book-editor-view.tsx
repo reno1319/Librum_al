@@ -17,7 +17,7 @@ import {
   saveLibrumBookPricing,
   unpublishBook,
 } from "@/app/(public)/dashboard/books/actions";
-import { authorBookActor, librumBookActor, LIBRUM_HOME, type BookActor, type BookActorMode } from "@/lib/book-actor";
+import { authorBookActor, librumBookActor, LIBRUM_HOME, LIBRUM_HOME_LABEL, type BookActor, type BookActorMode } from "@/lib/book-actor";
 import { LIBRUM_ACCOUNT_NAME } from "@/lib/librum-publisher";
 import { createCatalogWriteClient } from "@/lib/catalog-write-client";
 import { changedPendingFields, readPendingChanges, type PendingChanges } from "@/lib/book-pending-changes";
@@ -549,7 +549,9 @@ export async function BookEditorView({
           markMissing={showMissing ? detailsMissingItems.map((m) => m.field) : []}
           onlyOnLibrumOffered={book.pd_work_id === null}
           onlyOnLibrumRemoved={book.only_on_librum_removed_at != null}
-          {...(librum ? { createSeriesAction: createLibrumSeriesFromEditor, penNamesHref: LIBRUM_HOME } : {})}
+          {...(librum
+            ? { createSeriesAction: createLibrumSeriesFromEditor, penNamesHref: LIBRUM_HOME, penNamesLabel: LIBRUM_HOME_LABEL }
+            : {})}
         />
       ) : tab === "content" ? (
         <>

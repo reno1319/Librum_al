@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { createLibrumSeriesFromEditor, saveLibrumBookDetails } from "@/app/(public)/dashboard/books/editor-actions";
-import { librumBookActor, LIBRUM_HOME } from "@/lib/book-actor";
+import { librumBookActor, LIBRUM_HOME, LIBRUM_HOME_LABEL } from "@/lib/book-actor";
 import { BookEditorShell } from "@/components/book-editor-shell";
 import { BookDetailsForm, type DetailsFormValues } from "@/components/book-details-form";
 import { LibrumEditingNotice } from "@/components/book-editor-view";
@@ -87,6 +87,7 @@ export default async function NewLibrumBookPage({
         series={series ?? []}
         createSeriesAction={createLibrumSeriesFromEditor}
         penNamesHref={LIBRUM_HOME}
+        penNamesLabel={LIBRUM_HOME_LABEL}
       />
     </BookEditorShell>
   );

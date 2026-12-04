@@ -379,6 +379,31 @@ describe("BookDetailsForm: upload notes", () => {
     expect(link).toContain("(hapet në një skedë të re)");
   });
 
+  it("an author's own editor: the name comes from 'profili juaj', edited on Profili", () => {
+    const html = render();
+    expect(html).toContain("Emri që shohin lexuesit vjen nga profili juaj.");
+    expect(render().match(/<a[^>]*href="\/dashboard\/profile"[^>]*>([^<]*)</)![1]).toBe("Profili");
+  });
+
+  it("lq1 a + lq3 a: a Librum book in Admin names Librum's books in the author box", () => {
+    const html = renderToStaticMarkup(
+      createElement(BookDetailsForm, {
+        action: async () => undefined,
+        initial: baseInitial(),
+        locked: false,
+        lockedPenName: null,
+        penNames: [{ id: PEN, name: "Arta Kodra", is_default: false }],
+        series: [],
+        penNamesHref: "/admin/librum",
+        penNamesLabel: "Librum's books",
+      }),
+    );
+    expect(html).toContain("Emri që shohin lexuesit vjen nga Librum&#x27;s books.");
+    expect(html.match(/<a[^>]*href="\/admin\/librum"[^>]*>([^<]*)</)![1]).toBe("Librum&#x27;s books");
+    expect(html).not.toContain("profili juaj");
+    expect(html).not.toContain(">Profili<");
+  });
+
   it("carries the unsaved-changes guard inside the form", () => {
     expect(render()).toMatch(/^<form[^>]*><span hidden="">/);
   });
