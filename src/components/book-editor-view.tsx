@@ -44,7 +44,7 @@ import { readAiDisclosure } from "@/lib/book-ai-disclosure";
 import { ebookCoverNotice } from "@/lib/ebook-cover-notice";
 import { Alert } from "@/components/ui/alert";
 import { BookEditorShell } from "@/components/book-editor-shell";
-import { BookDetailsForm, type DetailsFormValues } from "@/components/book-details-form";
+import { BookDetailsForm, detailsFormKey, type DetailsFormValues } from "@/components/book-details-form";
 import { getRightsDeclarationState } from "@/lib/book-rights";
 import { getBookReviewState } from "@/lib/book-reviews";
 import { PD_PICKED_EDITOR_NOTE, isPickedPdEdition } from "@/lib/pd-editions";
@@ -530,6 +530,9 @@ export async function BookEditorView({
       )}
       {tab === "details" ? (
         <BookDetailsForm
+          // Discard fix: built again when the waiting description, 18+
+          // tick or original author changes on the server.
+          key={detailsFormKey(initial)}
           action={(librum ? saveLibrumBookDetails : saveBookDetails).bind(null, book.id)}
           initial={initial}
           locked={locked}
