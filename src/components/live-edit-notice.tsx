@@ -10,6 +10,7 @@ import {
   PENDING_FIELD_LABELS,
   BOOK_ACTIONS_ID,
   editorPath,
+  type EditorBase,
 } from "@/lib/book-editor-copy";
 import { PREORDER_EDIT_NOTE, PREORDER_MANAGE_LINK } from "@/lib/preorders";
 
@@ -22,7 +23,10 @@ export function LiveEditNotice({
   changed,
   discardAction,
   preorder = false,
+  editorBase,
 }: {
+  // PUB part 2: a Librum book's editor sits in Admin.
+  editorBase?: EditorBase;
   // BD16 P2: a live pre-order -- listed, not on sale.
   preorder?: boolean;
   bookId: string;
@@ -49,7 +53,7 @@ export function LiveEditNotice({
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
             <Link
-              href={editorPath(bookId, "pricing")}
+              href={editorPath(bookId, "pricing", editorBase)}
               className="font-medium text-primary underline underline-offset-2 hover:decoration-2"
             >
               {PENDING_CHANGES_SEND_LINK}

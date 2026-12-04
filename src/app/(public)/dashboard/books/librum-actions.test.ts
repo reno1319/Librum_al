@@ -35,6 +35,11 @@ let writes: { scope: string; table: string; op: string; payload: unknown; filter
 let rpcCalls: { scope: string; fn: string; args: Row }[];
 let staffAllowed: boolean;
 let reviewState: { pending: boolean; approval_valid: boolean };
+let saleAnswer: string;
+// PUB part 2: a live book's waiting changes (book_pending_changes).
+type Pending = { filePath: string | null; coverPath: string | null; description: string; isAdult: boolean; originalAuthor: string | null };
+let pending: Pending | null;
+const pendingCalls: { fn: string; params: Row }[] = [];
 
 function query(table: string, scope: "session" | "service") {
   const filters: [string, unknown][] = [];
@@ -64,7 +69,7 @@ function query(table: string, scope: "session" | "service") {
       const rows = visible();
       writes.push({ scope, table, op, payload: null, filters: [...filters] });
       tables[table] = (tables[table] ?? []).filter((r) => !rows.includes(r));
-      return { data: null, error: null };
+      return { data: rows.map((r) => ({ id: r.id })), error: null };
     }
     return { data: visible(), error: null };
   };
@@ -103,6 +108,8 @@ function client(scope: "session" | "service") {
       if (fn === "book_review_state_for") {
         return { data: { ...reviewState, latest_sent_back: null }, error: null };
       }
+      if (fn === "librum_set_book_sale" || fn === "librum_end_book_sale") return { data: saleAnswer, error: null };
+      if (fn === "push_preorder_release_date_for") return { data: args.p_release_date, error: null };
       return { data: null, error: null };
     },
     storage: {
@@ -151,9 +158,37 @@ vi.mock("@/lib/staff-alerts", () => ({
   },
 }));
 vi.mock("@/lib/recovery-guard", () => ({ redirectIfRecoverySessionActive: async () => {} }));
+vi.mock("@/lib/book-pending-changes", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  readPendingChanges: async () => ({ ok: true, pending, version: pending ? 1 : null, createdAt: pending ? "2026-12-04T10:00:00Z" : null }),
+  savePendingChanges: async (_s: unknown, params: Row) => {
+    pendingCalls.push({ fn: "save", params });
+    return { ok: true };
+  },
+  discardPendingChanges: async (_s: unknown, params: Row) => {
+    pendingCalls.push({ fn: "discard", params });
+    const had = pending !== null;
+    pending = null;
+    return { ok: true, discarded: had };
+  },
+}));
+const readerEmails: string[] = [];
+vi.mock("@/lib/preorder-emails", () => ({
+  scheduleWaitingReaderEmails: (caller: string) => readerEmails.push(caller),
+  scheduleDateMovedReaderEmails: (caller: string) => readerEmails.push(caller),
+}));
 
-const { saveLibrumBookDetails, createLibrumSeriesFromEditor } = await import("./editor-actions");
-const { saveLibrumBookContent, saveLibrumBookPricing, cancelLibrumBookReview } = await import("./actions");
+const { saveLibrumBookDetails, createLibrumSeriesFromEditor, discardLibrumBookPendingChanges } = await import("./editor-actions");
+const {
+  saveLibrumBookContent,
+  saveLibrumBookPricing,
+  cancelLibrumBookReview,
+  unpublishLibrumBook,
+  deleteLibrumBook,
+  cancelLibrumPreorder,
+  pushLibrumPreorderDate,
+} = await import("./actions");
+const { saveLibrumBookSale, endLibrumBookSale } = await import("./[id]/editor/sale-actions");
 const { createLibrumAuthorName, updateLibrumAuthorName } = await import("../pen-names/actions");
 
 function seed() {
@@ -229,6 +264,10 @@ beforeEach(() => {
   rpcCalls = [];
   staffAllowed = true;
   reviewState = { pending: false, approval_valid: false };
+  saleAnswer = "ok";
+  pending = null;
+  pendingCalls.length = 0;
+  readerEmails.length = 0;
   rightsCalls.length = 0;
   staffAlerts.length = 0;
 });
@@ -255,13 +294,35 @@ describe("PUB part 1: who may act for the Librum account", () => {
     expect(writes).toEqual([]);
   });
 
-  it("a live Librum book is not edited in part 1", async () => {
-    tables.books[0].status = "published";
-    tables.books[0].published_at = "2026-12-01T10:00:00Z";
-    expect(await redirectOf(saveLibrumBookDetails(BOOK, detailsForm(LIBRUM_PEN)))).toBe("/admin/librum");
-    expect(await redirectOf(saveLibrumBookContent(BOOK, form({ isbn: "" })))).toBe("/admin/librum");
-    expect(await redirectOf(saveLibrumBookPricing(BOOK, form({ priceMode: "free" })))).toBe("/admin/librum");
+  it("PUB part 2: the new Librum actions send away anyone who is not Owner or Admin before anything is read or written", async () => {
+    staffAllowed = false;
+    const date = form({ releaseDate: "2027-01-01" });
+    for (const p of [
+      unpublishLibrumBook(BOOK),
+      deleteLibrumBook(BOOK),
+      cancelLibrumPreorder(BOOK, form({ confirmCancelPreorder: "yes" })),
+      pushLibrumPreorderDate(BOOK, date),
+      discardLibrumBookPendingChanges(BOOK),
+      saveLibrumBookSale(BOOK, form({})),
+      endLibrumBookSale(BOOK),
+    ]) {
+      expect(await redirectOf(p)).toBe("/");
+    }
     expect(writes).toEqual([]);
+    expect(rpcCalls).toEqual([]);
+    expect(pendingCalls).toEqual([]);
+  });
+
+  it("PUB part 2: another author's book is not reachable through the new Librum actions", async () => {
+    tables.books[1].status = "published";
+    expect(await redirectOf(unpublishLibrumBook(AUTHOR_BOOK))).toBe("/admin/librum");
+    expect(await redirectOf(deleteLibrumBook(AUTHOR_BOOK))).toBe("/admin/librum");
+    expect(await redirectOf(cancelLibrumPreorder(AUTHOR_BOOK, form({ confirmCancelPreorder: "yes" })))).toBe("/admin/librum");
+    expect(await redirectOf(pushLibrumPreorderDate(AUTHOR_BOOK, form({ releaseDate: "2027-01-01" })))).toBe("/admin/librum");
+    expect(await redirectOf(discardLibrumBookPendingChanges(AUTHOR_BOOK))).toBe("/admin/librum");
+    expect(writes).toEqual([]);
+    expect(pendingCalls).toEqual([]);
+    expect(audits()).toEqual([]);
   });
 });
 
@@ -462,5 +523,172 @@ describe("PUB part 1: Librum author names", () => {
       ["author_id", LIBRUM],
     ]);
     expect(audits().map((a) => a.p_action)).toEqual(["librum.author_name_saved"]);
+  });
+});
+
+// ============================================================
+// PUB build 1 part 2 (lp2-1 a): everything an author can do, on the
+// Librum account's live books, pre-orders, sales and drafts.
+// ============================================================
+function makeLive(status: "published" | "preorder" = "published") {
+  Object.assign(tables.books[0], {
+    status,
+    published_at: status === "published" ? "2026-11-01T10:00:00Z" : null,
+    price_all: 499,
+    release_date: status === "preorder" ? "2099-01-20" : null,
+    preorder_listed_at: status === "preorder" ? "2026-12-01T10:00:00Z" : null,
+    preorder_slip_used: false,
+  });
+}
+
+describe("PUB part 2: a live Librum book is edited like an author's live book", () => {
+  it("Details: the live row is written bound to the Librum account and its status, the rights read for it, audited once", async () => {
+    makeLive();
+    const target = await redirectOf(saveLibrumBookDetails(BOOK, detailsForm(LIBRUM_PEN)));
+    expect(target).toMatch(new RegExp(`^/admin/librum/books/${BOOK}/editor\\?tab=details&success=`));
+    const update = writes.find((w) => w.table === "books" && w.op === "update")!;
+    expect(update.scope).toBe("service");
+    expect(update.filters).toEqual(
+      expect.arrayContaining([
+        ["id", BOOK],
+        ["author_id", LIBRUM],
+        ["status", "published"],
+      ]),
+    );
+    // The title is locked once live: never in the live write.
+    expect(update.payload).not.toHaveProperty("title");
+    expect(rightsCalls.find((c) => c[0] === "read")![2]).toMatchObject({ authorId: LIBRUM });
+    // A new description waits for review, for the Librum account.
+    expect(pendingCalls).toEqual([expect.objectContaining({ fn: "save", params: expect.objectContaining({ authorId: LIBRUM, bookId: BOOK }) })]);
+    expect(audits()).toEqual([
+      { p_actor_id: STAFF, p_action: "librum.book_details_saved", p_target_id: BOOK, p_metadata: { title: "Libri", live: true } },
+    ]);
+  });
+
+  it("Content: a live book's save stays in Admin and is audited", async () => {
+    makeLive();
+    const target = await redirectOf(saveLibrumBookContent(BOOK, form({ isbn: "" })));
+    expect(target).toMatch(new RegExp(`^/admin/librum/books/${BOOK}/editor\\?tab=content&success=`));
+    expect(writes.find((w) => w.table === "books" && w.op === "update")!.filters).toEqual(
+      expect.arrayContaining([["author_id", LIBRUM]]),
+    );
+    expect(audits().map((a) => a.p_action)).toEqual(["librum.book_content_saved"]);
+  });
+
+  it("Send changes: asks for review with request_book_review_for for the Librum account, ticks recorded for it, audited", async () => {
+    makeLive();
+    tables.books[0].price_all = 0;
+    pending = { filePath: "legacy/libri.epub", coverPath: "legacy/libri.jpg", description: "Re", isAdult: false, originalAuthor: null };
+    const target = await redirectOf(
+      saveLibrumBookPricing(BOOK, form({ priceMode: "free", intent: "send", worldwideRights: "on", acceptAuthorTerms: "on" })),
+    );
+    expect(target).toMatch(/^\/admin\/librum\?success=/);
+    expect(rpcCalls.filter((c) => c.fn.startsWith("request_book_review"))).toEqual([
+      { scope: "service", fn: "request_book_review_for", args: { p_book_id: BOOK, p_author_id: LIBRUM } },
+    ]);
+    expect(rightsCalls.find((c) => c[0] === "record")![3]).toMatchObject({ atSend: true, actingFor: { authorId: LIBRUM } });
+    expect(staffAlerts).toEqual([{ bookId: BOOK, authorId: LIBRUM }]);
+    expect(audits()).toEqual([
+      { p_actor_id: STAFF, p_action: "librum.book_sent_for_review", p_target_id: BOOK, p_metadata: { changes: true } },
+    ]);
+  });
+
+  it("Discard changes: dropped for the Librum account, audited, back to the Admin editor", async () => {
+    makeLive();
+    pending = { filePath: "legacy/libri.epub", coverPath: "legacy/libri.jpg", description: "Re", isAdult: false, originalAuthor: null };
+    const target = await redirectOf(discardLibrumBookPendingChanges(BOOK));
+    expect(target).toMatch(new RegExp(`^/admin/librum/books/${BOOK}/editor\\?tab=details&success=`));
+    expect(pendingCalls).toEqual([{ fn: "discard", params: { authorId: LIBRUM, bookId: BOOK, expectedVersion: 1 } }]);
+    expect(audits().map((a) => a.p_action)).toEqual(["librum.book_changes_discarded"]);
+  });
+});
+
+describe("PUB part 2: take off sale, delete, pre-order and sale for a Librum book", () => {
+  it("Take off sale: the status write is bound to the Librum account, audited, back to the Admin editor", async () => {
+    makeLive();
+    const target = await redirectOf(unpublishLibrumBook(BOOK));
+    expect(target).toMatch(new RegExp(`^/admin/librum/books/${BOOK}/editor\\?tab=details&success=`));
+    const update = writes.find((w) => w.table === "books" && w.op === "update" && (w.payload as Row).status === "draft")!;
+    expect(update.scope).toBe("service");
+    expect(update.filters).toEqual(expect.arrayContaining([["id", BOOK], ["author_id", LIBRUM]]));
+    expect(audits()).toEqual([{ p_actor_id: STAFF, p_action: "librum.book_unpublished", p_target_id: BOOK, p_metadata: {} }]);
+  });
+
+  it("Delete: a Librum draft is deleted bound to the Librum account and status draft, audited with its title", async () => {
+    const target = await redirectOf(deleteLibrumBook(BOOK));
+    expect(target).toMatch(/^\/admin\/librum\?success=/);
+    const del = writes.find((w) => w.table === "books" && w.op === "delete")!;
+    expect(del.scope).toBe("service");
+    expect(del.filters).toEqual([["id", BOOK], ["author_id", LIBRUM], ["status", "draft"]]);
+    expect(tables.books.some((b) => b.id === BOOK)).toBe(false);
+    expect(audits()).toEqual([{ p_actor_id: STAFF, p_action: "librum.book_deleted", p_target_id: BOOK, p_metadata: { title: "Libri" } }]);
+  });
+
+  it("Delete: a live Librum book is refused before any write", async () => {
+    makeLive();
+    expect(await redirectOf(deleteLibrumBook(BOOK))).toMatch(/^\/admin\/librum\?error=/);
+    expect(writes).toEqual([]);
+    expect(audits()).toEqual([]);
+  });
+
+  it("Cancel pre-order: bound to the Librum account and status preorder, readers' email scheduled, audited", async () => {
+    makeLive("preorder");
+    const target = await redirectOf(cancelLibrumPreorder(BOOK, form({ confirmCancelPreorder: "yes" })));
+    expect(target).toMatch(new RegExp(`^/admin/librum/books/${BOOK}/editor\\?tab=details&success=`));
+    const update = writes.find((w) => w.table === "books" && w.op === "update" && (w.payload as Row).status === "draft")!;
+    expect(update.filters).toEqual(expect.arrayContaining([["author_id", LIBRUM], ["status", "preorder"]]));
+    expect(readerEmails).toEqual(["cancelPreorder"]);
+    expect(audits().map((a) => a.p_action)).toEqual(["librum.preorder_cancelled"]);
+  });
+
+  it("Cancel pre-order without the tick writes nothing", async () => {
+    makeLive("preorder");
+    expect(await redirectOf(cancelLibrumPreorder(BOOK, form({})))).toMatch(/\?tab=details&error=/);
+    expect(writes).toEqual([]);
+    expect(audits()).toEqual([]);
+  });
+
+  it("Move the pre-order date: push_preorder_release_date_for, for the Librum account, audited", async () => {
+    makeLive("preorder");
+    const target = await redirectOf(pushLibrumPreorderDate(BOOK, form({ releaseDate: "2099-01-25" })));
+    expect(target).toMatch(new RegExp(`^/admin/librum/books/${BOOK}/editor\\?tab=details&success=`));
+    expect(rpcCalls.filter((c) => c.fn.startsWith("push_preorder"))).toEqual([
+      {
+        scope: "service",
+        fn: "push_preorder_release_date_for",
+        args: { p_book_id: BOOK, p_release_date: "2099-01-25", p_author_id: LIBRUM },
+      },
+    ]);
+    expect(audits()).toEqual([
+      { p_actor_id: STAFF, p_action: "librum.preorder_date_moved", p_target_id: BOOK, p_metadata: { release_date: "2099-01-25" } },
+    ]);
+  });
+
+  it("Sale: librum_set_book_sale with the staff member, audited only when saved; End: librum_end_book_sale", async () => {
+    makeLive();
+    const fd = form({ salePrice: "299", saleFirstDay: "2099-01-02", saleLastDay: "2099-01-05" });
+    const saleForm = (await import("@/lib/book-sale-server")).readSaleForm(fd);
+    if (typeof saleForm === "string") throw new Error(`sale form fields changed: ${saleForm}`);
+    expect(await redirectOf(saveLibrumBookSale(BOOK, fd))).toBe(`/admin/librum/books/${BOOK}/editor?tab=pricing&oferta=ok#pricing-sale`);
+    expect(rpcCalls.filter((c) => c.fn.includes("sale"))).toEqual([
+      {
+        scope: "service",
+        fn: "librum_set_book_sale",
+        args: { p_book_id: BOOK, p_sale_price_all: 299, p_first_day: "2099-01-02", p_last_day: "2099-01-05", p_actor_id: STAFF },
+      },
+    ]);
+    expect(audits().map((a) => a.p_action)).toEqual(["librum.sale_saved"]);
+
+    saleAnswer = "too_soon";
+    rpcCalls = [];
+    expect(await redirectOf(saveLibrumBookSale(BOOK, fd))).toContain("oferta=too_soon");
+    expect(audits()).toEqual([]);
+
+    saleAnswer = "ok";
+    expect(await redirectOf(endLibrumBookSale(BOOK))).toBe(`/admin/librum/books/${BOOK}/editor?tab=pricing&oferta=mbyll#pricing-sale`);
+    expect(rpcCalls.filter((c) => c.fn === "librum_end_book_sale")).toEqual([
+      { scope: "service", fn: "librum_end_book_sale", args: { p_book_id: BOOK } },
+    ]);
+    expect(audits().map((a) => a.p_action)).toEqual(["librum.sale_ended"]);
   });
 });

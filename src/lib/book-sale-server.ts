@@ -22,7 +22,7 @@ type StateRow = {
 };
 
 /** null = no box (not a published paid book, or the read failed). */
-export async function readSaleState(db: Db, fn: "book_sale_state" | "staff_book_sale_state", bookId: string): Promise<SaleState | null> {
+export async function readSaleState(db: Db, fn: "book_sale_state" | "staff_book_sale_state" | "librum_book_sale_state", bookId: string): Promise<SaleState | null> {
   const { data, error } = await db.rpc(fn, { p_book_id: bookId });
   if (error) {
     console.error("readSaleState failed", { fn, code: error.code ?? null });

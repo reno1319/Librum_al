@@ -873,8 +873,6 @@ async function saveBookContentAs(mode: BookActorMode, bookId: string, formData: 
   // a live book (its final manuscript becomes a waiting change).
   const live = existing.status === "published" || existing.status === "preorder";
   if (existing.status !== "draft" && !live) redirect(actor.home);
-  // PUB part 1: Librum's live books are edited from part 2 on.
-  if (actor.mode === "librum" && live) redirect(actor.home);
   const review = await getBookReviewState(supabase, existing.id, actor.reviewFor);
   if (review.kind !== "ok") return fail("Diçka shkoi keq gjatë ruajtjes së ndryshimeve. Provoni përsëri");
   if (review.pending) toInReviewEditPage(existing.id, actor.base);
@@ -1286,15 +1284,14 @@ async function hasTranslatorCredit(
 }
 
 async function sendLiveBookChanges({
-  supabase,
-  userId,
+  actor,
   existing,
   rightsBasis,
   priceAll,
   here,
 }: {
-  supabase: Awaited<ReturnType<typeof createClient>>;
-  userId: string;
+  // PUB part 2: the author, or staff for the Librum account.
+  actor: BookActor;
   existing: {
     id: string;
     status: string;
@@ -1314,6 +1311,8 @@ async function sendLiveBookChanges({
   formData: FormData;
 }): Promise<never> {
   const fail = (message: string): never => redirect(withQuery(here, "error", message));
+  const supabase = actor.db;
+  const userId = actor.authorId;
   const read = await readPendingChanges(createCatalogWriteClient(), existing.id);
   if (!read.ok) return fail("Diçka shkoi keq gjatë ruajtjes së ndryshimeve. Provoni përsëri");
   const live: PendingChanges = {
@@ -1355,14 +1354,14 @@ async function sendLiveBookChanges({
     fail(SEND_INCOMPLETE_MESSAGE);
   }
 
-  const recorded = await recordRightsDeclaration(existing.id, rightsBasis!, { atSend: true });
+  const recorded = await recordRightsDeclaration(existing.id, rightsBasis!, { atSend: true, actingFor: actor.rightsFor });
   if (!recorded.ok) {
     console.error("saveBookPricing: send confirmation not recorded", { bookId: existing.id, reason: recorded.reason });
-    if (await isWaitingForReview(supabase, existing.id)) toInReviewEditPage(existing.id);
+    if (await isWaitingForReview(supabase, existing.id, actor.reviewFor)) toInReviewEditPage(existing.id, actor.base);
     fail(SEND_CONFIRMATION_NOT_SAVED_MESSAGE);
   }
 
-  const request = await requestBookReview(supabase, existing.id);
+  const request = await requestBookReview(supabase, existing.id, actor.reviewFor);
   if (!request.ok) {
     switch (request.reason) {
       case "nothing_to_send":
@@ -1387,7 +1386,8 @@ async function sendLiveBookChanges({
   // ADMIN-ALERTS-1 (2a): a new review request starts a new 48h clock.
   await sendReviewRequestedStaffEmail({ bookId: existing.id, authorId: userId });
   revalidatePath("/dashboard");
-  redirect(`/dashboard?success=${encodeURIComponent(CHANGES_SENT_MESSAGE)}`);
+  await actor.record("librum.book_sent_for_review", existing.id, { changes: true });
+  redirect(`${actor.home}?success=${encodeURIComponent(CHANGES_SENT_MESSAGE)}`);
 }
 
 // BD15 P4: the new editor's Pricing tab (PLAN-BD15-r1 §2.5). Saves the
@@ -1459,8 +1459,6 @@ async function saveBookPricingAs(mode: BookActorMode, bookId: string, formData: 
   // pre-order (nobody can buy it, so a new price needs no tick).
   const live = existing.status === "published" || existing.status === "preorder";
   if (existing.status !== "draft" && !live) redirect(actor.home);
-  // PUB part 1: Librum's live books are edited from part 2 on.
-  if (actor.mode === "librum" && live) redirect(actor.home);
   const [review, takedown, rights] = await Promise.all([
     getBookReviewState(supabase, existing.id, actor.reviewFor),
     getActiveTakedownState(supabase, existing.id),
@@ -1624,8 +1622,7 @@ async function saveBookPricingAs(mode: BookActorMode, bookId: string, formData: 
     // Audit r1 F1: an older live book with no rights record sends as own
     // rights, the only basis LB492 allows it; the ticked box records it.
     await sendLiveBookChanges({
-      supabase,
-      userId: user.id,
+      actor,
       existing,
       rightsBasis: rightsBasis ?? (rights.kind === "none" ? "own_rights" : null),
       priceAll,
@@ -2244,6 +2241,15 @@ async function bookBelongsToPublishedBundle(
 }
 
 export async function unpublishBook(bookId: string) {
+  return unpublishBookAs("author", bookId);
+}
+
+// PUB part 2 (lp2-1 a): the same, by staff on a Librum book (Admin).
+export async function unpublishLibrumBook(bookId: string) {
+  return unpublishBookAs("librum", bookId);
+}
+
+async function unpublishBookAs(mode: BookActorMode, bookId: string) {
   // AUTH-1C: defense-in-depth -- Proxy already blocks /dashboard/*
   // while a recovery session is active, so this is the second layer
   // against a crafted direct POST. A book's publish state is a public,
@@ -2255,19 +2261,17 @@ export async function unpublishBook(bookId: string) {
   // ordering -- unpublishing touches bundle-membership validation
   // (migration 058) against columns this cutover renames.
   if (resolveMaintenanceMode(process.env.ALL_CUTOVER_MAINTENANCE_MODE)) {
-    redirectForMaintenance("/dashboard");
+    redirectForMaintenance(mode === "librum" ? "/admin" : "/dashboard");
   }
 
   await redirectIfRecoverySessionActive();
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/login");
-  }
+  const actor = await bookActorFor(mode);
+  // The author's rows: the author's session, or (Librum) the service
+  // client, every query bound to the Librum account's id.
+  const supabase = actor.db;
+  const user = { id: actor.authorId };
+  const home = actor.home;
 
   // Ownership-scoped existence check, added by PHASE-2C so the
   // published-bundle membership check just below never runs for (and
@@ -2286,15 +2290,15 @@ export async function unpublishBook(bookId: string) {
 
   if (bookReadError) {
     console.error("unpublishBook: book read failed", { bookId, error: bookReadError });
-    redirect(`/dashboard?error=${encodeURIComponent("Ky libër nuk mund të hiqet nga publikimi tani")}`);
+    redirect(`${home}?error=${encodeURIComponent("Ky libër nuk mund të hiqet nga publikimi tani")}`);
   }
   if (!book) {
-    redirect("/dashboard");
+    redirect(home);
   }
   // BD16 P2: a pre-order is cancelled with its own confirmation
   // (cancelPreorder), never through "Hiqeni nga shitja".
   if (book.status === "preorder") {
-    redirect(withQuery(editorPath(bookId, "details"), "error", PREORDER_UNPUBLISH_REFUSED_MESSAGE));
+    redirect(withQuery(editorPath(bookId, "details", actor.base), "error", PREORDER_UNPUBLISH_REFUSED_MESSAGE));
   }
 
   // PHASE-2C: a book that's a member of a currently published bundle
@@ -2305,11 +2309,11 @@ export async function unpublishBook(bookId: string) {
   // bookBelongsToPublishedBundle()'s own comment.
   const membership = await bookBelongsToPublishedBundle(supabase, bookId);
   if (!membership.ok) {
-    redirect(`/dashboard?error=${encodeURIComponent("Ky libër nuk mund të hiqet nga publikimi tani")}`);
+    redirect(`${home}?error=${encodeURIComponent("Ky libër nuk mund të hiqet nga publikimi tani")}`);
   }
   if (membership.inPublishedBundle) {
     redirect(
-      `/dashboard?error=${encodeURIComponent("Ky libër është pjesë e një pakete të publikuar. Hiqeni paketën nga publikimi ose ndryshojeni atë fillimisht")}`,
+      `${home}?error=${encodeURIComponent("Ky libër është pjesë e një pakete të publikuar. Hiqeni paketën nga publikimi ose ndryshojeni atë fillimisht")}`,
     );
   }
 
@@ -2333,11 +2337,11 @@ export async function unpublishBook(bookId: string) {
 
   if (updateError) {
     console.error("unpublishBook: update failed", { bookId, error: updateError });
-    redirect(`/dashboard?error=${encodeURIComponent("Ky libër nuk mund të hiqet nga publikimi tani")}`);
+    redirect(`${home}?error=${encodeURIComponent("Ky libër nuk mund të hiqet nga publikimi tani")}`);
   }
   if (!isExactlyOneRowWritten(updatedRows)) {
     console.error("unpublishBook: update did not change exactly one row", { bookId, userId: user.id });
-    redirect(`/dashboard?error=${encodeURIComponent("Ky libër nuk mund të hiqet nga publikimi tani")}`);
+    redirect(`${home}?error=${encodeURIComponent("Ky libër nuk mund të hiqet nga publikimi tani")}`);
   }
 
   // F5 (C5): the unpublish above succeeded, so this book stops being
@@ -2346,12 +2350,22 @@ export async function unpublishBook(bookId: string) {
 
   revalidatePath("/dashboard");
   revalidatePath("/");
+  await actor.record("librum.book_unpublished", bookId);
   // BD15 P5b-3a: "Hiqeni nga shitja" sits in the editor's Veprime box;
   // the book opens there again as a draft, with what happened.
-  redirect(withQuery(editorPath(bookId, "details"), "success", UNPUBLISHED_MESSAGE));
+  redirect(withQuery(editorPath(bookId, "details", actor.base), "success", UNPUBLISHED_MESSAGE));
 }
 
 export async function deleteBook(bookId: string) {
+  return deleteBookAs("author", bookId);
+}
+
+// PUB part 2 (lp2-1 a): the same, by staff on a Librum draft (Admin).
+export async function deleteLibrumBook(bookId: string) {
+  return deleteBookAs("librum", bookId);
+}
+
+async function deleteBookAs(mode: BookActorMode, bookId: string) {
   // AUTH-1C: defense-in-depth -- Proxy already blocks /dashboard/*
   // while a recovery session is active, so this is the second layer
   // against a crafted direct POST. Book deletion is irreversible, so
@@ -2362,19 +2376,17 @@ export async function deleteBook(bookId: string) {
   // deletion cascades into purchases/discount_codes/bundle_books rows
   // this cutover renames or purges.
   if (resolveMaintenanceMode(process.env.ALL_CUTOVER_MAINTENANCE_MODE)) {
-    redirectForMaintenance("/dashboard");
+    redirectForMaintenance(mode === "librum" ? "/admin" : "/dashboard");
   }
 
   await redirectIfRecoverySessionActive();
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/login");
-  }
+  const actor = await bookActorFor(mode);
+  // The author's rows: the author's session, or (Librum) the service
+  // client, every query bound to the Librum account's id.
+  const supabase = actor.db;
+  const user = { id: actor.authorId };
+  const home = actor.home;
 
   // BOOK-STORAGE-MUTATION-AUTH-1: `id` and `author_id` join the read so
   // the keys removed below are classified against this exact row, which
@@ -2382,13 +2394,13 @@ export async function deleteBook(bookId: string) {
   // mismatch stops here, before any write.
   const { data: book, error: bookError } = await supabase
     .from("books")
-    .select("id, author_id, status, cover_path, file_path")
+    .select("id, author_id, status, title, cover_path, file_path")
     .eq("id", bookId)
     .eq("author_id", user.id)
     .single();
 
   if (bookError || !book || book.id !== bookId || book.author_id !== user.id) {
-    redirect("/dashboard");
+    redirect(home);
   }
 
   // Renato 11-05 (P6 Q4 a): only a draft is ever deleted. A live book is
@@ -2398,7 +2410,7 @@ export async function deleteBook(bookId: string) {
   // approves after this read is not deleted either.
   if (book.status !== "draft") {
     redirect(
-      `/dashboard?error=${encodeURIComponent(book.status === "preorder" ? PREORDER_DELETE_NOTE : LIVE_DELETE_REFUSED_MESSAGE)}`,
+      `${home}?error=${encodeURIComponent(book.status === "preorder" ? PREORDER_DELETE_NOTE : LIVE_DELETE_REFUSED_MESSAGE)}`,
     );
   }
 
@@ -2410,10 +2422,10 @@ export async function deleteBook(bookId: string) {
   // the author's own session, after the ownership check; fails closed.
   const takedown = await getActiveTakedownState(supabase, bookId);
   if (takedown.kind === "active") {
-    redirect(`/dashboard?error=${encodeURIComponent(TAKEN_DOWN_DELETE_MESSAGE)}`);
+    redirect(`${home}?error=${encodeURIComponent(TAKEN_DOWN_DELETE_MESSAGE)}`);
   }
   if (takedown.kind === "unavailable") {
-    redirect(`/dashboard?error=${encodeURIComponent("Ky libër nuk mund të fshihet tani")}`);
+    redirect(`${home}?error=${encodeURIComponent("Ky libër nuk mund të fshihet tani")}`);
   }
 
   // PHASE-2C: a book that's a member of a currently published bundle
@@ -2431,11 +2443,11 @@ export async function deleteBook(bookId: string) {
   // bookBelongsToPublishedBundle()'s own comment.
   const membership = await bookBelongsToPublishedBundle(supabase, bookId);
   if (!membership.ok) {
-    redirect(`/dashboard?error=${encodeURIComponent("Ky libër nuk mund të fshihet tani")}`);
+    redirect(`${home}?error=${encodeURIComponent("Ky libër nuk mund të fshihet tani")}`);
   }
   if (membership.inPublishedBundle) {
     redirect(
-      `/dashboard?error=${encodeURIComponent("Ky libër është pjesë e një pakete të publikuar. Hiqeni paketën nga publikimi ose hiqeni librin nga paketa fillimisht")}`,
+      `${home}?error=${encodeURIComponent("Ky libër është pjesë e një pakete të publikuar. Hiqeni paketën nga publikimi ose hiqeni librin nga paketa fillimisht")}`,
     );
   }
 
@@ -2458,7 +2470,7 @@ export async function deleteBook(bookId: string) {
 
   if ((purchaseCount ?? 0) > 0) {
     redirect(
-      `/dashboard?error=${encodeURIComponent("Këtë libër e kanë marrë lexues dhe nuk mund të fshihet. Hiqeni nga publikimi")}`,
+      `${home}?error=${encodeURIComponent("Këtë libër e kanë marrë lexues dhe nuk mund të fshihet. Hiqeni nga publikimi")}`,
     );
   }
 
@@ -2471,19 +2483,19 @@ export async function deleteBook(bookId: string) {
   const catalogWriter = createCatalogWriteClient();
   const snapshots = await readReviewSnapshots(catalogWriter, [book.id]);
   if (!snapshots.ok) {
-    redirect(`/dashboard?error=${encodeURIComponent("Ky libër nuk mund të fshihet tani")}`);
+    redirect(`${home}?error=${encodeURIComponent("Ky libër nuk mund të fshihet tani")}`);
   }
   // BD15 P5b-2: a live book's waiting changes (the row goes with the
   // book) may name a manuscript and a ballinë nothing else does.
   const pendingAtDelete = await readPendingChanges(catalogWriter, book.id);
   if (!pendingAtDelete.ok) {
-    redirect(`/dashboard?error=${encodeURIComponent("Ky libër nuk mund të fshihet tani")}`);
+    redirect(`${home}?error=${encodeURIComponent("Ky libër nuk mund të fshihet tani")}`);
   }
   // FV1 (fv5 a): the files that were once live go with the unsold book.
   // Read now (the rows go with the book); a failed read stops the delete.
   const versionsAtDelete = await readFileVersionPaths(catalogWriter, [book.id]);
   if (!versionsAtDelete.ok) {
-    redirect(`/dashboard?error=${encodeURIComponent("Ky libër nuk mund të fshihet tani")}`);
+    redirect(`${home}?error=${encodeURIComponent("Ky libër nuk mund të fshihet tani")}`);
   }
 
   // The books row is deleted BEFORE any storage cleanup is attempted --
@@ -2520,15 +2532,15 @@ export async function deleteBook(bookId: string) {
     // a raw constraint-violation string.
     if (deleteError.code === "23503") {
       redirect(
-        `/dashboard?error=${encodeURIComponent("Këtë libër e kanë marrë lexues dhe nuk mund të fshihet. Hiqeni nga publikimi")}`,
+        `${home}?error=${encodeURIComponent("Këtë libër e kanë marrë lexues dhe nuk mund të fshihet. Hiqeni nga publikimi")}`,
       );
     }
     // ADMIN-2-TAKEDOWN: the delete-lock trigger (LB461) caught a
     // takedown that landed after the read above.
     if (deleteError.code === "LB461") {
-      redirect(`/dashboard?error=${encodeURIComponent(TAKEN_DOWN_DELETE_MESSAGE)}`);
+      redirect(`${home}?error=${encodeURIComponent(TAKEN_DOWN_DELETE_MESSAGE)}`);
     }
-    redirect(`/dashboard?error=${encodeURIComponent("Ky libër nuk mund të fshihet tani")}`);
+    redirect(`${home}?error=${encodeURIComponent("Ky libër nuk mund të fshihet tani")}`);
   }
 
   if (!isExactlyOneRowWritten(deletedRows) || deletedRows?.[0]?.id !== book.id) {
@@ -2536,7 +2548,7 @@ export async function deleteBook(bookId: string) {
       bookId: book.id,
       rowCount: Array.isArray(deletedRows) ? deletedRows.length : null,
     });
-    redirect(`/dashboard?error=${encodeURIComponent("Ky libër nuk mund të fshihet tani")}`);
+    redirect(`${home}?error=${encodeURIComponent("Ky libër nuk mund të fshihet tani")}`);
   }
 
   // The book row is gone at this point -- from the author's perspective
@@ -2599,12 +2611,15 @@ export async function deleteBook(bookId: string) {
       unsafeStoredPathCount,
     });
   }
-  await removeProvenBookStorageObjects(supabase, removals, "deleteBook");
+  // Only temporary upload keys go through the session (none here); every
+  // stored key goes through the trusted writer.
+  await removeProvenBookStorageObjects(actor.session, removals, "deleteBook");
 
   revalidatePath("/dashboard");
   revalidatePath("/");
+  await actor.record("librum.book_deleted", book.id, { title: book.title });
   // BD15 P5b-3b: the editor of a deleted book would answer 404.
-  redirect(withQuery("/dashboard", "success", BOOK_DELETED_MESSAGE));
+  redirect(withQuery(home, "success", BOOK_DELETED_MESSAGE));
 }
 
 // BD16 P2 (Q3 b): the author cancels a live pre-order. It goes back to
@@ -2617,20 +2632,25 @@ export async function deleteBook(bookId: string) {
 // trusted writer (status is protected), bound to the caller's own book
 // and to status 'preorder', so a book released meanwhile is untouched.
 export async function cancelPreorder(bookId: string, formData: FormData) {
+  return cancelPreorderAs("author", bookId, formData);
+}
+
+// PUB part 2 (lp2-1 a): the same, by staff on a Librum pre-order (Admin).
+export async function cancelLibrumPreorder(bookId: string, formData: FormData) {
+  return cancelPreorderAs("librum", bookId, formData);
+}
+
+async function cancelPreorderAs(mode: BookActorMode, bookId: string, formData: FormData) {
   if (resolveMaintenanceMode(process.env.ALL_CUTOVER_MAINTENANCE_MODE)) {
-    redirectForMaintenance(`/dashboard/books/${bookId}/editor`);
+    redirectForMaintenance(`${editorBaseFor(mode)}/${bookId}/editor`);
   }
   await redirectIfRecoverySessionActive();
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    redirect("/login");
-  }
+  const actor = await bookActorFor(mode);
+  const supabase = actor.db;
+  const user = { id: actor.authorId };
 
-  const here = editorPath(bookId, "details");
+  const here = editorPath(bookId, "details", actor.base);
   const { data: book, error: readError } = await supabase
     .from("books")
     .select("id, author_id, status")
@@ -2638,7 +2658,7 @@ export async function cancelPreorder(bookId: string, formData: FormData) {
     .eq("author_id", user.id)
     .maybeSingle<{ id: string; author_id: string; status: string }>();
   if (readError || !book || book.id !== bookId || book.author_id !== user.id) {
-    redirect("/dashboard");
+    redirect(actor.home);
   }
   if (book.status !== "preorder") redirect(withQuery(here, "error", PREORDER_NOT_PREORDER_MESSAGE));
   if (formData.get(CANCEL_PREORDER_CONFIRM_FIELD) !== "yes") {
@@ -2665,6 +2685,7 @@ export async function cancelPreorder(bookId: string, formData: FormData) {
   // BD16 P5 (Q4 a): the waiting readers' one "cancelled" email, once the
   // page has answered (the daily job sends whatever this misses).
   scheduleWaitingReaderEmails("cancelPreorder");
+  await actor.record("librum.preorder_cancelled", bookId);
 
   revalidatePath("/dashboard");
   revalidatePath("/");
@@ -2676,20 +2697,26 @@ export async function cancelPreorder(bookId: string, formData: FormData) {
 // (P1) checks every rule again with the author's own session (LB504)
 // and marks the one slip used.
 export async function pushPreorderDate(bookId: string, formData: FormData) {
+  return pushPreorderDateAs("author", bookId, formData);
+}
+
+// PUB part 2 (lp2-1 a): the same, by staff on a Librum pre-order (Admin):
+// push_preorder_release_date_for (service role, Librum account only).
+export async function pushLibrumPreorderDate(bookId: string, formData: FormData) {
+  return pushPreorderDateAs("librum", bookId, formData);
+}
+
+async function pushPreorderDateAs(mode: BookActorMode, bookId: string, formData: FormData) {
   if (resolveMaintenanceMode(process.env.ALL_CUTOVER_MAINTENANCE_MODE)) {
-    redirectForMaintenance(`/dashboard/books/${bookId}/editor`);
+    redirectForMaintenance(`${editorBaseFor(mode)}/${bookId}/editor`);
   }
   await redirectIfRecoverySessionActive();
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    redirect("/login");
-  }
+  const actor = await bookActorFor(mode);
+  const supabase = actor.db;
+  const user = { id: actor.authorId };
 
-  const here = editorPath(bookId, "details");
+  const here = editorPath(bookId, "details", actor.base);
   const { data: book, error: readError } = await supabase
     .from("books")
     .select("id, author_id, status, release_date")
@@ -2697,7 +2724,7 @@ export async function pushPreorderDate(bookId: string, formData: FormData) {
     .eq("author_id", user.id)
     .maybeSingle<{ id: string; author_id: string; status: string; release_date: string | null }>();
   if (readError || !book || book.id !== bookId || book.author_id !== user.id) {
-    redirect("/dashboard");
+    redirect(actor.home);
   }
   if (book.status !== "preorder" || book.release_date === null) {
     redirect(withQuery(here, "error", PREORDER_NOT_PREORDER_MESSAGE));
@@ -2707,10 +2734,14 @@ export async function pushPreorderDate(bookId: string, formData: FormData) {
     redirect(withQuery(here, "error", PUSH_INVALID_MESSAGE));
   }
 
-  const { error } = await supabase.rpc("push_preorder_release_date", {
-    p_book_id: bookId,
-    p_release_date: wanted,
-  });
+  const { error } =
+    actor.reviewFor === null
+      ? await supabase.rpc("push_preorder_release_date", { p_book_id: bookId, p_release_date: wanted })
+      : await supabase.rpc("push_preorder_release_date_for", {
+          p_book_id: bookId,
+          p_release_date: wanted,
+          p_author_id: actor.reviewFor,
+        });
   if (error) {
     if (error.code === "LB504") redirect(withQuery(here, "error", PUSH_REFUSED_MESSAGE));
     console.error("pushPreorderDate: push failed", { bookId, code: error.code ?? null });
@@ -2720,6 +2751,7 @@ export async function pushPreorderDate(bookId: string, formData: FormData) {
   // BD16 P5 (Renato 11-06): this is the pre-order's one date move; its
   // waiting readers get the one "new date" email.
   scheduleDateMovedReaderEmails("pushPreorderDate", { bookId, releaseDate: wanted });
+  await actor.record("librum.preorder_date_moved", bookId, { release_date: wanted });
 
   revalidatePath("/dashboard");
   revalidatePath(`/libra/${bookId}`);
