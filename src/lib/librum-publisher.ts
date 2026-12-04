@@ -55,7 +55,15 @@ export type LibrumStaffAction =
   | "librum.book_published"
   | "librum.series_created"
   | "librum.author_name_added"
-  | "librum.author_name_saved";
+  | "librum.author_name_saved"
+  // PUB part 2 (lp2-1 a).
+  | "librum.book_changes_discarded"
+  | "librum.book_unpublished"
+  | "librum.book_deleted"
+  | "librum.preorder_cancelled"
+  | "librum.preorder_date_moved"
+  | "librum.sale_saved"
+  | "librum.sale_ended";
 
 // One audit row for a staff change to a Librum book, series or author
 // name. Recorded after the change is saved; a failed record is logged

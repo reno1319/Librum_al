@@ -2,20 +2,25 @@ import { notFound, redirect } from "next/navigation";
 import {
   createLibrumSeriesFromEditor,
   discardBookPendingChanges,
+  discardLibrumBookPendingChanges,
   saveBookDetails,
   saveLibrumBookDetails,
 } from "@/app/(public)/dashboard/books/editor-actions";
 import {
   cancelBookReview,
   cancelLibrumBookReview,
+  cancelLibrumPreorder,
   cancelPreorder,
   deleteBook,
+  deleteLibrumBook,
+  pushLibrumPreorderDate,
   pushPreorderDate,
   saveBookContent,
   saveBookPricing,
   saveLibrumBookContent,
   saveLibrumBookPricing,
   unpublishBook,
+  unpublishLibrumBook,
 } from "@/app/(public)/dashboard/books/actions";
 import { authorBookActor, librumBookActor, LIBRUM_HOME, LIBRUM_HOME_LABEL, type BookActor, type BookActorMode } from "@/lib/book-actor";
 import { LIBRUM_ACCOUNT_NAME } from "@/lib/librum-publisher";
@@ -59,7 +64,12 @@ import { getPreorderSchemaFeature } from "@/lib/catalog-schema-features";
 import { PreorderPanel } from "@/components/preorder-panel";
 import { BookSaleForm } from "@/components/book-sale-form";
 import { readSaleState, saleMessageFromAddress, todayInTirana } from "@/lib/book-sale-server";
-import { endBookSale, saveBookSale } from "@/app/(public)/dashboard/books/[id]/editor/sale-actions";
+import {
+  endBookSale,
+  endLibrumBookSale,
+  saveBookSale,
+  saveLibrumBookSale,
+} from "@/app/(public)/dashboard/books/[id]/editor/sale-actions";
 import {
   PREORDER_BLOCK_NOTES,
   countWaitingReaders,
@@ -135,8 +145,9 @@ type EditorBook = {
 // same editor also opens in Admin for the Librum account's books
 // (mode "librum": an Owner or Admin, src/lib/book-actor.ts). Part 1
 // edits Librum's drafts up to "Send for review" (and their publish once
-// Librum has approved them); a live Librum book, its sale, pre-order,
-// take-off and delete come with part 2, so none of that shows here yet.
+// Librum has approved them). Part 2 (lp2-1 a): everything an author can
+// do -- a live Librum book's edits and In review, its sale, pre-order
+// date and cancel, take-off, earlier files, and deleting a draft.
 //
 // The page reads its address: the page's ?error= / ?success= arrive
 // already filtered (page-messages.ts), the rest as `query`.
@@ -209,31 +220,11 @@ export async function BookEditorView({
   const preorder = book.status === "preorder" && typeof book.release_date === "string" ? book.release_date : null;
   if (book.status === "preorder" && preorder === null) notFound();
   const live = book.status === "published" || preorder !== null;
-  if (librum && live) {
-    return (
-      <BookEditorShell
-        bookId={book.id}
-        heading={book.title}
-        statusLabel={preorder ? preorderStatusLabel(preorder) : LIVE_STATUS_LABEL}
-        tab={tab}
-        done={{ details: true, content: true, pricing: true }}
-        error={null}
-        success={success}
-        readOnly
-        {...shellFrame}
-      >
-        <Alert variant="warning" className="mt-4">
-          This Librum book is live. Changes to live Librum books (and their sales and pre-orders) come with the
-          next part of this build.
-        </Alert>
-      </BookEditorShell>
-    );
-  }
   // P7 (sp9 a): a sale only on a published paid book; read only on the
   // Pricing tab, where its box shows.
   const saleState =
-    !librum && tab === "pricing" && book.status === "published" && typeof book.price_all === "number" && book.price_all > 0
-      ? await readSaleState(supabase, "book_sale_state", book.id)
+    tab === "pricing" && book.status === "published" && typeof book.price_all === "number" && book.price_all > 0
+      ? await readSaleState(supabase, librum ? "librum_book_sale_state" : "book_sale_state", book.id)
       : null;
   // P5b-3a: an unreadable review or takedown state shows nothing that
   // could be saved or sent (the old edit page showed it with Publish
@@ -294,16 +285,17 @@ export async function BookEditorView({
         { release_date: preorder, preorder_slip_used: book.preorder_slip_used === true },
         tiranaToday(),
       )}
-      pushAction={pushPreorderDate.bind(null, book.id)}
+      pushAction={(librum ? pushLibrumPreorderDate : pushPreorderDate).bind(null, book.id)}
     />
   ) : null;
-  // PUB part 1: no "Veprime" box for a Librum book yet (part 2).
-  const actionsBox = librum ? null : (
+  // PUB part 2 (lp2-1 a): the same "Veprime" box for a Librum book,
+  // its actions run for the Librum account (src/lib/book-actor.ts).
+  const actionsBox = (
     <BookActionsBox
       preorder={
         preorder
           ? {
-              cancelAction: cancelPreorder.bind(null, book.id),
+              cancelAction: (librum ? cancelLibrumPreorder : cancelPreorder).bind(null, book.id),
               waiting,
               preorderCount: book.preorder_count ?? 1,
             }
@@ -314,8 +306,8 @@ export async function BookEditorView({
       hasPendingChanges={changed.length > 0}
       takenDown={takenDown}
       bookId={book.id}
-      unpublishAction={unpublishBook.bind(null, book.id)}
-      deleteAction={deleteBook.bind(null, book.id)}
+      unpublishAction={(librum ? unpublishLibrumBook : unpublishBook).bind(null, book.id)}
+      deleteAction={(librum ? deleteLibrumBook : deleteBook).bind(null, book.id)}
       pdPicked={isPickedPdEdition(book)}
     />
   );
@@ -397,7 +389,7 @@ export async function BookEditorView({
   // writer now that the book is proven the caller's own. Content tab
   // only; an unreadable list shows nothing.
   const earlierFiles =
-    !librum && tab === "content" ? ((await readEarlierBookFiles(createCatalogWriteClient(), { id: book.id, authorId: user.id })) ?? []) : [];
+    tab === "content" ? ((await readEarlierBookFiles(createCatalogWriteClient(), { id: book.id, authorId: user.id })) ?? []) : [];
   const lockedPenName = (penNames ?? []).find((p) => p.id === book.pen_name_id)?.name ?? null;
 
   const detailsMissingItems = missingDetailItems({
@@ -508,7 +500,8 @@ export async function BookEditorView({
           preorder={preorder !== null}
           bookId={book.id}
           changed={changed}
-          discardAction={discardBookPendingChanges.bind(null, book.id)}
+          discardAction={(librum ? discardLibrumBookPendingChanges : discardBookPendingChanges).bind(null, book.id)}
+          editorBase={base}
         />
       )}
       {/* BD15 P7 (Q1 a): what still changes on a picked edition. */}
@@ -583,7 +576,11 @@ export async function BookEditorView({
             markMissing={showMissing ? contentMissing : []}
             publisherLocked={librum ? LIBRUM_ACCOUNT_NAME : null}
             {...(librum
-              ? { previewUrl: `${base}/${book.id}/preview`, downloadHref: `${base}/${book.id}/file` }
+              ? {
+                  previewUrl: `${base}/${book.id}/preview`,
+                  downloadHref: `${base}/${book.id}/file`,
+                  earlierFileHref: (fileId: string) => `${base}/${book.id}/versions/${fileId}`,
+                }
               : {})}
           />
         </>
@@ -628,8 +625,8 @@ export async function BookEditorView({
           mode="author"
           state={saleState}
           today={todayInTirana()}
-          saveAction={saveBookSale.bind(null, book.id)}
-          endAction={endBookSale.bind(null, book.id)}
+          saveAction={(librum ? saveLibrumBookSale : saveBookSale).bind(null, book.id)}
+          endAction={(librum ? endLibrumBookSale : endBookSale).bind(null, book.id)}
           message={saleMessageFromAddress(rawSale, saleState)}
         />
       )}

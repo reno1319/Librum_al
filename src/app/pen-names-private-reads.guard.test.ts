@@ -181,6 +181,9 @@ describe("PEN-NAMES-2 static guard: staff pages (MF2, MF3)", () => {
     "app/admin/(protected)/librum/page.tsx",
     "app/admin/(protected)/librum/authors/[id]/page.tsx",
     "app/admin/(protected)/librum/books/[id]/librum-book-file.ts",
+    // PUB build 1 part 2: an earlier file of a Librum book (its own row
+    // only), after requireStaff("books.review").
+    "app/admin/(protected)/librum/books/[id]/versions/[versionId]/route.ts",
   ];
   // PUB build 1 part 1: readers gated another way than a literal
   // requireStaff call in the file.
