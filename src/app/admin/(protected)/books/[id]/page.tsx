@@ -41,6 +41,8 @@ import { BookSaleForm } from "@/components/book-sale-form";
 import { readSaleState, saleMessageFromAddress, todayInTirana } from "@/lib/book-sale-server";
 import { staffEndBookSale, staffSaveBookSale } from "./sale-actions";
 import { removeOnlyOnLibrum } from "./only-on-librum-actions";
+import { readLibrumAccount } from "@/lib/librum-publisher";
+import { editorPath } from "@/lib/book-editor-copy";
 import { BOOK_FILE_WORDS_TABLE, pageEstimateFromWords } from "@/lib/page-estimate";
 import { descriptionPlainText } from "@/lib/book-description";
 import { preorderFinalFileState, preorderFileDueDate, tiranaToday } from "@/lib/preorders";
@@ -234,8 +236,15 @@ export default async function AdminBookPage({
   if (!book) notFound();
   // P7: read as the signed-in staff member (the function checks
   // catalog.feature itself); null shows no box.
+  const saleShown = canFeature && book.status === "published" && typeof book.price_all === "number" && book.price_all > 0;
+  // sp1 a (Renato 12-04): a Librum book's sale is set and ended only in
+  // the Librum editor (Pricing tab), so this page shows a link there in
+  // place of the staff sale box. If the Librum account can't be read,
+  // neither shows (fails closed; staffSaveBookSale refuses too).
+  const librumAccount = saleShown ? await readLibrumAccount(admin) : null;
+  const librumBook = librumAccount?.kind === "present" && librumAccount.profileId === book.author_id;
   const saleState =
-    canFeature && book.status === "published" && typeof book.price_all === "number" && book.price_all > 0
+    saleShown && librumAccount?.kind !== "unavailable" && !librumBook
       ? await readSaleState(await createClient(), "staff_book_sale_state", book.id)
       : null;
 
@@ -691,6 +700,23 @@ export default async function AdminBookPage({
             endAction={staffEndBookSale.bind(null, book.id)}
             message={saleMessageFromAddress(rawSale, saleState, "en")}
           />
+        )}
+        {librumBook && (
+          <section aria-labelledby="pricing-sale" className={SECTION_CLASSES}>
+            <h2 id="pricing-sale" className={SECTION_HEADING_CLASSES}>
+              Sale price
+            </h2>
+            <p className="text-sm text-foreground">
+              Librum book: set or end its sale in the{" "}
+              <Link
+                href={editorPath(book.id, "pricing", "/admin/librum/books")}
+                className="focus-ring rounded-sm font-medium text-primary underline underline-offset-2 hover:decoration-2"
+              >
+                Librum editor &gt; Pricing
+              </Link>
+              .
+            </p>
+          </section>
         )}
 
         {!book.pd_work_id && (

@@ -189,6 +189,40 @@ describe("AdminBookPage", () => {
     expect(await render("owner")).not.toContain('id="pricing-sale"');
   });
 
+  // sp1 a (Renato 12-04): a Librum book gets a link to the Librum
+  // editor's Pricing tab in place of the staff sale box.
+  it("Sale price: a Librum book links to the Librum editor and never reads the staff box", async () => {
+    rows.librum_publisher_account = { data: { profile_id: "author-1" }, error: null };
+    const html = await render("admin");
+    expect(html).toContain('id="pricing-sale"');
+    expect(html).toContain("Librum book: set or end its sale in the");
+    expect(html).toContain(`href="/admin/librum/books/${BOOK_ID}/editor?tab=pricing"`);
+    expect(html).not.toContain("Lower the price for a few days.");
+    expect(saleRpcCalls).toEqual([]);
+    // Moderators see neither.
+    expect(await render("moderator")).not.toContain('id="pricing-sale"');
+  });
+
+  it("Sale price: another author's book keeps the staff box when a Librum account exists", async () => {
+    rows.librum_publisher_account = { data: { profile_id: "librum-1" }, error: null };
+    saleRpc = {
+      data: [{ normal_price_all: 499, earliest_first_day: "2026-11-28", sale_price_all: null, first_day: null, last_day: null, set_by: null, status: null }],
+      error: null,
+    };
+    const html = await render("admin");
+    expect(html).toContain("Lower the price for a few days.");
+    expect(html).not.toContain("Librum book: set or end its sale");
+    expect(saleRpcCalls).toEqual([{ name: "staff_book_sale_state", args: { p_book_id: BOOK_ID } }]);
+  });
+
+  it("Sale price: no box and no link when the Librum account can't be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    rows.librum_publisher_account = { data: null, error: { code: "XX000" } as unknown as null };
+    const html = await render("admin");
+    expect(html).not.toContain('id="pricing-sale"');
+    expect(saleRpcCalls).toEqual([]);
+  });
+
   // LR1 patch 2 (lr1-1 c, lr2-1 a): the Only on Librum box.
   it("Only on Librum: the author's tick, with Remove from the shelf for catalog.feature only", async () => {
     Object.assign(rows.books.data as Record<string, unknown>, { only_on_librum: true, only_on_librum_removed_at: null });
