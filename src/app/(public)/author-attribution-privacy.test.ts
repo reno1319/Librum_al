@@ -219,7 +219,7 @@ describe("AUTHOR-1B privacy contract: EPUB dc:creator is sourced from the resolv
   });
 
   it("the editor's Content tab passes the book's pen name, never the account name", () => {
-    const source = readSrc("app/(public)/dashboard/books/[id]/editor/page.tsx");
+    const source = readSrc("components/book-editor-view.tsx");
     expect(source).toContain('authorName={penNameList.find((p) => p.id === book.pen_name_id)?.name ?? ""}');
     expect(source).not.toContain("display_name");
   });

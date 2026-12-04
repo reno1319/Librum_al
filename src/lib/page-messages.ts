@@ -8,6 +8,14 @@
 import { AUTH_GENERIC_ERROR_MESSAGE } from "@/lib/auth-page-messages";
 
 export const PAGE_ERROR_MESSAGES: ReadonlySet<string> = new Set([
+  // PUB build 1 part 1 (2026-12-03): Admin > Librum's books and the
+  // Librum editor.
+  "botime@librum.al already has an account on Librum, so it can’t become the Librum account. Nothing was changed.",
+  "Couldn’t make the Librum account. Nothing was changed. Please try again.",
+  // PUB audit r1 F1: Admin > People refuses the Librum account.
+  "This is the Librum account. It can't be suspended here, and its sign-in stays blocked. Nothing was changed.",
+  "Couldn't check the account. Nothing was changed. Please try again.",
+  "Një libër i Librum me çmim kërkon të dhënat e pagesës dhe tatimore të kompanisë, që nuk janë vendosur ende.",
   // P7a sale price (2026-11-28): the editor's price save while a sale is
   // set (SALE_PRICE_LOCKED_MESSAGE, src/lib/book-sale.ts). The sale box's
   // own answers travel as ?oferta=<word>, never as text.
@@ -455,6 +463,11 @@ export const PAGE_ERROR_MESSAGES: ReadonlySet<string> = new Set([
 ]);
 
 export const PAGE_SUCCESS_MESSAGES: ReadonlySet<string> = new Set([
+  // PUB build 1 part 1 (2026-12-03): Admin > Librum's books.
+  "The Librum account is made.",
+  "The Librum account already exists.",
+  "Emri i autorit u shtua.",
+  "Emri i autorit u ruajt.",
   // LR1 patch 4 (2026-11-26): the admin Libraria page's reading picks.
   "Pick published.",
   "Pick saved.",

@@ -31,7 +31,6 @@ import { recordManuscriptWords } from "@/lib/page-estimate";
 import { redirectIfRecoverySessionActive } from "@/lib/recovery-guard";
 import { resolveMaintenanceMode } from "@/lib/maintenance-mode";
 import { canPublishPaidTitle } from "@/lib/paid-readiness";
-import { readPaymentDetailsReadiness } from "@/lib/author-tax-readiness";
 import { PAYMENT_DETAILS_MISSING_MESSAGE } from "../payment/payment-logic";
 import { checkPublishGate } from "@/lib/publish-readiness";
 import { INVALID_ISBN_MESSAGE, isValidIsbn } from "@/lib/book-identifiers";
@@ -65,8 +64,13 @@ import {
   UNPUBLISHED_MESSAGE,
   BOOK_DELETED_MESSAGE,
   LIVE_DELETE_REFUSED_MESSAGE,
+  AUTHOR_BOOKS_BASE,
+  LIBRUM_BOOKS_BASE,
   editorPath,
+  type EditorBase,
 } from "@/lib/book-editor-copy";
+import { bookActorFor, type BookActor, type BookActorMode } from "@/lib/book-actor";
+import { LIBRUM_ACCOUNT_NAME } from "@/lib/librum-publisher";
 import {
   changedPendingFields,
   readPendingChanges,
@@ -199,6 +203,17 @@ const PUBLISH_NOT_POSSIBLE_YET_QUERY =
   encodeURIComponent(
     "Libri juaj nuk u publikua dot ende. Provoni përsëri nga paneli juaj",
   );
+
+// PUB build 1: the editor's base path for each caller, before the
+// caller is known (the maintenance redirect comes first).
+function editorBaseFor(mode: BookActorMode): EditorBase {
+  return mode === "librum" ? LIBRUM_BOOKS_BASE : AUTHOR_BOOKS_BASE;
+}
+
+// PUB part 1 (Renato: Librum's free books follow the authors' rules; a
+// paid one needs the company's Payment & tax details, not set up yet).
+const LIBRUM_PAYMENT_DETAILS_MISSING_MESSAGE =
+  "Një libër i Librum me çmim kërkon të dhënat e pagesës dhe tatimore të kompanisë, që nuk janë vendosur ende.";
 
 // BD15 P4: the two existing publish sentences, named for saveBookPricing.
 const BOOK_PUBLISHED_MESSAGE = "Libri juaj u publikua";
@@ -797,26 +812,35 @@ async function syncLibrumEbookCover({
 // BD15 P5a: a write refused because the book is waiting for review
 // (LB490) -- it was sent from another tab. P5b-3a: the editor shows it
 // read-only with "Anuloni shqyrtimin".
-function toInReviewEditPage(bookId: string): never {
-  redirect(withQuery(editorPath(bookId, "details"), "error", IN_REVIEW_LOCKED_MESSAGE));
+function toInReviewEditPage(bookId: string, base: EditorBase = AUTHOR_BOOKS_BASE): never {
+  redirect(withQuery(editorPath(bookId, "details", base), "error", IN_REVIEW_LOCKED_MESSAGE));
 }
 
+// PUB build 1 (lp1 a): the author's own action, and the same action for
+// staff on a Librum book (Admin). The Librum one checks the staff member
+// first (src/lib/book-actor.ts); both run the same body.
 export async function saveBookContent(bookId: string, formData: FormData) {
+  return saveBookContentAs("author", bookId, formData);
+}
+
+export async function saveLibrumBookContent(bookId: string, formData: FormData) {
+  return saveBookContentAs("librum", bookId, formData);
+}
+
+async function saveBookContentAs(mode: BookActorMode, bookId: string, formData: FormData) {
   if (resolveMaintenanceMode(process.env.ALL_CUTOVER_MAINTENANCE_MODE)) {
     // The editor shows the maintenance notice (audit r1, F1: a path
     // without "?tab=", since this helper adds "?error=").
-    redirectForMaintenance(`/dashboard/books/${bookId}/editor`);
+    redirectForMaintenance(`${editorBaseFor(mode)}/${bookId}/editor`);
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    redirect("/login");
-  }
+  const actor = await bookActorFor(mode);
+  // The author's rows: the author's session, or (Librum) the service
+  // client bound to the Librum account below.
+  const supabase = actor.db;
+  const user = { id: actor.authorId };
 
-  const here = editorPath(bookId, "content");
+  const here = editorPath(bookId, "content", actor.base);
   const fail = (message: string): never => redirect(withQuery(here, "error", message));
 
   // An ownership-bound read: the row's own id must be
@@ -840,7 +864,7 @@ export async function saveBookContent(bookId: string, formData: FormData) {
       original_author: string | null;
     }>();
   if (existingError || !existing || existing.id !== bookId || existing.author_id !== user.id) {
-    redirect("/dashboard");
+    redirect(actor.home);
   }
 
   // Drafts and (P5b-2) live books, not while waiting for review.
@@ -848,10 +872,12 @@ export async function saveBookContent(bookId: string, formData: FormData) {
   // review state saves nothing. BD16 P2: a live pre-order is saved like
   // a live book (its final manuscript becomes a waiting change).
   const live = existing.status === "published" || existing.status === "preorder";
-  if (existing.status !== "draft" && !live) redirect("/dashboard");
-  const review = await getBookReviewState(supabase, existing.id);
+  if (existing.status !== "draft" && !live) redirect(actor.home);
+  // PUB part 1: Librum's live books are edited from part 2 on.
+  if (actor.mode === "librum" && live) redirect(actor.home);
+  const review = await getBookReviewState(supabase, existing.id, actor.reviewFor);
   if (review.kind !== "ok") return fail("Diçka shkoi keq gjatë ruajtjes së ndryshimeve. Provoni përsëri");
-  if (review.pending) toInReviewEditPage(existing.id);
+  if (review.pending) toInReviewEditPage(existing.id, actor.base);
 
   // BD15 P5b-2: a live book's new manuscript or ballinë goes to its
   // waiting changes, never onto the live row; the working version (the
@@ -883,7 +909,12 @@ export async function saveBookContent(bookId: string, formData: FormData) {
   if (isbnPresent && isbn !== null && isbn !== existing.isbn && !isValidIsbn(isbn)) {
     fail(INVALID_ISBN_MESSAGE);
   }
-  const publisherResolved = resolveBoundedOptionalText(formData, "publisher", PUBLISHER_MAX_LENGTH, "Botuesi", here);
+  // PUB build 1 (lp6 a): a Librum book's publisher is always Librum,
+  // whatever the form sends.
+  const publisherResolved: ResolvedOptionalText =
+    actor.mode === "librum"
+      ? { present: true, value: LIBRUM_ACCOUNT_NAME }
+      : resolveBoundedOptionalText(formData, "publisher", PUBLISHER_MAX_LENGTH, "Botuesi", here);
   // Not answered stays not answered; a value other than yes/no is refused.
   const rawAi = formData.get("aiUsed");
   const aiAnswer = parseAiAnswer(rawAi);
@@ -891,9 +922,10 @@ export async function saveBookContent(bookId: string, formData: FormData) {
     fail(AI_NOT_SAVED_MESSAGE);
   }
 
-  // Both inputs validated before any upload (QA-FIX-3).
-  const coverResult = await resolveCoverInput(supabase, user.id, formData, here);
-  const manuscriptResult = await resolveManuscriptInput(supabase, user.id, formData, here, existing.id);
+  // Both inputs validated before any upload (QA-FIX-3). A staged upload
+  // is the SIGNED-IN user's own temporary key, read on their session.
+  const coverResult = await resolveCoverInput(actor.session, actor.sessionUserId, formData, here);
+  const manuscriptResult = await resolveManuscriptInput(actor.session, actor.sessionUserId, formData, here, existing.id);
 
   const uploadsBeforeWrite: PendingUpload[] = [];
   let newCoverPath: string | null = null;
@@ -1015,7 +1047,7 @@ export async function saveBookContent(bookId: string, formData: FormData) {
       await removeNewUploads();
       // BD15 P5a (P3 audit F3): sent for review in another tab after the
       // check above; the book is read-only now.
-      if (isInReviewLockError(updateError)) toInReviewEditPage(existing.id);
+      if (isInReviewLockError(updateError)) toInReviewEditPage(existing.id, actor.base);
       if (["LB462", "LB463"].includes(updateError.code ?? "")) fail(BOOK_CHANGED_WHILE_EDITING_MESSAGE);
       // BD15 P7 (Q1 a): a picked public-domain edition's ISBN and publisher.
       if (updateError.code === "LB497") fail(PD_FROZEN_MESSAGE);
@@ -1044,7 +1076,7 @@ export async function saveBookContent(bookId: string, formData: FormData) {
     if (!saved.ok) {
       console.error("saveBookContent: waiting changes not saved", { bookId: existing.id, reason: saved.reason });
       await removeNewUploads();
-      if (saved.reason === "in_review") toInReviewEditPage(existing.id);
+      if (saved.reason === "in_review") toInReviewEditPage(existing.id, actor.base);
       if (saved.reason === "not_live") fail(LIVE_NOT_LIVE_MESSAGE);
       // Renato 11-05 (Q1 a): the later save is refused; its new upload is
       // removed above and nothing the other save named is touched.
@@ -1088,7 +1120,7 @@ export async function saveBookContent(bookId: string, formData: FormData) {
       .maybeSingle<{ cover_path: string | null }>();
     if (!now || now.cover_path === coverPathToRemove) coverPathToRemove = null;
   }
-  const removals = temporaryUploadRemovals(user.id, tempManuscriptToCleanup, tempCoverToCleanup);
+  const removals = temporaryUploadRemovals(actor.sessionUserId, tempManuscriptToCleanup, tempCoverToCleanup);
   if (coverPathToRemove !== null) {
     if (live) {
       const { error: removeError } = await catalogWriter.storage.from(BOOK_COVERS_BUCKET).remove([coverPathToRemove]);
@@ -1097,16 +1129,20 @@ export async function saveBookContent(bookId: string, formData: FormData) {
       removals.unshift({ bucket: BOOK_COVERS_BUCKET, path: coverPathToRemove });
     }
   }
-  await removeProvenBookStorageObjects(supabase, removals, "saveBookContent");
+  await removeProvenBookStorageObjects(actor.session, removals, "saveBookContent");
 
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/books");
+  await actor.record("librum.book_content_saved", existing.id, {
+    cover: newCoverPath !== null,
+    manuscript: newManuscriptPath !== null,
+  });
 
   // The files are saved; an AI answer that fails to save is reported on
   // the tab, never undoing them.
   if (aiAnswer !== null) {
     const aiWrite = await writeAiDisclosure(existing.id, aiAnswer);
-    if (aiWrite === "in_review") toInReviewEditPage(existing.id);
+    if (aiWrite === "in_review") toInReviewEditPage(existing.id, actor.base);
     if (aiWrite !== "ok") {
       console.error("saveBookContent: AI answer not recorded", { bookId: existing.id });
       redirectAfterSave(ebookSync.ebookCoverWarning, withQuery(here, "error", AI_NOT_SAVED_MESSAGE));
@@ -1115,7 +1151,11 @@ export async function saveBookContent(bookId: string, formData: FormData) {
 
   // D1: "← Të dhënat" saves first, then goes back.
   const intent = String(formData.get("intent") ?? "");
-  const next = editorPath(existing.id, intent === "next" ? "pricing" : intent === "back" ? "details" : "content");
+  const next = editorPath(
+    existing.id,
+    intent === "next" ? "pricing" : intent === "back" ? "details" : "content",
+    actor.base,
+  );
   const savedMessage = !live
     ? CONTENT_SAVED_MESSAGE
     : newCoverPath !== null || newManuscriptPath !== null || pendingRead !== null
@@ -1366,19 +1406,27 @@ async function sendLiveBookChanges({
 //   6. performPublish(): the same gate as everywhere else -- review, or
 //      publish when Librum's approval still matches the files (3a).
 export async function saveBookPricing(bookId: string, formData: FormData) {
+  return saveBookPricingAs("author", bookId, formData);
+}
+
+export async function saveLibrumBookPricing(bookId: string, formData: FormData) {
+  return saveBookPricingAs("librum", bookId, formData);
+}
+
+async function saveBookPricingAs(mode: BookActorMode, bookId: string, formData: FormData) {
   if (resolveMaintenanceMode(process.env.ALL_CUTOVER_MAINTENANCE_MODE)) {
-    redirectForMaintenance(`/dashboard/books/${bookId}/editor`);
+    redirectForMaintenance(`${editorBaseFor(mode)}/${bookId}/editor`);
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    redirect("/login");
-  }
+  const actor = await bookActorFor(mode);
+  const supabase = actor.db;
+  const user = { id: actor.authorId };
+  // PUB part 1: a paid Librum book needs the company's Payment & tax
+  // details, which staff cannot fill in from here.
+  const paymentMissingMessage =
+    actor.mode === "librum" ? LIBRUM_PAYMENT_DETAILS_MISSING_MESSAGE : PAYMENT_DETAILS_MISSING_MESSAGE;
 
-  const here = editorPath(bookId, "pricing");
+  const here = editorPath(bookId, "pricing", actor.base);
   const fail = (message: string): never => redirect(withQuery(here, "error", message));
 
   const { data: existing, error: existingError } = await supabase
@@ -1403,25 +1451,27 @@ export async function saveBookPricing(bookId: string, formData: FormData) {
       is_adult: boolean;
     }>();
   if (existingError || !existing || existing.id !== bookId || existing.author_id !== user.id) {
-    redirect("/dashboard");
+    redirect(actor.home);
   }
 
   // BD15 P5b-2: a live book too (its price saves at once; "send" sends
   // its waiting changes and it stays live). BD16 P2: so does a live
   // pre-order (nobody can buy it, so a new price needs no tick).
   const live = existing.status === "published" || existing.status === "preorder";
-  if (existing.status !== "draft" && !live) redirect("/dashboard");
+  if (existing.status !== "draft" && !live) redirect(actor.home);
+  // PUB part 1: Librum's live books are edited from part 2 on.
+  if (actor.mode === "librum" && live) redirect(actor.home);
   const [review, takedown, rights] = await Promise.all([
-    getBookReviewState(supabase, existing.id),
+    getBookReviewState(supabase, existing.id, actor.reviewFor),
     getActiveTakedownState(supabase, existing.id),
-    getRightsDeclarationState(existing.id),
+    getRightsDeclarationState(existing.id, actor.rightsFor),
   ]);
   // P5b-3a: a book in review shows read-only in the editor; an
   // unreadable review state saves nothing.
   if (review.kind !== "ok") return fail("Diçka shkoi keq gjatë ruajtjes së ndryshimeve. Provoni përsëri");
-  if (review.pending) toInReviewEditPage(existing.id);
+  if (review.pending) toInReviewEditPage(existing.id, actor.base);
   // Audit r1, F6: an unreadable takedown state is not a takedown.
-  if (takedown.kind === "unavailable") redirect(`/dashboard?error=${PUBLISH_NOT_POSSIBLE_YET_QUERY}`);
+  if (takedown.kind === "unavailable") redirect(`${actor.home}?error=${PUBLISH_NOT_POSSIBLE_YET_QUERY}`);
   // P5b-3a (Renato 11-04, Q2 a): a taken-down book is edited like a
   // draft -- its price saves -- but it is never sent (checked again
   // below, after the save, and by request_book_review, LB460).
@@ -1436,7 +1486,7 @@ export async function saveBookPricing(bookId: string, formData: FormData) {
   // that is not valid stays here with its message, so nothing typed is
   // lost.
   const intent = String(formData.get("intent") ?? "");
-  const back = editorPath(existing.id, "content");
+  const back = editorPath(existing.id, "content", actor.base);
   if (intent === "back" && !isFreeOnlyRightsBasis(rightsBasis) && parsePriceMode(formData.get(PRICE_MODE_FIELD)) === null) {
     redirect(back);
   }
@@ -1469,8 +1519,8 @@ export async function saveBookPricing(bookId: string, formData: FormData) {
       // so it needs the Payment & tax details too. Yes/no only;
       // unreadable fails closed.
       if (authorization.kind === "paid_publishing_permission_required") {
-        const payment = await readPaymentDetailsReadiness(supabase);
-        if (payment === "missing") fail(PAYMENT_DETAILS_MISSING_MESSAGE);
+        const payment = await actor.readPaymentDetails();
+        if (payment === "missing") fail(paymentMissingMessage);
         if (payment !== "ready") fail("Diçka shkoi keq gjatë ruajtjes së ndryshimeve. Provoni përsëri");
       }
       if (isLivePriceChange({ status: existing.status, currentPriceAll: existing.price_all, submittedPriceAll: priceAll }) &&
@@ -1487,12 +1537,15 @@ export async function saveBookPricing(bookId: string, formData: FormData) {
     ).select("id");
     if (error) {
       console.error("saveBookPricing: price update failed", { bookId: existing.id, code: error.code ?? null });
-      if (isInReviewLockError(error)) toInReviewEditPage(existing.id);
+      if (isInReviewLockError(error)) toInReviewEditPage(existing.id, actor.base);
       // P7 (sp2 a): a sale is set; the database keeps the normal price.
       if (error.code === SALE_PRICE_LOCKED_SQLSTATE) fail(SALE_PRICE_LOCKED_MESSAGE);
       fail("Diçka shkoi keq gjatë ruajtjes së ndryshimeve. Provoni përsëri");
     }
     if (!isExactlyOneRowWritten(rows)) fail(CATALOG_ROW_CHANGED_MESSAGE);
+    // PUB audit r1 F2: recorded as soon as the price is written, so a
+    // Send refused below never leaves a new price without its audit row.
+    await actor.record("librum.book_pricing_saved", existing.id, { price_all: priceAll });
   }
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/books");
@@ -1545,10 +1598,12 @@ export async function saveBookPricing(bookId: string, formData: FormData) {
         const { data: rows, error } = await write.select("id");
         if (error) {
           console.error("saveBookPricing: release date update failed", { bookId: existing.id, code: error.code ?? null });
-          if (isInReviewLockError(error)) toInReviewEditPage(existing.id);
+          if (isInReviewLockError(error)) toInReviewEditPage(existing.id, actor.base);
           fail("Diçka shkoi keq gjatë ruajtjes së ndryshimeve. Provoni përsëri");
         }
         if (!isExactlyOneRowWritten(rows)) fail(CATALOG_ROW_CHANGED_MESSAGE);
+        // PUB audit r1 F2: the release day, recorded as soon as it is written.
+        await actor.record("librum.book_pricing_saved", existing.id, { release_date: releaseDate });
       }
     }
   }
@@ -1617,20 +1672,20 @@ export async function saveBookPricing(bookId: string, formData: FormData) {
     book: existing,
   });
   if (restamp === "failed") {
-    if (await isWaitingForReview(supabase, existing.id)) toInReviewEditPage(existing.id);
+    if (await isWaitingForReview(supabase, existing.id, actor.reviewFor)) toInReviewEditPage(existing.id, actor.base);
     fail(EBOOK_RESTAMP_FAILED_MESSAGE);
   }
 
   // 5. The ticks, recorded for this send.
-  const recorded = await recordRightsDeclaration(existing.id, rightsBasis, { atSend: true });
+  const recorded = await recordRightsDeclaration(existing.id, rightsBasis, { atSend: true, actingFor: actor.rightsFor });
   if (!recorded.ok) {
     console.error("saveBookPricing: send confirmation not recorded", { bookId: existing.id, reason: recorded.reason });
-    if (await isWaitingForReview(supabase, existing.id)) toInReviewEditPage(existing.id);
+    if (await isWaitingForReview(supabase, existing.id, actor.reviewFor)) toInReviewEditPage(existing.id, actor.base);
     fail(SEND_CONFIRMATION_NOT_SAVED_MESSAGE);
   }
 
   // 6. The one publish gate.
-  const result = await performPublish(supabase, existing.id, user.id);
+  const result = await performPublish(actor, existing.id);
   if (!result.ok) {
     switch (result.reason) {
       case "missing_files":
@@ -1661,7 +1716,7 @@ export async function saveBookPricing(bookId: string, formData: FormData) {
         fail(PAID_PUBLISHING_UNAVAILABLE_MESSAGE);
         break;
       case "missing_payment_details":
-        fail(PAYMENT_DETAILS_MISSING_MESSAGE);
+        fail(paymentMissingMessage);
         break;
       case "preorder_date":
         fail(PREORDER_DATE_INVALID_MESSAGE);
@@ -1676,20 +1731,22 @@ export async function saveBookPricing(bookId: string, formData: FormData) {
       case "payment_details_unavailable":
       case "takedown_unavailable":
       case "review_unavailable":
-        redirect(`/dashboard?error=${PUBLISH_NOT_POSSIBLE_YET_QUERY}`);
+        redirect(`${actor.home}?error=${PUBLISH_NOT_POSSIBLE_YET_QUERY}`);
         break;
       default:
-        redirect("/dashboard");
+        redirect(actor.home);
     }
     return;
   }
 
   if (result.outcome === "sent_for_review") {
+    await actor.record("librum.book_sent_for_review", existing.id, { price_all: priceAll, preorder: result.preorder });
     revalidatePath("/dashboard");
     redirect(
-      `/dashboard?success=${encodeURIComponent(result.preorder ? PREORDER_SENT_MESSAGE : SENT_FOR_REVIEW_MESSAGE)}`,
+      `${actor.home}?success=${encodeURIComponent(result.preorder ? PREORDER_SENT_MESSAGE : SENT_FOR_REVIEW_MESSAGE)}`,
     );
   }
+  await actor.record("librum.book_published", existing.id, { price_all: priceAll });
 
   // Published (Librum's approval still matched).
   if (result.wasNewlyPublished) {
@@ -1701,7 +1758,7 @@ export async function saveBookPricing(bookId: string, formData: FormData) {
   } catch (error) {
     console.error("saveBookPricing: revalidatePath failed after a successful publish", { bookId: existing.id, error });
   }
-  redirect(`/dashboard?success=${encodeURIComponent(BOOK_PUBLISHED_MESSAGE)}`);
+  redirect(`${actor.home}?success=${encodeURIComponent(BOOK_PUBLISHED_MESSAGE)}`);
 }
 
 // ADMIN-3-REVIEW (E): the author's "Cancel review" -- the pending review
@@ -1710,22 +1767,25 @@ export async function saveBookPricing(bookId: string, formData: FormData) {
 // approved file stays the buyers' file (N2 ★a), and the withdrawn
 // snapshot is the book's current file.
 export async function cancelBookReview(bookId: string) {
+  return cancelBookReviewAs("author", bookId);
+}
+
+export async function cancelLibrumBookReview(bookId: string) {
+  return cancelBookReviewAs("librum", bookId);
+}
+
+async function cancelBookReviewAs(mode: BookActorMode, bookId: string) {
   await redirectIfRecoverySessionActive();
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const actor = await bookActorFor(mode);
+  const supabase = actor.db;
+  const user = { id: actor.authorId };
 
-  if (!user) {
-    redirect("/login");
-  }
-
-  const result = await withdrawBookReview(supabase, bookId);
+  const result = await withdrawBookReview(supabase, bookId, actor.reviewFor);
   if (!result.ok) {
     redirect(
       withQuery(
-        editorPath(bookId, "details"),
+        editorPath(bookId, "details", actor.base),
         "error",
         result.reason === "not_pending" ? NOT_IN_REVIEW_MESSAGE : "Diçka shkoi keq. Provoni përsëri",
       ),
@@ -1733,7 +1793,8 @@ export async function cancelBookReview(bookId: string) {
   }
 
   revalidatePath("/dashboard");
-  revalidatePath(`/dashboard/books/${bookId}/editor`);
+  revalidatePath(`${actor.base}/${bookId}/editor`);
+  await actor.record("librum.book_review_cancelled", bookId);
   // BD15 P4: the book is a plain draft again, edited in the new editor.
   // P5b-2 (audit r1 F2): a live book stays on sale; its changes wait in
   // the editor again. An unreadable status says the draft line.
@@ -1749,7 +1810,7 @@ export async function cancelBookReview(bookId: string) {
       : after?.status === "preorder"
         ? PREORDER_REVIEW_CANCELLED_MESSAGE
         : REVIEW_CANCELLED_MESSAGE;
-  redirect(`${editorPath(bookId, "details")}&success=${encodeURIComponent(cancelledMessage)}`);
+  redirect(`${editorPath(bookId, "details", actor.base)}&success=${encodeURIComponent(cancelledMessage)}`);
 }
 
 // LIBRUM 2.0 PUBLISHING-UX-1 PART B: the ONE authoritative, non-
@@ -1846,11 +1907,11 @@ type PerformPublishResult =
         | "update_failed";
     };
 
-async function performPublish(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  bookId: string,
-  userId: string,
-): Promise<PerformPublishResult> {
+async function performPublish(actor: BookActor, bookId: string): Promise<PerformPublishResult> {
+  // PUB build 1: the author's own session, or the Librum account's rows
+  // through the service client (every read below names its id).
+  const supabase = actor.db;
+  const userId = actor.authorId;
   // AUTH-1C: defense-in-depth -- Proxy already blocks /dashboard/* while
   // a recovery session is active, so this is the second layer against a
   // crafted direct POST. Runs before the status mutation below -- a book's publish state is a
@@ -1958,9 +2019,9 @@ async function performPublish(
   const gate = await checkPublishGate({
     priceAll: book.price_all,
     description: book.description,
-    readRights: async () => (await getRightsDeclarationState(bookId)).kind,
+    readRights: async () => (await getRightsDeclarationState(bookId, actor.rightsFor)).kind,
     paidPublishingAvailable: canPublishPaidTitle,
-    readPaymentDetails: () => readPaymentDetailsReadiness(supabase),
+    readPaymentDetails: () => actor.readPaymentDetails(),
   });
   if (!gate.ok) {
     return { ok: false, reason: gate.reason };
@@ -1973,14 +2034,14 @@ async function performPublish(
   // Read with the author's own session (book_review_state checks the
   // caller owns the book); fails closed.
   if (book.status !== "published") {
-    const reviewState = await getBookReviewState(supabase, bookId);
+    const reviewState = await getBookReviewState(supabase, bookId, actor.reviewFor);
     if (reviewState.kind === "unavailable") {
       return { ok: false, reason: "review_unavailable" };
     }
     // BD16 P2: a pre-order listing always goes to review (the database
     // skips the "already approved" answer for it, too).
     if (!reviewState.approvalValid || preorderListing) {
-      const request = await requestBookReview(supabase, bookId);
+      const request = await requestBookReview(supabase, bookId, actor.reviewFor);
       if (request.ok) {
         // ADMIN-ALERTS-1: best effort, never throws.
         await sendReviewRequestedStaffEmail({ bookId, authorId: userId });

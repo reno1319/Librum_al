@@ -23,7 +23,7 @@ describe("ADMIN_NAV_GROUPS", () => {
   it("lists the existing pages in the agreed groups and order", () => {
     expect(ADMIN_NAV_GROUPS.map((g) => ({ label: g.label, items: g.items.map((i) => i.label) }))).toEqual([
       { label: "Daily", items: ["Today", "Reader reviews", "Book reports", "Feedback", "Refund requests"] },
-      { label: "Catalog", items: ["Books", "Featured picks", "Libraria", "Blog"] },
+      { label: "Catalog", items: ["Books", "Librum's books", "Featured picks", "Libraria", "Blog"] },
       { label: "Money", items: ["Finance"] },
       { label: "Team", items: ["People", "Staff", "Audit log"] },
     ]);
@@ -61,6 +61,8 @@ describe("ADMIN_NAV_GROUPS", () => {
       "/admin/finance": "finance.view",
       "/admin/blog": "blog.view",
       "/admin/librum-choice": "catalog.feature",
+      // PUB build 1: Librum's books (Owner and Admin).
+      "/admin/librum": "books.review",
       "/admin/libraria": "catalog.feature",
     };
     expect(ADMIN_NAV_ITEMS.map((i) => i.href).sort()).toEqual(Object.keys(expected).sort());
@@ -74,7 +76,7 @@ describe("resolveVisibleAdminNavGroups", () => {
   it("owner sees every group and page", () => {
     expect(groupsFor("owner")).toEqual([
       { label: "Daily", hrefs: ["/admin", "/admin/reader-reviews", "/admin/reports", "/admin/feedback", "/admin/refunds"] },
-      { label: "Catalog", hrefs: ["/admin/books", "/admin/librum-choice", "/admin/libraria", "/admin/blog"] },
+      { label: "Catalog", hrefs: ["/admin/books", "/admin/librum", "/admin/librum-choice", "/admin/libraria", "/admin/blog"] },
       { label: "Money", hrefs: ["/admin/finance"] },
       { label: "Team", hrefs: ["/admin/people", "/admin/staff", "/admin/audit"] },
     ]);

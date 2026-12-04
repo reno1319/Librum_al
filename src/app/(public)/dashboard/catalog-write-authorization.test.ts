@@ -1128,10 +1128,6 @@ describe("the privileged client stays server-only", () => {
       .map((file) => path.relative(REPO_ROOT, file))
       .sort();
     expect(users).toEqual([
-      // BD15 P5b-2: the editor page reads a live book's waiting changes
-      // (book_pending_changes is service_role only) after the own-book
-      // read. (P5b-3a: the old edit page that did the same is retired.)
-      "src/app/(public)/dashboard/books/[id]/editor/page.tsx",
       "src/app/(public)/dashboard/books/actions.ts",
       // BD15 P2: the new editor's Details save (draft insert/update).
       "src/app/(public)/dashboard/books/editor-actions.ts",
@@ -1139,6 +1135,12 @@ describe("the privileged client stays server-only", () => {
       // BD15 P6: the Dashboard bookshelf reads the waiting changes of the
       // author's own live books (ids from its own-session read), after auth.
       "src/app/(public)/dashboard/page.tsx",
+      // BD15 P5b-2: the editor page reads a live book's waiting changes
+      // (book_pending_changes is service_role only) after the own-book
+      // read. (P5b-3a: the old edit page that did the same is retired.)
+      // PUB build 1: that page's body moved here unchanged (shared with
+      // Admin's Librum editor).
+      "src/components/book-editor-view.tsx",
       // BD15 P3: the staff-only "AI used" answer (book_ai_disclosures has
       // no authenticated grant); a server-only module, called by the
       // Content save and the editor page only after the own-draft check.
@@ -1245,13 +1247,14 @@ describe("Patch 8: the trusted insert is the only one, and stays in saveBookDeta
     expect(editor.match(insert)).toHaveLength(1);
     expect(bundles).not.toMatch(/catalogWriter[\s\S]{0,40}\.insert\(/);
     for (const source of [books, editor]) expect(source).not.toMatch(/supabase\s*\.from\("books"\)\s*\.insert\(/);
-    const start = editor.indexOf("export async function saveBookDetails(");
+    // PUB build 1: the body is saveBookDetailsAs (author and Librum).
+    const start = editor.indexOf("async function saveBookDetailsAs(");
     expect(start).toBeGreaterThan(-1);
     const body = editor.slice(start, editor.indexOf("\nexport ", start + 1));
     expect(body).toMatch(insert);
     // The identity comes from the server only: a fresh id and the session's user.
     expect(body).toMatch(/savedId = randomUUID\(\);/);
-    expect(body).toMatch(/\.insert\(\{ id: savedId, author_id: user\.id, \.\.\.row \}\)/);
+    expect(body).toMatch(/\.insert\(\{\s*id: savedId,\s*author_id: user\.id,\s*\.\.\.row,/);
   });
 });
 

@@ -91,6 +91,8 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     label: "Catalog",
     items: [
       { href: "/admin/books", label: "Books", permission: "reports.view" },
+      // PUB build 1 (pictures pp1 a): the Librum account's books.
+      { href: "/admin/librum", label: "Librum's books", permission: "books.review" },
       { href: "/admin/librum-choice", label: "Featured picks", permission: "catalog.feature" },
       { href: "/admin/libraria", label: "Libraria", permission: "catalog.feature" },
       { href: "/admin/blog", label: "Blog", permission: "blog.view" },

@@ -32,6 +32,7 @@ import { SuspensionPanel } from "./suspension-panel";
 import { tiranaToday } from "@/lib/preorders";
 import { liftPreorderLine } from "@/lib/preorder-staff";
 import { pageErrorMessage, pageSuccessMessage } from "@/lib/page-messages";
+import { readLibrumAccount } from "@/lib/librum-publisher";
 
 export const metadata: Metadata = {
   title: "Person",
@@ -148,7 +149,7 @@ export default async function AdminPersonPage({
   if (!person) notFound();
 
   const admin = createAdminClient();
-  const [pensResult, booksResult, suspensionsResult, reviewNameResult] = await Promise.all([
+  const [pensResult, booksResult, suspensionsResult, reviewNameResult, librumAccount] = await Promise.all([
     admin
       .from("pen_names")
       .select("id, name, is_default")
@@ -170,7 +171,11 @@ export default async function AdminPersonPage({
       .order("suspended_at", { ascending: false })
       .returns<SuspensionRow[]>(),
     admin.from("profiles").select("review_name").eq("id", id).returns<{ review_name: string | null }[]>(),
+    // PUB audit r1 F1: the Librum account gets no Suspend / Lift / Try
+    // again (its actions refuse it too); unreadable shows none for anyone.
+    readLibrumAccount(admin),
   ]);
+  const isLibrumAccount = librumAccount.kind === "present" && librumAccount.profileId === id;
 
   const books = booksResult.data ?? [];
   const bookIds = books.map((b) => b.id);
@@ -180,7 +185,11 @@ export default async function AdminPersonPage({
   );
 
   const canManage =
-    roleHasPermission(viewer.role, "people.manage") && !person.is_staff && viewer.userId !== id;
+    roleHasPermission(viewer.role, "people.manage") &&
+    !person.is_staff &&
+    viewer.userId !== id &&
+    librumAccount.kind !== "unavailable" &&
+    !isLibrumAccount;
 
   const [reviewsResult, takedownsResult, staffNames, accessFix, purchaseStates] = await Promise.all([
     bookIds.length > 0
@@ -232,6 +241,7 @@ export default async function AdminPersonPage({
       reviewNameResult.error ||
       reviewsResult.error ||
       takedownsResult.error ||
+      librumAccount.kind === "unavailable" ||
       purchaseStates === null ||
       purchaseTitlesResult.error,
   );
@@ -243,6 +253,7 @@ export default async function AdminPersonPage({
       reviewName: reviewNameResult.error,
       reviews: reviewsResult.error,
       takedowns: takedownsResult.error,
+      librumAccount: librumAccount.kind === "unavailable",
       purchases: purchaseStates === null,
       purchaseTitles: purchaseTitlesResult.error,
     });
@@ -284,6 +295,17 @@ export default async function AdminPersonPage({
       {person.is_staff && (
         <p className="rounded-card border border-border bg-surface p-4 text-sm text-muted">
           This is a staff account. Staff can&apos;t be suspended; remove them from Staff first.
+        </p>
+      )}
+
+      {isLibrumAccount && (
+        <p className="rounded-card border border-border bg-surface p-4 text-sm text-muted">
+          This is the Librum account. Nobody signs in to it, so it can&apos;t be suspended here and its sign-in stays
+          blocked. Its books are in{" "}
+          <Link href="/admin/librum" className="focus-ring underline">
+            Librum&rsquo;s books
+          </Link>
+          .
         </p>
       )}
 

@@ -28,6 +28,11 @@ export const GENERIC_LIFT_ERROR_MESSAGE = "Couldn't lift the suspension. Nothing
 export const WRITE_REASON_MESSAGE = "Write the reason for the suspension.";
 export const REASON_TOO_LONG_MESSAGE = `Keep the reason under ${SUSPEND_REASON_MAX_LENGTH} characters.`;
 export const RPC_NOT_AUTHENTICATED_MESSAGE = "not authenticated";
+// PUB audit r1 F1: the Librum account is never suspended, lifted or
+// "fixed" here; its sign-in stays blocked.
+export const LIBRUM_ACCOUNT_NOT_MANAGED_MESSAGE =
+  "This is the Librum account. It can't be suspended here, and its sign-in stays blocked. Nothing was changed.";
+export const LIBRUM_ACCOUNT_CHECK_FAILED_MESSAGE = "Couldn't check the account. Nothing was changed. Please try again.";
 
 // The database trims exactly these characters (btrim(reason, E' \t\r\n')).
 export function trimReason(value: string): string {

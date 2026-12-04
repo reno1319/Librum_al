@@ -152,7 +152,7 @@ describe("writers use the shared constructors, never an inline key template", ()
   // BD15 cleanup: createBook and updateBook are gone; saveBookContent
   // (the editor's Content tab) is the one writer of a book's files.
   it("saveBookContent builds the cover with newBookCoverPath and the manuscript with newBookManuscriptPath", () => {
-    const start = source.indexOf("export async function saveBookContent(");
+    const start = source.indexOf("async function saveBookContentAs(");
     expect(start).toBeGreaterThan(-1);
     const content = source.slice(start, source.indexOf("\nexport async function ", start + 1));
     expect(content).toMatch(/newBookCoverPath\(coverResult\.extension\)/);
