@@ -7,8 +7,12 @@ vi.mock("@/lib/email", async (orig) => ({
   sendEmailChecked: (to: string, subject: string, html: string) => mockSend(to, subject, html),
 }));
 vi.mock("@/lib/site-url", () => ({ resolveSiteOrigin: () => "https://librum.al" }));
+const mockRpc = vi.fn((_name: string, _args: unknown) => Promise.resolve({ error: null as null | { code: string } }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc: mockRpc }) }));
 
-const { librumAuthorSalesLinkEmail, sendLibrumAuthorSalesLinkEmail } = await import("./librum-author-emails");
+const { librumAuthorSalesLinkEmail, sendLibrumAuthorSalesLinkEmail, settleLibrumAuthorLink } = await import(
+  "./librum-author-emails"
+);
 
 const CODE = "ab".repeat(32);
 
@@ -35,5 +39,25 @@ describe("librumAuthorSalesLinkEmail", () => {
     expect(mockSend).toHaveBeenCalledWith("e@example.test", "Shitjet e librave tuaj në Librum", expect.stringContaining(CODE));
     mockSend.mockResolvedValueOnce(false);
     expect(await sendLibrumAuthorSalesLinkEmail("e@example.test", { name: "E", code: CODE, expiresAt: "2027-01-04T08:10:00Z" })).toBe(false);
+  });
+});
+
+// fx5 a: after the email, the database is told whether it went.
+describe("settleLibrumAuthorLink", () => {
+  it("passes the code and whether the email was sent", async () => {
+    await settleLibrumAuthorLink(CODE, true);
+    expect(mockRpc).toHaveBeenCalledWith("librum_author_link_settle", { p_code: CODE, p_sent: true });
+    await settleLibrumAuthorLink(CODE, false);
+    expect(mockRpc).toHaveBeenCalledWith("librum_author_link_settle", { p_code: CODE, p_sent: false });
+  });
+
+  it("a database error or a throw is logged, never raised", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockRpc.mockResolvedValueOnce({ error: { code: "x" } });
+    await expect(settleLibrumAuthorLink(CODE, true)).resolves.toBeUndefined();
+    mockRpc.mockRejectedValueOnce(new Error("down"));
+    await expect(settleLibrumAuthorLink(CODE, true)).resolves.toBeUndefined();
+    expect(log).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(log.mock.calls)).not.toContain(CODE);
   });
 });

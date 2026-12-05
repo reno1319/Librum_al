@@ -1,5 +1,6 @@
 import "server-only";
 import { escapeEmailHtml, sendEmailChecked } from "@/lib/email";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveSiteOrigin } from "@/lib/site-url";
 import { formatTimestampAsDate } from "@/lib/book-detail-dates";
 import { SUPPORT_EMAIL } from "@/lib/contact";
@@ -38,4 +39,17 @@ export async function sendLibrumAuthorSalesLinkEmail(
 ): Promise<boolean> {
   const { subject, html } = librumAuthorSalesLinkEmail(details);
   return sendEmailChecked(to, subject, html);
+}
+
+// fx5 a (migration 20261205120000): after the email. Sent: the author's
+// older links stop working. Not sent: the new link is deleted (nobody
+// has it) and the older ones keep working. A failure here only leaves
+// the older links working a little longer, so it is logged, not raised.
+export async function settleLibrumAuthorLink(code: string, sent: boolean): Promise<void> {
+  try {
+    const { error } = await createAdminClient().rpc("librum_author_link_settle", { p_code: code, p_sent: sent });
+    if (error) console.error("settleLibrumAuthorLink: failed", { code: error.code ?? null });
+  } catch {
+    console.error("settleLibrumAuthorLink: failed");
+  }
 }

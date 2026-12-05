@@ -24,6 +24,17 @@ export const LIBRUM_AUTHOR_LINK_DAYS = 30;
 export const LIBRUM_AUTHOR_LINK_CODE = /^[0-9a-f]{64}$/;
 export const LIBRUM_AUTHOR_NAME_MAX = 120;
 export const LIBRUM_AUTHOR_EMAIL_MAX = 254;
+// The request page never answers faster than this (audit L3): the
+// database work for an author's email is a little longer than for
+// anyone else's, and the email itself is sent after the answer.
+export const LIBRUM_AUTHOR_REQUEST_MIN_MS = 1200;
+
+// Waits until `minMs` have passed since `startedAt` (no wait if they
+// already have).
+export async function waitUntilElapsed(startedAt: number, minMs: number): Promise<void> {
+  const left = startedAt + minMs - Date.now();
+  if (left > 0) await new Promise((resolve) => setTimeout(resolve, left));
+}
 
 export type LibrumAuthor = {
   id: string;

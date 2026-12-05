@@ -10,7 +10,7 @@ import {
   normalizeLibrumAuthorName,
   parseSharePercent,
 } from "@/lib/librum-authors";
-import { sendLibrumAuthorSalesLinkEmail } from "@/lib/librum-author-emails";
+import { sendLibrumAuthorSalesLinkEmail, settleLibrumAuthorLink } from "@/lib/librum-author-emails";
 import {
   LIBRUM_AUTHOR_ADDED,
   LIBRUM_AUTHOR_BAD_EMAIL,
@@ -18,6 +18,7 @@ import {
   LIBRUM_AUTHOR_BAD_SHARE,
   LIBRUM_AUTHOR_EMAIL_TAKEN,
   LIBRUM_AUTHOR_FAILED,
+  LIBRUM_AUTHOR_HAS_SALES,
   LIBRUM_AUTHOR_LINK_NOT_SENT,
   LIBRUM_AUTHOR_LINK_SENT,
   LIBRUM_AUTHOR_NAME_LINKED,
@@ -55,6 +56,7 @@ function refusalMessage(error: { message?: string } | null): string {
   if (text.includes("LBA02")) return LIBRUM_AUTHOR_OWNER_ONLY;
   if (text.includes("LBA03")) return LIBRUM_AUTHOR_NAME_TAKEN;
   if (text.includes("LBA04")) return LIBRUM_AUTHOR_STILL_HAS_NAMES;
+  if (text.includes("LBA05")) return LIBRUM_AUTHOR_HAS_SALES;
   return LIBRUM_AUTHOR_FAILED;
 }
 
@@ -164,9 +166,10 @@ export async function removeLibrumAuthorAction(id: string) {
   redirect(withQuery(LIBRUM_HOME, "success", LIBRUM_AUTHOR_REMOVED));
 }
 
-// pf1 a: "Send link". A new 30-day link; older links of this author stop
-// working (only the newest one works). The email goes to the address on
-// file, never to one typed here.
+// pf1 a: "Send link". A new 30-day link. The email goes to the address on
+// file, never to one typed here. fx5 a (migration 20261205120000): once
+// it is sent, the author's older links stop working; if it could not be
+// sent, the new link is deleted and the older ones keep working.
 export async function sendLibrumAuthorLinkAction(id: string) {
   const staff = await requireStaff("books.review");
   if (!UUID.test(id)) redirect(withQuery(LIBRUM_HOME, "error", LIBRUM_AUTHOR_FAILED));
@@ -181,6 +184,7 @@ export async function sendLibrumAuthorLinkAction(id: string) {
     code: data.code,
     expiresAt: data.expires_at,
   });
+  await settleLibrumAuthorLink(data.code, sent);
   revalidatePath(page);
   if (!sent) redirect(withQuery(page, "error", LIBRUM_AUTHOR_LINK_NOT_SENT));
   redirect(withQuery(page, "success", LIBRUM_AUTHOR_LINK_SENT));

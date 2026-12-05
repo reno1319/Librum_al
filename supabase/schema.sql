@@ -27248,6 +27248,42 @@ alter table public.librum_author_links enable row level security;
 revoke all on table public.librum_author_links from public, anon, authenticated, service_role;
 grant select on table public.librum_author_links to service_role;
 
+-- PUB build 2 fixes (migration 20261205120000): every sale of a Librum
+-- book stamped with its author and share (see the migration).
+create table public.librum_author_sale_credits (
+  purchase_id uuid primary key references public.purchases(id) on delete cascade,
+  librum_author_id uuid not null references public.librum_authors(id) on delete restrict,
+  share_bps integer not null
+    constraint librum_author_sale_credits_share_bps_check check (share_bps between 0 and 10000),
+  sold_at timestamptz not null,
+  credited_at timestamptz not null default now(),
+  how text not null
+    constraint librum_author_sale_credits_how_check check (how in ('sale', 'name_linked', 'existing'))
+);
+
+create index librum_author_sale_credits_author_idx on public.librum_author_sale_credits (librum_author_id);
+alter table public.librum_author_sale_credits enable row level security;
+revoke all on table public.librum_author_sale_credits from public, anon, authenticated, service_role;
+grant select on table public.librum_author_sale_credits to service_role;
+
+-- The share of one author at one moment: the newest with effective_from
+-- at or before it, 0 before any.
+create function public.librum_author_share_at(p_librum_author_id uuid, p_at timestamptz)
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((
+    select sh.share_bps from public.librum_author_shares sh
+     where sh.librum_author_id = p_librum_author_id and sh.effective_from <= p_at
+     order by sh.effective_from desc
+     limit 1), 0);
+$$;
+
+revoke all on function public.librum_author_share_at(uuid, timestamptz) from public, anon, authenticated, service_role;
+
 -- ------------------------------------------------------------
 -- 2. Staff changes
 -- ------------------------------------------------------------
@@ -27333,20 +27369,30 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_old_email text;
+  v_revoked integer := 0;
 begin
   perform public.librum_author_assert_staff(p_actor_id, false);
   if exists (select 1 from public.librum_authors la
               where la.email = lower(btrim(p_email)) and la.id <> p_librum_author_id) then
     raise exception 'LBA01 email already used by another author';
   end if;
-  update public.librum_authors
-     set name = btrim(p_name), email = lower(btrim(p_email))
-   where id = p_librum_author_id;
+  select la.email into v_old_email from public.librum_authors la where la.id = p_librum_author_id for update;
   if not found then
     raise exception 'no author for this id';
   end if;
+  update public.librum_authors
+     set name = btrim(p_name), email = lower(btrim(p_email))
+   where id = p_librum_author_id;
+  if v_old_email <> lower(btrim(p_email)) then
+    update public.librum_author_links l
+       set revoked_at = pg_catalog.clock_timestamp()
+     where l.librum_author_id = p_librum_author_id and l.revoked_at is null;
+    get diagnostics v_revoked = row_count;
+  end if;
   perform public.librum_author_audit(p_actor_id, 'librum.contract_author_saved', p_librum_author_id,
-    jsonb_build_object('name', btrim(p_name)));
+    jsonb_build_object('name', btrim(p_name), 'email_changed', v_old_email <> lower(btrim(p_email)), 'links_stopped', v_revoked));
 exception
   when unique_violation then
     raise exception 'LBA01 email already used by another author';
@@ -27390,9 +27436,19 @@ set search_path = ''
 as $$
 declare
   v_owner uuid;
+  v_claimed integer;
 begin
   perform public.librum_author_assert_staff(p_actor_id, false);
-  perform 1 from public.librum_authors la where la.id = p_librum_author_id for update;
+  -- Lock order (audit PUBBUILD2-FIX r1 F-1): the name first, then the
+  -- author, the same order a sale's stamp takes them (the trigger locks
+  -- the book's name, then the stamp's foreign key locks the author FOR
+  -- KEY SHARE). The author is locked FOR NO KEY UPDATE, which a sale's
+  -- key-share lock never waits for, so a purchase saving several books
+  -- under several names can't deadlock with this; it still waits for
+  -- librum_author_remove (FOR UPDATE). Sales being saved for this name
+  -- wait, or are seen below.
+  perform 1 from public.pen_names pn where pn.id = p_pen_name_id for update;
+  perform 1 from public.librum_authors la where la.id = p_librum_author_id for no key update;
   if not found then
     raise exception 'no author for this id';
   end if;
@@ -27412,8 +27468,20 @@ begin
     raise exception 'LBA03 name belongs to another author';
   end if;
   insert into public.librum_author_names (pen_name_id, librum_author_id) values (p_pen_name_id, p_librum_author_id);
+
+  -- fx2 b: unstamped sales of the books under this name join this author.
+  insert into public.librum_author_sale_credits (purchase_id, librum_author_id, share_bps, sold_at, how)
+  select p.id, p_librum_author_id, public.librum_author_share_at(p_librum_author_id, p.created_at), p.created_at, 'name_linked'
+    from public.purchases p
+    join public.books b on b.id = p.book_id
+    join public.librum_publisher_account a on a.profile_id = b.author_id
+   where b.pen_name_id = p_pen_name_id
+     and not exists (select 1 from public.librum_author_sale_credits c where c.purchase_id = p.id)
+  on conflict (purchase_id) do nothing;
+  get diagnostics v_claimed = row_count;
+
   perform public.librum_author_audit(p_actor_id, 'librum.contract_name_linked', p_librum_author_id,
-    jsonb_build_object('pen_name_id', p_pen_name_id));
+    jsonb_build_object('pen_name_id', p_pen_name_id, 'earlier_sales_joined', v_claimed));
 exception
   when unique_violation then
     raise exception 'LBA03 name belongs to another author';
@@ -27431,6 +27499,9 @@ set search_path = ''
 as $$
 begin
   perform public.librum_author_assert_staff(p_actor_id, false);
+  -- Sales being saved for this name finish first (and stay this
+  -- author's) or wait and find the name free.
+  perform 1 from public.pen_names pn where pn.id = p_pen_name_id for update;
   delete from public.librum_author_names ln
    where ln.pen_name_id = p_pen_name_id and ln.librum_author_id = p_librum_author_id;
   if not found then
@@ -27461,6 +27532,10 @@ begin
   if exists (select 1 from public.librum_author_names ln where ln.librum_author_id = p_librum_author_id) then
     raise exception 'LBA04 author still has names';
   end if;
+  -- Their sales history is kept for ever.
+  if exists (select 1 from public.librum_author_sale_credits c where c.librum_author_id = p_librum_author_id) then
+    raise exception 'LBA05 author has sales';
+  end if;
   delete from public.librum_authors where id = p_librum_author_id;
   perform public.librum_author_audit(p_actor_id, 'librum.contract_author_removed', p_librum_author_id,
     jsonb_build_object('name', v_name));
@@ -27485,9 +27560,6 @@ declare
   v_code text := public.gift_new_token();
   v_expires timestamptz := pg_catalog.clock_timestamp() + interval '30 days';
 begin
-  update public.librum_author_links l
-     set revoked_at = pg_catalog.clock_timestamp()
-   where l.librum_author_id = p_librum_author_id and l.revoked_at is null;
   insert into public.librum_author_links (librum_author_id, token_hash, expires_at, sent_by)
   values (p_librum_author_id, public.gift_token_hash(v_code), v_expires, p_sent_by);
   return query
@@ -27529,6 +27601,9 @@ as $$
 declare
   v_id uuid;
 begin
+  -- One request at a time, so the total can't be passed by requests
+  -- arriving together. Taken before any row lock.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('public.librum_author_request_link'));
   select la.id into v_id from public.librum_authors la
    where la.email = lower(btrim(coalesce(p_email, '')))
    for update;
@@ -27538,6 +27613,11 @@ begin
   if (select count(*) from public.librum_author_links l
        where l.librum_author_id = v_id and l.sent_by is null
          and l.created_at > pg_catalog.clock_timestamp() - interval '1 hour') >= 3 then
+    return;
+  end if;
+  if (select count(*) from public.librum_author_links l
+       where l.sent_by is null
+         and l.created_at > pg_catalog.clock_timestamp() - interval '24 hours') >= 20 then
     return;
   end if;
   return query select * from public.librum_author_issue_link(v_id, null);
@@ -27603,42 +27683,132 @@ stable
 security definer
 set search_path = ''
 as $$
-  with author_books as (
-    select b.id, b.title
-      from public.books b
-      join public.librum_publisher_account a on a.profile_id = b.author_id
-      join public.librum_author_names ln on ln.pen_name_id = b.pen_name_id
-     where ln.librum_author_id = p_librum_author_id
-  ),
-  copies as (
-    select ab.id as book_id, ab.title, p.amount_cents, p.created_at,
+  with copies as (
+    select b.id as book_id, b.title, p.amount_cents, c.share_bps,
            case when p.amount_cents > 0 and cp.currency_state = 'resolved' then cp.currency end as currency
-      from author_books ab
-      join public.purchases p on p.book_id = ab.id
+      from public.librum_author_sale_credits c
+      join public.purchases p on p.id = c.purchase_id
+      join public.books b on b.id = p.book_id
       left join lateral public.purchase_currency_provenance(p.stripe_payment_intent_id, p.amount_cents) cp on true
-     where p.refunded_at is null
+     where c.librum_author_id = p_librum_author_id
+       and p.refunded_at is null
        and not (
          p.stripe_payment_intent_id is not null
          and exists (select 1 from public.payment_disputes d
                       where d.status = 'lost' and d.stripe_payment_intent_id = p.stripe_payment_intent_id)
        )
-  ),
-  priced as (
-    select c.*,
-           coalesce((select sh.share_bps from public.librum_author_shares sh
-                      where sh.librum_author_id = p_librum_author_id and sh.effective_from <= c.created_at
-                      order by sh.effective_from desc limit 1), 0) as share_bps
-      from copies c
   )
   select pr.book_id, pr.title, pr.currency,
          (count(*) filter (where pr.amount_cents > 0))::integer,
          (count(*) filter (where pr.amount_cents <= 0))::integer,
          coalesce(sum(pr.amount_cents) filter (where pr.currency is not null), 0)::bigint,
          coalesce(sum(round(pr.amount_cents::numeric * pr.share_bps / 10000)) filter (where pr.currency is not null), 0)::bigint
-    from priced pr
+    from copies pr
    group by pr.book_id, pr.title, pr.currency
    order by pr.title, pr.book_id, pr.currency nulls first;
 $$;
 
 revoke all on function public.librum_author_sales(uuid) from public, anon, authenticated, service_role;
 grant execute on function public.librum_author_sales(uuid) to service_role;
+
+-- ============================================================
+-- PUB build 2 fixes (migration 20261205120000_librum_author_sales_fixes,
+-- Renato 2026-12-05 fx1 a, fx2 b, fx3 a, fx4 a, fx5 a): sale stamps
+-- trigger and link settle. Same statements and reasoning as the migration.
+-- ============================================================
+
+-- Stamps a sale as it is saved. The book's name row is locked (key
+-- share) before the name's author is read, and librum_author_name_link /
+-- _unlink lock it for update, so a sale saved while a name is being given
+-- or taken off is either stamped by this trigger or found unstamped by
+-- name_link, never lost between the two.
+create function public.librum_author_credit_purchase()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_pen uuid;
+  v_author uuid;
+  v_at timestamptz;
+begin
+  if tg_op = 'UPDATE' and not (
+       new.book_id is distinct from old.book_id
+    or new.amount_cents is distinct from old.amount_cents
+    or new.stripe_payment_intent_id is distinct from old.stripe_payment_intent_id
+    or new.stripe_checkout_session_id is distinct from old.stripe_checkout_session_id
+    or (old.refunded_at is not null and new.refunded_at is null)
+  ) then
+    return null;
+  end if;
+
+  v_at := case when tg_op = 'INSERT' then new.created_at else pg_catalog.now() end;
+
+  if tg_op = 'UPDATE' then
+    delete from public.librum_author_sale_credits c where c.purchase_id = new.id;
+  end if;
+
+  select b.pen_name_id into v_pen
+    from public.books b
+    join public.librum_publisher_account a on a.profile_id = b.author_id
+   where b.id = new.book_id;
+  if v_pen is null then
+    return null;
+  end if;
+
+  perform 1 from public.pen_names pn where pn.id = v_pen for key share;
+  select ln.librum_author_id into v_author from public.librum_author_names ln where ln.pen_name_id = v_pen;
+  if v_author is null then
+    return null;
+  end if;
+
+  insert into public.librum_author_sale_credits (purchase_id, librum_author_id, share_bps, sold_at, how)
+  values (new.id, v_author, public.librum_author_share_at(v_author, v_at), v_at, 'sale')
+  on conflict (purchase_id) do nothing;
+  return null;
+end;
+$$;
+
+revoke all on function public.librum_author_credit_purchase() from public, anon, authenticated, service_role;
+
+create trigger purchases_librum_author_credit
+  after insert or update on public.purchases
+  for each row
+  execute function public.librum_author_credit_purchase();
+
+-- After the email: sent -> every other link of the author stops; not
+-- sent -> this link is deleted (nobody has it) and the older ones keep
+-- working. A link already turned off (the email was changed meanwhile)
+-- or unknown: nothing happens.
+create function public.librum_author_link_settle(p_code text, p_sent boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_link record;
+begin
+  if p_code is null or p_code !~ '^[0-9a-f]{64}$' or p_sent is null then
+    return;
+  end if;
+  select l.id, l.librum_author_id into v_link
+    from public.librum_author_links l
+   where l.token_hash = public.gift_token_hash(p_code) and l.revoked_at is null;
+  if not found then
+    return;
+  end if;
+  perform 1 from public.librum_authors la where la.id = v_link.librum_author_id for update;
+  if p_sent then
+    update public.librum_author_links l
+       set revoked_at = pg_catalog.clock_timestamp()
+     where l.librum_author_id = v_link.librum_author_id and l.id <> v_link.id and l.revoked_at is null;
+  else
+    delete from public.librum_author_links l where l.id = v_link.id and l.revoked_at is null;
+  end if;
+end;
+$$;
+
+revoke all on function public.librum_author_link_settle(text, boolean) from public, anon, authenticated, service_role;
+grant execute on function public.librum_author_link_settle(text, boolean) to service_role;

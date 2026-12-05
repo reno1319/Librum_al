@@ -10,6 +10,7 @@ import {
   readLibrumAuthorLink,
   readLibrumAuthorSales,
   summarizeLibrumAuthorSales,
+  waitUntilElapsed,
 } from "./librum-authors";
 
 // PUB build 2: the share in percent (b2q1 a), the author's form fields,
@@ -157,5 +158,38 @@ describe("reads", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const admin = { rpc: () => Promise.resolve({ data: null, error: { code: "x" } }) } as never;
     expect(await readLibrumAuthorSales(admin, "c1")).toEqual({ ok: false });
+  });
+});
+
+// Audit L3: the request page's minimum answer time.
+describe("waitUntilElapsed", () => {
+  it("waits only for what is left of the minimum", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(10_000);
+      let done = false;
+      const wait = waitUntilElapsed(9_700, 1_200).then(() => {
+        done = true;
+      });
+      await vi.advanceTimersByTimeAsync(899);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await wait;
+      expect(done).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not wait when the minimum has already passed", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(10_000);
+      const spy = vi.spyOn(globalThis, "setTimeout");
+      await waitUntilElapsed(5_000, 1_200);
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
