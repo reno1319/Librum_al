@@ -26,7 +26,8 @@ function back(bookId: string, result: string): never {
 // Librum book that can have a sale, so a row means: send staff to the
 // book's Pricing tab instead. A failed read refuses (fails closed); a
 // Librum book that can't have a sale gets no row, and staff_set_book_sale
-// refuses it on its own. Ending a sale here stays as it was.
+// refuses every Librum book itself ('not_found', SF3N1 migration
+// 20261205140000). Ending a sale here stays as it was.
 async function refuseLibrumBook(bookId: string): Promise<void> {
   const { data, error } = await createAdminClient().rpc("librum_book_sale_state", { p_book_id: bookId });
   if (error) {

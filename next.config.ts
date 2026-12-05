@@ -28,6 +28,18 @@ assertSupabaseEnvSafeForExecution();
 const nextConfig: NextConfig = {
   // COVERS-1: stop announcing the framework in an x-powered-by header.
   poweredByHeader: false,
+  // CSP1 (Release 44): in the browser, JSZip (the ebook preview) loads
+  // its own ready-made browser file, as its package.json "browser" field
+  // asks. Without this, Turbopack builds JSZip from its source and pulls
+  // in Next's `util` stand-in, which calls Function("...") the moment it
+  // loads: the "script-src eval" report on the book editor page. The
+  // ready-made file runs no eval on load, so the Report-Only policy
+  // stays as strict as it is. Server code keeps the usual package entry.
+  turbopack: {
+    resolveAlias: {
+      jszip: { browser: "jszip/dist/jszip.min.js" },
+    },
+  },
   experimental: {
     serverActions: {
       // Book uploads (cover + EPUB) can be up to ~55MB combined —
