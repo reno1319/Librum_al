@@ -292,6 +292,8 @@ begin
     and v_row.expires_at between now() + interval '29 days 23 hours' and now() + interval '30 days 1 minute',
     'part5: staff link: code, email, name, 30 days');
   insert into pg_temp.codes values ('first', v_row.code);
+  -- The app settles each link after its email (20261205120000, fx5 a).
+  perform pg_temp.svc(format($q$select public.librum_author_link_settle(%L, true)::text$q$, v_row.code));
   perform pg_temp.assert(
     not exists (select 1 from public.librum_author_links where token_hash = v_row.code)
     and exists (select 1 from public.librum_author_links where token_hash = encode(sha256(convert_to(v_row.code, 'UTF8')), 'hex')
@@ -314,6 +316,7 @@ begin
   reset role;
   perform pg_temp.assert(v_row.code ~ '^[0-9a-f]{64}$' and v_row.email = 'x@example.test', 'part5: the author gets a new link');
   insert into pg_temp.codes values ('second', v_row.code);
+  perform pg_temp.svc(format($q$select public.librum_author_link_settle(%L, true)::text$q$, v_row.code));
   v_out := pg_temp.svc(format($q$select count(*)::text from public.librum_author_link_open(%L)$q$, (select code from pg_temp.codes where k = 'first')));
   perform pg_temp.assert(v_out = '0', 'part5: the older link no longer opens');
   v_out := pg_temp.svc(format($q$select count(*)::text from public.librum_author_link_open(%L)$q$, v_row.code));
@@ -323,10 +326,13 @@ begin
   perform pg_temp.assert(v_out = '0', 'part5: an unknown email gets no row and no error');
   v_out := pg_temp.svc($q$select count(*)::text from public.librum_author_request_link(null)$q$);
   perform pg_temp.assert(v_out = '0', 'part5: no email: no row');
-  v_out := pg_temp.svc($q$select count(*)::text from public.librum_author_request_link('x@example.test')$q$);
-  perform pg_temp.assert(v_out = '1', 'part5: second request in the hour');
-  v_out := pg_temp.svc($q$select count(*)::text from public.librum_author_request_link('x@example.test')$q$);
-  perform pg_temp.assert(v_out = '1', 'part5: third request in the hour');
+  v_out := pg_temp.svc($q$select code from public.librum_author_request_link('x@example.test')$q$);
+  perform pg_temp.assert(v_out ~ '^[0-9a-f]{64}$', 'part5: second request in the hour');
+  perform pg_temp.svc(format($q$select public.librum_author_link_settle(%L, true)::text$q$, v_out));
+  v_out := pg_temp.svc($q$select code from public.librum_author_request_link('x@example.test')$q$);
+  perform pg_temp.assert(v_out ~ '^[0-9a-f]{64}$', 'part5: third request in the hour');
+  perform pg_temp.svc(format($q$select public.librum_author_link_settle(%L, true)::text$q$, v_out));
+  insert into pg_temp.codes values ('third', v_out);
   v_out := pg_temp.svc($q$select count(*)::text from public.librum_author_request_link('x@example.test')$q$);
   perform pg_temp.assert(v_out = '0', 'part5: the fourth in the hour gets nothing, silently');
   perform pg_temp.assert(
@@ -340,11 +346,18 @@ begin
   v_out := pg_temp.svc($q$select count(*)::text from public.librum_author_link_open(null)$q$);
   perform pg_temp.assert(v_out = '0', 'part5: no code opens nothing');
 
-  -- Expired: the newest link, moved 31 days back.
+  -- Expired (audit L1): the one working link, not revoked, opens until
+  -- its time is up, then nothing.
+  v_out := pg_temp.svc(format($q$select count(*)::text from public.librum_author_link_open(%L)$q$, (select code from pg_temp.codes where k = 'third')));
+  perform pg_temp.assert(v_out = '1', 'part5: the working link opens before it expires');
   update public.librum_author_links set expires_at = now() - interval '1 minute'
-   where librum_author_id = v_x and revoked_at is null;
-  v_out := pg_temp.svc(format($q$select count(*)::text from public.librum_author_link_open(%L)$q$, (select code from pg_temp.codes where k = 'second')));
-  perform pg_temp.assert(v_out in ('0'), 'part5: an expired link opens nothing');
+   where token_hash = encode(sha256(convert_to((select code from pg_temp.codes where k = 'third'), 'UTF8')), 'hex');
+  perform pg_temp.assert(
+    (select revoked_at is null from public.librum_author_links
+      where token_hash = encode(sha256(convert_to((select code from pg_temp.codes where k = 'third'), 'UTF8')), 'hex')),
+    'part5: the expired link is not revoked, so only the expiry stops it');
+  v_out := pg_temp.svc(format($q$select count(*)::text from public.librum_author_link_open(%L)$q$, (select code from pg_temp.codes where k = 'third')));
+  perform pg_temp.assert(v_out = '0', 'part5: an expired link opens nothing');
 end;
 $$;
 
@@ -409,13 +422,16 @@ begin
     v_out = 'P130 L1|-|1|0|0|0;P130 L1|ALL|4|0|199600|57385;P130 L2|-|0|2|0|0',
     'part6: X''s sales: ' || coalesce(v_out, 'null'));
 
-  -- Moving N1 off X: X has no sales; N3 given to X brings L3.
+  -- Moving N1 off X keeps its stamped sales with X (20261205120000,
+  -- fx1 a); N3 given to X brings L3's unstamped sale, at X's share on
+  -- its day (fx2 b).
   perform pg_temp.svc(format($q$select public.librum_author_name_unlink('e1300000-0000-4000-8000-0000000000f0', %L, 'e1302000-0000-4000-8000-000000000001')::text$q$, v_x));
   perform pg_temp.svc(format($q$select public.librum_author_name_link('e1300000-0000-4000-8000-0000000000f0', %L, 'e1302000-0000-4000-8000-000000000003')::text$q$, v_x));
   v_out := pg_temp.svc(format($q$
-    select string_agg(concat_ws('|', title, coalesce(currency, '-'), copies_sold, free_copies, sales_minor, share_minor), ';')
+    select string_agg(concat_ws('|', title, coalesce(currency, '-'), copies_sold, free_copies, sales_minor, share_minor), ';' order by title, currency nulls first)
       from public.librum_author_sales(%L)$q$, v_x));
-  perform pg_temp.assert(v_out = 'P130 L3|ALL|1|0|49900|19960', 'part6: sales follow the names: ' || coalesce(v_out, 'null'));
+  perform pg_temp.assert(v_out = 'P130 L1|-|1|0|0|0;P130 L1|ALL|4|0|199600|57385;P130 L2|-|0|2|0|0;P130 L3|ALL|1|0|49900|19960',
+    'part6: stamped sales stay, the unstamped L3 sale joins: ' || coalesce(v_out, 'null'));
 
   v_out := pg_temp.svc($q$select count(*)::text from public.librum_author_sales('e1309999-0000-4000-8000-000000000000')$q$);
   perform pg_temp.assert(v_out = '0', 'part6: an unknown author has no rows');

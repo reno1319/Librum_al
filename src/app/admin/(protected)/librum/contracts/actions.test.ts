@@ -31,8 +31,10 @@ vi.mock("@/lib/supabase/admin", () => ({
   }),
 }));
 const mockSendLink = vi.fn((_to: string, _details: unknown) => Promise.resolve(true));
+const mockSettle = vi.fn((_code: string, _sent: boolean) => Promise.resolve());
 vi.mock("@/lib/librum-author-emails", () => ({
   sendLibrumAuthorSalesLinkEmail: (to: string, details: unknown) => mockSendLink(to, details),
+  settleLibrumAuthorLink: (code: string, sent: boolean) => mockSettle(code, sent),
 }));
 
 const actions = await import("./actions");
@@ -170,6 +172,12 @@ describe("names, save and remove", () => {
     expect(to).toBe(`${PAGE}?error=${messages.LIBRUM_AUTHOR_STILL_HAS_NAMES}`);
   });
 
+  it("remove: an author with sales is refused (LBA05)", async () => {
+    mockRpc.mockReturnValue({ data: null, error: { message: "LBA05 author has sales" } });
+    const to = await target(actions.removeLibrumAuthorAction(ID));
+    expect(to).toBe(`${PAGE}?error=${messages.LIBRUM_AUTHOR_HAS_SALES}`);
+  });
+
   it("remove: back to Librum's books", async () => {
     mockRpc.mockReturnValue({ data: null, error: null });
     const to = await target(actions.removeLibrumAuthorAction(ID));
@@ -185,6 +193,9 @@ describe("sendLibrumAuthorLinkAction", () => {
     const to = await target(actions.sendLibrumAuthorLinkAction(ID));
     expect(mockMaybeSingle).toHaveBeenCalledWith("librum_author_new_link", { p_actor_id: "staff-1", p_librum_author_id: ID });
     expect(mockSendLink).toHaveBeenCalledWith("elira@example.test", { name: "Elira", code: LINK.code, expiresAt: LINK.expires_at });
+    // fx5 a: only once the email is sent do the older links stop.
+    expect(mockSettle).toHaveBeenCalledWith(LINK.code, true);
+    expect(mockSendLink.mock.invocationCallOrder[0]).toBeLessThan(mockSettle.mock.invocationCallOrder[0]);
     expect(to).toBe(`${PAGE}?success=${messages.LIBRUM_AUTHOR_LINK_SENT}`);
   });
 
@@ -192,6 +203,8 @@ describe("sendLibrumAuthorLinkAction", () => {
     mockMaybeSingle.mockReturnValue({ data: LINK, error: null });
     mockSendLink.mockResolvedValueOnce(false);
     const to = await target(actions.sendLibrumAuthorLinkAction(ID));
+    // fx5 a: the unsent link is dropped, the older ones keep working.
+    expect(mockSettle).toHaveBeenCalledWith(LINK.code, false);
     expect(to).toBe(`${PAGE}?error=${messages.LIBRUM_AUTHOR_LINK_NOT_SENT}`);
   });
 
@@ -199,6 +212,7 @@ describe("sendLibrumAuthorLinkAction", () => {
     mockMaybeSingle.mockReturnValue({ data: null, error: { message: "not authorized" } });
     const to = await target(actions.sendLibrumAuthorLinkAction(ID));
     expect(mockSendLink).not.toHaveBeenCalled();
+    expect(mockSettle).not.toHaveBeenCalled();
     expect(to).toBe(`${PAGE}?error=${messages.LIBRUM_AUTHOR_FAILED}`);
   });
 });
