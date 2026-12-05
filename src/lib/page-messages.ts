@@ -8,6 +8,17 @@
 import { AUTH_GENERIC_ERROR_MESSAGE } from "@/lib/auth-page-messages";
 
 export const PAGE_ERROR_MESSAGES: ReadonlySet<string> = new Set([
+  // PUB build 2 (2026-12-05): Admin > Librum's books > authors under
+  // contract (src/app/admin/(protected)/librum/contracts/messages.ts).
+  "A new link was made, but the email couldn’t be sent. Older links no longer work. Please try again.",
+  "Type the author’s name (up to 120 characters).",
+  "Type a valid email address.",
+  "Type the share as a percent from 0 to 100, for example 40 or 37,5.",
+  "Another author already has this email. Nothing was changed.",
+  "Only an Owner can set or change a share. Nothing was changed.",
+  "This author name already belongs to another author. Nothing was changed.",
+  "Take this author’s names off first. An author with names can’t be removed. Nothing was changed.",
+  "Couldn’t save. Nothing was changed. Please try again.",
   // PUB build 1 part 1 (2026-12-03): Admin > Librum's books and the
   // Librum editor.
   "botime@librum.al already has an account on Librum, so it can’t become the Librum account. Nothing was changed.",
@@ -463,6 +474,14 @@ export const PAGE_ERROR_MESSAGES: ReadonlySet<string> = new Set([
 ]);
 
 export const PAGE_SUCCESS_MESSAGES: ReadonlySet<string> = new Set([
+  // PUB build 2 (2026-12-05): authors under contract.
+  "The author is added.",
+  "The author’s name and email are saved.",
+  "The new share is saved. It applies to sales from now on.",
+  "The author name now belongs to this author.",
+  "The author name was taken off this author.",
+  "The author was removed.",
+  "The sales link was emailed. It works for 30 days, and older links stop working.",
   // PUB build 1 part 1 (2026-12-03): Admin > Librum's books.
   "The Librum account is made.",
   "The Librum account already exists.",
