@@ -9,7 +9,7 @@
 --
 -- * Snapshot: every table/view/sequence privilege and every column
 --   privilege that anon, authenticated and service_role hold in public
---   (MAINTAIN excluded) must equal the 352 rows below EXACTLY, both ways.
+--   (MAINTAIN excluded) must equal the 367 rows below EXACTLY, both ways.
 --   The rows are staging's real grants, read on 2026-10-22, which equal
 --   the old-default rebuild of schema.sql, plus PEOPLE-1's three
 --   account_suspensions rows (migration 20261023090000) and DOWNLOADS-1's
@@ -66,7 +66,11 @@
 --   20261128200000), plus REVIEW-EMAILS' nine rows for email_preferences,
 --   review_emails_start and review_request_emails and two column UPDATE
 --   rows on email_preferences (service_role only; migration
---   20261130210000). A relation with no
+--   20261130210000), plus PUB build 2's twelve rows for librum_authors,
+--   librum_author_names, librum_author_shares and librum_author_links
+--   (service_role SELECT only; migration 20261205100000), plus the PUB
+--   build 2 fixes' three rows for librum_author_sale_credits (service_role
+--   SELECT only; migration 20261205120000). A relation with no
 --   privilege for a role is a row with '-'.
 -- * Guard: anon holds no privilege at all (MAINTAIN included), checked
 --   as its effective privilege (PUBLIC and role membership count), on
@@ -255,6 +259,25 @@ insert into grant_contract_expected (kind, line) values
 ('rel','r librum_publisher_account | anon | -'),
 ('rel','r librum_publisher_account | authenticated | -'),
 ('rel','r librum_publisher_account | service_role | SELECT'),
+-- PUB build 2: authors under contract, their names, shares and sales
+-- links; read by the service role only, written only through the
+-- librum_author_* functions.
+('rel','r librum_authors | anon | -'),
+('rel','r librum_authors | authenticated | -'),
+('rel','r librum_authors | service_role | SELECT'),
+('rel','r librum_author_names | anon | -'),
+('rel','r librum_author_names | authenticated | -'),
+('rel','r librum_author_names | service_role | SELECT'),
+('rel','r librum_author_shares | anon | -'),
+('rel','r librum_author_shares | authenticated | -'),
+('rel','r librum_author_shares | service_role | SELECT'),
+('rel','r librum_author_links | anon | -'),
+('rel','r librum_author_links | authenticated | -'),
+('rel','r librum_author_links | service_role | SELECT'),
+-- PUB build 2 fixes: each sale's author and share, stamped when sold.
+('rel','r librum_author_sale_credits | anon | -'),
+('rel','r librum_author_sale_credits | authenticated | -'),
+('rel','r librum_author_sale_credits | service_role | SELECT'),
 ('rel','r blog_post_reactions | anon | -'),
 ('rel','r blog_post_reactions | authenticated | SELECT'),
 ('rel','r blog_post_reactions | service_role | -'),
@@ -481,8 +504,8 @@ declare
   v_diff text;
 begin
   select count(*) into v_expected from grant_contract_expected;
-  if v_expected <> 352 then
-    raise exception 'FAIL: part1: the snapshot must hold 352 rows, holds %', v_expected;
+  if v_expected <> 367 then
+    raise exception 'FAIL: part1: the snapshot must hold 367 rows, holds %', v_expected;
   end if;
 
   select string_agg(side || ' ' || kind || ' ' || line, E'\n' order by side, kind, line)

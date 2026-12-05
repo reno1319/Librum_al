@@ -222,6 +222,8 @@ describe("ACTION_LABELS / getActionLabel", () => {
       for (const m of sql.matchAll(/insert\s+into\s+(?:public\.)?admin_audit_log\b([^;]*)/gi)) {
         for (const lit of m[1].matchAll(/'([a-z_]+\.[a-z_]+)'/g)) written.add(lit[1]);
       }
+      // PUB build 2: the librum_author_* functions write through one helper.
+      for (const m of sql.matchAll(/librum_author_audit\([^,]+,\s*'([a-z_]+\.[a-z_]+)'/g)) written.add(m[1]);
     }
     const librumSource = readFileSync(join(__dirname, "..", "..", "..", "..", "lib", "librum-publisher.ts"), "utf8");
     const librumUnion = /export type LibrumStaffAction =([^;]*);/.exec(librumSource)?.[1] ?? "";
@@ -242,6 +244,9 @@ describe("ACTION_LABELS / getActionLabel", () => {
     expect(getActionLabel("librum.sale_saved")).toBe("Librum: sale saved");
     expect(getActionLabel("account.suspended")).toBe("Account suspended");
     expect(getActionLabel("libraria.reading_pick_deleted")).toBe("Libraria reading pick deleted");
+    // sw1 a (Renato 2026-12-05): "Send again" only puts the email back in
+    // line for the next morning send; it is not sent at the click.
+    expect(getActionLabel("preorder_email.send_again")).toBe("Pre-order email queued to send again");
     // Never an inherited object key.
     expect(getActionLabel("toString")).toBe("Admin action");
     for (const label of Object.values(MORE_ACTION_LABELS)) expect(label).not.toMatch(/^[a-z_]+\.[a-z_]+$/);
@@ -585,5 +590,39 @@ describe("book review audit events", () => {
     // BD15 P5b-2: changes to a book that stayed live.
     expect(formatAuditDetails("book.review_approved", { first_publication: false, live_update: true })).toBe("Live update");
     expect(formatAuditDetails("book.review_approved", { first_publication: false, live_update: "true" })).toBe("Live again");
+  });
+});
+
+// PUB build 2: authors under contract.
+describe("PUB build 2 audit rows", () => {
+  it("labels every librum.contract_* action", async () => {
+    const { getActionLabel } = await import("./audit-log-logic");
+    for (const action of [
+      "librum.contract_author_added",
+      "librum.contract_author_saved",
+      "librum.contract_share_set",
+      "librum.contract_name_linked",
+      "librum.contract_name_unlinked",
+      "librum.contract_author_removed",
+      "librum.contract_link_sent",
+    ]) {
+      expect(getActionLabel(action)).not.toBe("Admin action");
+    }
+  });
+
+  it("links an author's row to their Admin page", async () => {
+    const { resolveAuditTargetDisplay } = await import("./audit-log-logic");
+    expect(resolveAuditTargetDisplay("librum_authors", "c0000000-0000-4000-8000-000000000003")).toEqual({
+      label: "Librum author · c0000000",
+      href: "/admin/librum/contracts/c0000000-0000-4000-8000-000000000003",
+    });
+    expect(resolveAuditTargetDisplay("librum_authors", null)).toEqual({ label: "Librum author · unknown", href: null });
+  });
+
+  it("shows the share in percent", async () => {
+    const { formatAuditDetails } = await import("./audit-log-logic");
+    expect(formatAuditDetails("librum.contract_share_set", { share_bps: 3750 })).toBe("Share 37,5%");
+    expect(formatAuditDetails("librum.contract_author_added", { share_bps: 4000 })).toBe("Share 40%");
+    expect(formatAuditDetails("librum.contract_author_added", { share_bps: null })).toBeNull();
   });
 });

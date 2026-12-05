@@ -17,6 +17,8 @@ const publicDir = path.join(appDir, "(public)");
 const NOT_COUNTED_FOLDERS = [
   "account",
   "auth",
+  // PUB build 2: /botime/shitjet, an author's private sales pages.
+  "botime",
   "dashboard",
   // REVIEW-EMAILS: /email/vleresime, the review emails' off page.
   "email",

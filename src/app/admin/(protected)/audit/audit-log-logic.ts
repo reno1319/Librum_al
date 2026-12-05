@@ -240,7 +240,7 @@ export const MORE_ACTION_LABELS: Readonly<Record<string, string>> = {
   "libraria.reading_pick_saved": "Libraria reading pick saved",
   "libraria.reading_pick_deleted": "Libraria reading pick deleted",
   "preorder_email.handled": "Pre-order email marked handled",
-  "preorder_email.send_again": "Pre-order email sent again",
+  "preorder_email.send_again": "Pre-order email queued to send again",
   // PUB build 1 (record_librum_staff_action and the account itself).
   "librum.account_created": "Librum account created",
   "librum.book_created": "Librum: book created",
@@ -260,6 +260,14 @@ export const MORE_ACTION_LABELS: Readonly<Record<string, string>> = {
   "librum.preorder_date_moved": "Librum: pre-order date moved",
   "librum.sale_saved": "Librum: sale saved",
   "librum.sale_ended": "Librum: sale ended",
+  // PUB build 2 (librum_author_* functions, migration 20261205100000).
+  "librum.contract_author_added": "Librum: author under contract added",
+  "librum.contract_author_saved": "Librum: author's name and email saved",
+  "librum.contract_share_set": "Librum: author's share changed",
+  "librum.contract_name_linked": "Librum: author name given to an author",
+  "librum.contract_name_unlinked": "Librum: author name taken off an author",
+  "librum.contract_author_removed": "Librum: author under contract removed",
+  "librum.contract_link_sent": "Librum: sales link sent",
 };
 
 const UNKNOWN_ACTION_LABEL = "Admin action";
@@ -405,6 +413,14 @@ export function resolveActorFilterOptions(
 export function resolveAuditTargetDisplay(targetType: string, targetId: string | null): AuditTargetDisplay {
   const shortRef = shortAuditTargetRef(targetId);
 
+  // PUB build 2: an author under contract (not a filter option, so not
+  // in AUDIT_TARGET_TYPES): their Admin page.
+  if (targetType === "librum_authors") {
+    return {
+      label: `Librum author · ${shortRef}`,
+      href: targetId ? `/admin/librum/contracts/${targetId}` : null,
+    };
+  }
   if (!isValidAuditTargetType(targetType)) {
     return { label: `Unknown target · ${shortRef}`, href: null };
   }
@@ -472,6 +488,12 @@ export function formatAuditDetails(action: string, metadata: unknown): string | 
       return data.first_publication === true ? "First publication" : data.first_publication === false ? "Live again" : null;
     case "book.review_sent_back":
       return typeof data.reason === "string" ? takedownReasonLabel(data.reason) : null;
+    // PUB build 2: the share in percent (basis points stored).
+    case "librum.contract_author_added":
+    case "librum.contract_share_set":
+      return typeof data.share_bps === "number" && Number.isInteger(data.share_bps)
+        ? `Share ${String(data.share_bps / 100).replace(".", ",")}%`
+        : null;
     default:
       return null;
   }

@@ -25662,6 +25662,16 @@ begin
   if not public.staff_has_permission('catalog.feature') then
     raise exception 'not authorized';
   end if;
+  -- SF3N1 (migration 20261205140000): a Librum book's sale is set only
+  -- in the Librum editor.
+  if exists (
+    select 1 from public.books b
+      join public.librum_publisher_account a on a.profile_id = b.author_id
+     where b.id = p_book_id
+     for update of b
+  ) then
+    return 'not_found';
+  end if;
   v_result := public.book_sale_save(p_book_id, p_sale_price_all, p_first_day, p_last_day, 'staff', v_actor_id);
   if v_result = 'ok' then
     insert into public.admin_audit_log (actor_id, action, target_type, target_id, metadata)
@@ -27173,3 +27183,642 @@ revoke all on function public.refuse_librum_account_suspension() from public, an
 create trigger account_suspensions_refuse_librum_account
   before insert on public.account_suspensions
   for each row execute function public.refuse_librum_account_suspension();
+
+-- ============================================================
+-- LIBRUM AUTHORS (migration 20261205100000, PUB build 2, Renato
+-- 2026-12-05, pf1-pf4, b2q1 a, b2q2 a, pb2 a): the authors Librum
+-- publishes under contract, their share (Owner only, later sales only),
+-- their author names and their private 30-day sales link. See the
+-- migration.
+-- ============================================================
+-- ------------------------------------------------------------
+-- 1. Tables
+-- ------------------------------------------------------------
+create table public.librum_authors (
+  id uuid primary key default gen_random_uuid(),
+  name text not null
+    constraint librum_authors_name_check
+    check (char_length(name) between 1 and 120 and name = btrim(name)),
+  email text not null
+    constraint librum_authors_email_check
+    check (char_length(email) between 3 and 254 and email = lower(btrim(email)) and email like '%_@_%'),
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  constraint librum_authors_email_key unique (email)
+);
+
+alter table public.librum_authors enable row level security;
+revoke all on table public.librum_authors from public, anon, authenticated, service_role;
+grant select on table public.librum_authors to service_role;
+
+-- One author name belongs to at most one author.
+create table public.librum_author_names (
+  pen_name_id uuid primary key references public.pen_names(id) on delete cascade,
+  librum_author_id uuid not null references public.librum_authors(id) on delete restrict,
+  created_at timestamptz not null default now()
+);
+
+create index librum_author_names_author_idx on public.librum_author_names (librum_author_id);
+alter table public.librum_author_names enable row level security;
+revoke all on table public.librum_author_names from public, anon, authenticated, service_role;
+grant select on table public.librum_author_names to service_role;
+
+-- Every share an author has had; the one in force for a sale is the
+-- newest with effective_from at or before the sale.
+create table public.librum_author_shares (
+  id uuid primary key default gen_random_uuid(),
+  librum_author_id uuid not null references public.librum_authors(id) on delete cascade,
+  share_bps integer not null
+    constraint librum_author_shares_share_bps_check check (share_bps between 0 and 10000),
+  effective_from timestamptz not null default now(),
+  set_by uuid references public.profiles(id) on delete set null
+);
+
+create index librum_author_shares_author_idx on public.librum_author_shares (librum_author_id, effective_from desc);
+alter table public.librum_author_shares enable row level security;
+revoke all on table public.librum_author_shares from public, anon, authenticated, service_role;
+grant select on table public.librum_author_shares to service_role;
+
+-- Sales links: only the sha256 of the code is kept. sent_by is the staff
+-- member who pressed "Send link", null when the author asked for it.
+create table public.librum_author_links (
+  id uuid primary key default gen_random_uuid(),
+  librum_author_id uuid not null references public.librum_authors(id) on delete cascade,
+  token_hash text not null
+    constraint librum_author_links_token_hash_check check (token_hash ~ '^[0-9a-f]{64}$'),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  sent_by uuid references public.profiles(id) on delete set null,
+  revoked_at timestamptz,
+  constraint librum_author_links_token_hash_key unique (token_hash)
+);
+
+create index librum_author_links_author_idx on public.librum_author_links (librum_author_id, created_at desc);
+alter table public.librum_author_links enable row level security;
+revoke all on table public.librum_author_links from public, anon, authenticated, service_role;
+grant select on table public.librum_author_links to service_role;
+
+-- PUB build 2 fixes (migration 20261205120000): every sale of a Librum
+-- book stamped with its author and share (see the migration).
+create table public.librum_author_sale_credits (
+  purchase_id uuid primary key references public.purchases(id) on delete cascade,
+  librum_author_id uuid not null references public.librum_authors(id) on delete restrict,
+  share_bps integer not null
+    constraint librum_author_sale_credits_share_bps_check check (share_bps between 0 and 10000),
+  sold_at timestamptz not null,
+  credited_at timestamptz not null default now(),
+  how text not null
+    constraint librum_author_sale_credits_how_check check (how in ('sale', 'name_linked', 'existing'))
+);
+
+create index librum_author_sale_credits_author_idx on public.librum_author_sale_credits (librum_author_id);
+alter table public.librum_author_sale_credits enable row level security;
+revoke all on table public.librum_author_sale_credits from public, anon, authenticated, service_role;
+grant select on table public.librum_author_sale_credits to service_role;
+
+-- The share of one author at one moment: the newest with effective_from
+-- at or before it, 0 before any.
+create function public.librum_author_share_at(p_librum_author_id uuid, p_at timestamptz)
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((
+    select sh.share_bps from public.librum_author_shares sh
+     where sh.librum_author_id = p_librum_author_id and sh.effective_from <= p_at
+     order by sh.effective_from desc
+     limit 1), 0);
+$$;
+
+revoke all on function public.librum_author_share_at(uuid, timestamptz) from public, anon, authenticated, service_role;
+
+-- ------------------------------------------------------------
+-- 2. Staff changes
+-- ------------------------------------------------------------
+-- Owner or Admin (the app's books.review); p_owner_only: Owner.
+create function public.librum_author_assert_staff(p_actor_id uuid, p_owner_only boolean)
+returns void
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if p_actor_id is null
+     or not exists (select 1 from public.staff_members sm
+                     where sm.user_id = p_actor_id
+                       and sm.role = any (case when p_owner_only then array['owner'] else array['owner', 'admin'] end))
+  then
+    if p_owner_only and exists (select 1 from public.staff_members sm
+                                 where sm.user_id = p_actor_id and sm.role = 'admin') then
+      raise exception 'LBA02 only an Owner can set a share';
+    end if;
+    raise exception 'not authorized';
+  end if;
+end;
+$$;
+
+revoke all on function public.librum_author_assert_staff(uuid, boolean) from public, anon, authenticated, service_role;
+
+create function public.librum_author_audit(p_actor_id uuid, p_action text, p_author_id uuid, p_metadata jsonb)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.admin_audit_log (actor_id, action, target_type, target_id, metadata)
+  values (p_actor_id, p_action, 'librum_authors', p_author_id, coalesce(p_metadata, '{}'::jsonb));
+$$;
+
+revoke all on function public.librum_author_audit(uuid, text, uuid, jsonb) from public, anon, authenticated, service_role;
+
+create function public.librum_author_add(p_actor_id uuid, p_name text, p_email text, p_share_bps integer)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  perform public.librum_author_assert_staff(p_actor_id, false);
+  -- Only an Owner gives a share; an Admin adds the author without one.
+  if p_share_bps is not null then
+    perform public.librum_author_assert_staff(p_actor_id, true);
+  end if;
+  if exists (select 1 from public.librum_authors la where la.email = lower(btrim(p_email))) then
+    raise exception 'LBA01 email already used by another author';
+  end if;
+
+  insert into public.librum_authors (name, email, created_by)
+  values (btrim(p_name), lower(btrim(p_email)), p_actor_id)
+  returning id into v_id;
+
+  if p_share_bps is not null then
+    insert into public.librum_author_shares (librum_author_id, share_bps, set_by)
+    values (v_id, p_share_bps, p_actor_id);
+  end if;
+
+  perform public.librum_author_audit(p_actor_id, 'librum.contract_author_added', v_id,
+    jsonb_build_object('name', btrim(p_name), 'share_bps', p_share_bps));
+  return v_id;
+exception
+  when unique_violation then
+    raise exception 'LBA01 email already used by another author';
+end;
+$$;
+
+revoke all on function public.librum_author_add(uuid, text, text, integer) from public, anon, authenticated, service_role;
+grant execute on function public.librum_author_add(uuid, text, text, integer) to service_role;
+
+create function public.librum_author_save(p_actor_id uuid, p_librum_author_id uuid, p_name text, p_email text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_old_email text;
+  v_revoked integer := 0;
+begin
+  perform public.librum_author_assert_staff(p_actor_id, false);
+  if exists (select 1 from public.librum_authors la
+              where la.email = lower(btrim(p_email)) and la.id <> p_librum_author_id) then
+    raise exception 'LBA01 email already used by another author';
+  end if;
+  select la.email into v_old_email from public.librum_authors la where la.id = p_librum_author_id for update;
+  if not found then
+    raise exception 'no author for this id';
+  end if;
+  update public.librum_authors
+     set name = btrim(p_name), email = lower(btrim(p_email))
+   where id = p_librum_author_id;
+  if v_old_email <> lower(btrim(p_email)) then
+    update public.librum_author_links l
+       set revoked_at = pg_catalog.clock_timestamp()
+     where l.librum_author_id = p_librum_author_id and l.revoked_at is null;
+    get diagnostics v_revoked = row_count;
+  end if;
+  perform public.librum_author_audit(p_actor_id, 'librum.contract_author_saved', p_librum_author_id,
+    jsonb_build_object('name', btrim(p_name), 'email_changed', v_old_email <> lower(btrim(p_email)), 'links_stopped', v_revoked));
+exception
+  when unique_violation then
+    raise exception 'LBA01 email already used by another author';
+end;
+$$;
+
+revoke all on function public.librum_author_save(uuid, uuid, text, text) from public, anon, authenticated, service_role;
+grant execute on function public.librum_author_save(uuid, uuid, text, text) to service_role;
+
+create function public.librum_author_set_share(p_actor_id uuid, p_librum_author_id uuid, p_share_bps integer)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform public.librum_author_assert_staff(p_actor_id, true);
+  if p_share_bps is null then
+    raise exception 'missing share';
+  end if;
+  perform 1 from public.librum_authors la where la.id = p_librum_author_id for update;
+  if not found then
+    raise exception 'no author for this id';
+  end if;
+  -- Applies from now on; earlier sales keep the share of their day.
+  insert into public.librum_author_shares (librum_author_id, share_bps, effective_from, set_by)
+  values (p_librum_author_id, p_share_bps, pg_catalog.clock_timestamp(), p_actor_id);
+  perform public.librum_author_audit(p_actor_id, 'librum.contract_share_set', p_librum_author_id,
+    jsonb_build_object('share_bps', p_share_bps));
+end;
+$$;
+
+revoke all on function public.librum_author_set_share(uuid, uuid, integer) from public, anon, authenticated, service_role;
+grant execute on function public.librum_author_set_share(uuid, uuid, integer) to service_role;
+
+create function public.librum_author_name_link(p_actor_id uuid, p_librum_author_id uuid, p_pen_name_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_owner uuid;
+  v_claimed integer;
+begin
+  perform public.librum_author_assert_staff(p_actor_id, false);
+  -- Lock order (audit PUBBUILD2-FIX r1 F-1): the name first, then the
+  -- author, the same order a sale's stamp takes them (the trigger locks
+  -- the book's name, then the stamp's foreign key locks the author FOR
+  -- KEY SHARE). The author is locked FOR NO KEY UPDATE, which a sale's
+  -- key-share lock never waits for, so a purchase saving several books
+  -- under several names can't deadlock with this; it still waits for
+  -- librum_author_remove (FOR UPDATE). Sales being saved for this name
+  -- wait, or are seen below.
+  perform 1 from public.pen_names pn where pn.id = p_pen_name_id for update;
+  perform 1 from public.librum_authors la where la.id = p_librum_author_id for no key update;
+  if not found then
+    raise exception 'no author for this id';
+  end if;
+  -- Only one of the Librum account's own names, never its "Librum" name.
+  if not exists (
+    select 1 from public.pen_names pn
+      join public.librum_publisher_account a on a.profile_id = pn.author_id
+     where pn.id = p_pen_name_id and not pn.is_default
+  ) then
+    raise exception 'not a Librum author name';
+  end if;
+  select ln.librum_author_id into v_owner from public.librum_author_names ln where ln.pen_name_id = p_pen_name_id for update;
+  if found then
+    if v_owner = p_librum_author_id then
+      return;
+    end if;
+    raise exception 'LBA03 name belongs to another author';
+  end if;
+  insert into public.librum_author_names (pen_name_id, librum_author_id) values (p_pen_name_id, p_librum_author_id);
+
+  -- fx2 b: unstamped sales of the books under this name join this author.
+  insert into public.librum_author_sale_credits (purchase_id, librum_author_id, share_bps, sold_at, how)
+  select p.id, p_librum_author_id, public.librum_author_share_at(p_librum_author_id, p.created_at), p.created_at, 'name_linked'
+    from public.purchases p
+    join public.books b on b.id = p.book_id
+    join public.librum_publisher_account a on a.profile_id = b.author_id
+   where b.pen_name_id = p_pen_name_id
+     and not exists (select 1 from public.librum_author_sale_credits c where c.purchase_id = p.id)
+  on conflict (purchase_id) do nothing;
+  get diagnostics v_claimed = row_count;
+
+  perform public.librum_author_audit(p_actor_id, 'librum.contract_name_linked', p_librum_author_id,
+    jsonb_build_object('pen_name_id', p_pen_name_id, 'earlier_sales_joined', v_claimed));
+exception
+  when unique_violation then
+    raise exception 'LBA03 name belongs to another author';
+end;
+$$;
+
+revoke all on function public.librum_author_name_link(uuid, uuid, uuid) from public, anon, authenticated, service_role;
+grant execute on function public.librum_author_name_link(uuid, uuid, uuid) to service_role;
+
+create function public.librum_author_name_unlink(p_actor_id uuid, p_librum_author_id uuid, p_pen_name_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform public.librum_author_assert_staff(p_actor_id, false);
+  -- Sales being saved for this name finish first (and stay this
+  -- author's) or wait and find the name free.
+  perform 1 from public.pen_names pn where pn.id = p_pen_name_id for update;
+  delete from public.librum_author_names ln
+   where ln.pen_name_id = p_pen_name_id and ln.librum_author_id = p_librum_author_id;
+  if not found then
+    raise exception 'name not on this author';
+  end if;
+  perform public.librum_author_audit(p_actor_id, 'librum.contract_name_unlinked', p_librum_author_id,
+    jsonb_build_object('pen_name_id', p_pen_name_id));
+end;
+$$;
+
+revoke all on function public.librum_author_name_unlink(uuid, uuid, uuid) from public, anon, authenticated, service_role;
+grant execute on function public.librum_author_name_unlink(uuid, uuid, uuid) to service_role;
+
+create function public.librum_author_remove(p_actor_id uuid, p_librum_author_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_name text;
+begin
+  perform public.librum_author_assert_staff(p_actor_id, false);
+  select la.name into v_name from public.librum_authors la where la.id = p_librum_author_id for update;
+  if not found then
+    raise exception 'no author for this id';
+  end if;
+  if exists (select 1 from public.librum_author_names ln where ln.librum_author_id = p_librum_author_id) then
+    raise exception 'LBA04 author still has names';
+  end if;
+  -- Their sales history is kept for ever.
+  if exists (select 1 from public.librum_author_sale_credits c where c.librum_author_id = p_librum_author_id) then
+    raise exception 'LBA05 author has sales';
+  end if;
+  delete from public.librum_authors where id = p_librum_author_id;
+  perform public.librum_author_audit(p_actor_id, 'librum.contract_author_removed', p_librum_author_id,
+    jsonb_build_object('name', v_name));
+end;
+$$;
+
+revoke all on function public.librum_author_remove(uuid, uuid) from public, anon, authenticated, service_role;
+grant execute on function public.librum_author_remove(uuid, uuid) to service_role;
+
+-- ------------------------------------------------------------
+-- 3. Sales links
+-- ------------------------------------------------------------
+-- A new 30-day link for one author; their older links stop working.
+-- Returns the code (only here, for the email) and where it goes.
+create function public.librum_author_issue_link(p_librum_author_id uuid, p_sent_by uuid)
+returns table (code text, email text, name text, expires_at timestamptz)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_code text := public.gift_new_token();
+  v_expires timestamptz := pg_catalog.clock_timestamp() + interval '30 days';
+begin
+  insert into public.librum_author_links (librum_author_id, token_hash, expires_at, sent_by)
+  values (p_librum_author_id, public.gift_token_hash(v_code), v_expires, p_sent_by);
+  return query
+    select v_code, la.email, la.name, v_expires from public.librum_authors la where la.id = p_librum_author_id;
+end;
+$$;
+
+revoke all on function public.librum_author_issue_link(uuid, uuid) from public, anon, authenticated, service_role;
+
+create function public.librum_author_new_link(p_actor_id uuid, p_librum_author_id uuid)
+returns table (code text, email text, name text, expires_at timestamptz)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform public.librum_author_assert_staff(p_actor_id, false);
+  perform 1 from public.librum_authors la where la.id = p_librum_author_id for update;
+  if not found then
+    raise exception 'no author for this id';
+  end if;
+  perform public.librum_author_audit(p_actor_id, 'librum.contract_link_sent', p_librum_author_id, '{}'::jsonb);
+  return query select * from public.librum_author_issue_link(p_librum_author_id, p_actor_id);
+end;
+$$;
+
+revoke all on function public.librum_author_new_link(uuid, uuid) from public, anon, authenticated, service_role;
+grant execute on function public.librum_author_new_link(uuid, uuid) to service_role;
+
+-- The author's request page. No row (and no error) when the email is
+-- nobody's or the author already asked 3 times in the last hour, so the
+-- page answers the same either way.
+create function public.librum_author_request_link(p_email text)
+returns table (code text, email text, name text, expires_at timestamptz)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  -- One request at a time, so the total can't be passed by requests
+  -- arriving together. Taken before any row lock.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('public.librum_author_request_link'));
+  select la.id into v_id from public.librum_authors la
+   where la.email = lower(btrim(coalesce(p_email, '')))
+   for update;
+  if not found then
+    return;
+  end if;
+  if (select count(*) from public.librum_author_links l
+       where l.librum_author_id = v_id and l.sent_by is null
+         and l.created_at > pg_catalog.clock_timestamp() - interval '1 hour') >= 3 then
+    return;
+  end if;
+  if (select count(*) from public.librum_author_links l
+       where l.sent_by is null
+         and l.created_at > pg_catalog.clock_timestamp() - interval '24 hours') >= 20 then
+    return;
+  end if;
+  return query select * from public.librum_author_issue_link(v_id, null);
+end;
+$$;
+
+revoke all on function public.librum_author_request_link(text) from public, anon, authenticated, service_role;
+grant execute on function public.librum_author_request_link(text) to service_role;
+
+-- ------------------------------------------------------------
+-- 4. Opening a link
+-- ------------------------------------------------------------
+create function public.librum_author_link_open(p_code text)
+returns table (librum_author_id uuid, name text, share_bps integer, share_from timestamptz, expires_at timestamptz)
+language sql
+volatile
+security definer
+set search_path = ''
+as $$
+  select la.id, la.name, s.share_bps, s.effective_from, l.expires_at
+    from public.librum_author_links l
+    join public.librum_authors la on la.id = l.librum_author_id
+    left join lateral (
+      select sh.share_bps, sh.effective_from
+        from public.librum_author_shares sh
+       where sh.librum_author_id = la.id and sh.effective_from <= pg_catalog.clock_timestamp()
+       order by sh.effective_from desc
+       limit 1
+    ) s on true
+   where p_code is not null
+     and p_code ~ '^[0-9a-f]{64}$'
+     and l.token_hash = public.gift_token_hash(p_code)
+     and l.revoked_at is null
+     and l.expires_at > pg_catalog.clock_timestamp();
+$$;
+
+revoke all on function public.librum_author_link_open(text) from public, anon, authenticated, service_role;
+grant execute on function public.librum_author_link_open(text) to service_role;
+
+-- ------------------------------------------------------------
+-- 5. Sales
+-- ------------------------------------------------------------
+-- One row per book (of the Librum account, under one of the author's
+-- names) and currency. A copy with amount 0 is a free copy (currency
+-- null). Refunded and lost-disputed copies are left out, like the
+-- author Sales page. A paid copy whose currency can't be established is
+-- counted as sold but left out of every money figure (currency null),
+-- like the Sales page. Share per copy: the percent in force at the
+-- copy's time, rounded to the nearest minor unit; 0 before any share
+-- was set.
+create function public.librum_author_sales(p_librum_author_id uuid)
+returns table (
+  book_id uuid,
+  title text,
+  currency text,
+  copies_sold integer,
+  free_copies integer,
+  sales_minor bigint,
+  share_minor bigint
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with copies as (
+    select b.id as book_id, b.title, p.amount_cents, c.share_bps,
+           case when p.amount_cents > 0 and cp.currency_state = 'resolved' then cp.currency end as currency
+      from public.librum_author_sale_credits c
+      join public.purchases p on p.id = c.purchase_id
+      join public.books b on b.id = p.book_id
+      left join lateral public.purchase_currency_provenance(p.stripe_payment_intent_id, p.amount_cents) cp on true
+     where c.librum_author_id = p_librum_author_id
+       and p.refunded_at is null
+       and not (
+         p.stripe_payment_intent_id is not null
+         and exists (select 1 from public.payment_disputes d
+                      where d.status = 'lost' and d.stripe_payment_intent_id = p.stripe_payment_intent_id)
+       )
+  )
+  select pr.book_id, pr.title, pr.currency,
+         (count(*) filter (where pr.amount_cents > 0))::integer,
+         (count(*) filter (where pr.amount_cents <= 0))::integer,
+         coalesce(sum(pr.amount_cents) filter (where pr.currency is not null), 0)::bigint,
+         coalesce(sum(round(pr.amount_cents::numeric * pr.share_bps / 10000)) filter (where pr.currency is not null), 0)::bigint
+    from copies pr
+   group by pr.book_id, pr.title, pr.currency
+   order by pr.title, pr.book_id, pr.currency nulls first;
+$$;
+
+revoke all on function public.librum_author_sales(uuid) from public, anon, authenticated, service_role;
+grant execute on function public.librum_author_sales(uuid) to service_role;
+
+-- ============================================================
+-- PUB build 2 fixes (migration 20261205120000_librum_author_sales_fixes,
+-- Renato 2026-12-05 fx1 a, fx2 b, fx3 a, fx4 a, fx5 a): sale stamps
+-- trigger and link settle. Same statements and reasoning as the migration.
+-- ============================================================
+
+-- Stamps a sale as it is saved. The book's name row is locked (key
+-- share) before the name's author is read, and librum_author_name_link /
+-- _unlink lock it for update, so a sale saved while a name is being given
+-- or taken off is either stamped by this trigger or found unstamped by
+-- name_link, never lost between the two.
+create function public.librum_author_credit_purchase()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_pen uuid;
+  v_author uuid;
+  v_at timestamptz;
+begin
+  if tg_op = 'UPDATE' and not (
+       new.book_id is distinct from old.book_id
+    or new.amount_cents is distinct from old.amount_cents
+    or new.stripe_payment_intent_id is distinct from old.stripe_payment_intent_id
+    or new.stripe_checkout_session_id is distinct from old.stripe_checkout_session_id
+    or (old.refunded_at is not null and new.refunded_at is null)
+  ) then
+    return null;
+  end if;
+
+  v_at := case when tg_op = 'INSERT' then new.created_at else pg_catalog.now() end;
+
+  if tg_op = 'UPDATE' then
+    delete from public.librum_author_sale_credits c where c.purchase_id = new.id;
+  end if;
+
+  select b.pen_name_id into v_pen
+    from public.books b
+    join public.librum_publisher_account a on a.profile_id = b.author_id
+   where b.id = new.book_id;
+  if v_pen is null then
+    return null;
+  end if;
+
+  perform 1 from public.pen_names pn where pn.id = v_pen for key share;
+  select ln.librum_author_id into v_author from public.librum_author_names ln where ln.pen_name_id = v_pen;
+  if v_author is null then
+    return null;
+  end if;
+
+  insert into public.librum_author_sale_credits (purchase_id, librum_author_id, share_bps, sold_at, how)
+  values (new.id, v_author, public.librum_author_share_at(v_author, v_at), v_at, 'sale')
+  on conflict (purchase_id) do nothing;
+  return null;
+end;
+$$;
+
+revoke all on function public.librum_author_credit_purchase() from public, anon, authenticated, service_role;
+
+create trigger purchases_librum_author_credit
+  after insert or update on public.purchases
+  for each row
+  execute function public.librum_author_credit_purchase();
+
+-- After the email: sent -> every other link of the author stops; not
+-- sent -> this link is deleted (nobody has it) and the older ones keep
+-- working. A link already turned off (the email was changed meanwhile)
+-- or unknown: nothing happens.
+create function public.librum_author_link_settle(p_code text, p_sent boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_link record;
+begin
+  if p_code is null or p_code !~ '^[0-9a-f]{64}$' or p_sent is null then
+    return;
+  end if;
+  select l.id, l.librum_author_id into v_link
+    from public.librum_author_links l
+   where l.token_hash = public.gift_token_hash(p_code) and l.revoked_at is null;
+  if not found then
+    return;
+  end if;
+  perform 1 from public.librum_authors la where la.id = v_link.librum_author_id for update;
+  if p_sent then
+    update public.librum_author_links l
+       set revoked_at = pg_catalog.clock_timestamp()
+     where l.librum_author_id = v_link.librum_author_id and l.id <> v_link.id and l.revoked_at is null;
+  else
+    delete from public.librum_author_links l where l.id = v_link.id and l.revoked_at is null;
+  end if;
+end;
+$$;
+
+revoke all on function public.librum_author_link_settle(text, boolean) from public, anon, authenticated, service_role;
+grant execute on function public.librum_author_link_settle(text, boolean) to service_role;

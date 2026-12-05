@@ -12,6 +12,8 @@ import { LIBRUM_ACCOUNT_EMAIL, readLibrumAccount } from "@/lib/librum-publisher"
 import { pendingReview, readReviewSnapshots } from "@/lib/book-reviews";
 import { createLibrumAuthorName } from "@/app/(public)/dashboard/pen-names/actions";
 import { createLibrumAccountAction } from "./actions";
+import { addLibrumAuthorAction } from "./contracts/actions";
+import { formatSharePercent, LIBRUM_AUTHOR_EMAIL_MAX, LIBRUM_AUTHOR_NAME_MAX } from "@/lib/librum-authors";
 
 export const metadata: Metadata = {
   title: "Librum's books",
@@ -34,6 +36,11 @@ type LibrumBookRow = {
 };
 
 type LibrumNameRow = { id: string; name: string; is_default: boolean };
+
+// PUB build 2: the authors Librum publishes under contract.
+type ContractRow = { id: string; name: string; email: string };
+type ContractNameRow = { pen_name_id: string; librum_author_id: string };
+type ContractShareRow = { librum_author_id: string; share_bps: number; effective_from: string };
 
 const STATE_CHIP: Record<string, string> = {
   Draft: "bg-[#fbf0d8] text-[#806510]",
@@ -65,9 +72,12 @@ export default async function LibrumBooksPage({
   let names: LibrumNameRow[] = [];
   let books: LibrumBookRow[] = [];
   let inReview = new Set<string>();
+  let contracts: ContractRow[] = [];
+  let contractNames: ContractNameRow[] = [];
+  let contractShares: ContractShareRow[] = [];
   let readFailed = account.kind === "unavailable";
   if (account.kind === "present") {
-    const [namesRead, booksRead] = await Promise.all([
+    const [namesRead, booksRead, contractsRead, contractNamesRead, sharesRead] = await Promise.all([
       admin
         .from("pen_names")
         .select("id, name, is_default")
@@ -80,12 +90,23 @@ export default async function LibrumBooksPage({
         .eq("author_id", account.profileId)
         .order("created_at", { ascending: false })
         .returns<LibrumBookRow[]>(),
+      admin.from("librum_authors").select("id, name, email").order("name").returns<ContractRow[]>(),
+      admin.from("librum_author_names").select("pen_name_id, librum_author_id").returns<ContractNameRow[]>(),
+      admin
+        .from("librum_author_shares")
+        .select("librum_author_id, share_bps, effective_from")
+        .lte("effective_from", new Date().toISOString())
+        .order("effective_from", { ascending: false })
+        .returns<ContractShareRow[]>(),
     ]);
-    if (namesRead.error || booksRead.error) {
+    if (namesRead.error || booksRead.error || contractsRead.error || contractNamesRead.error || sharesRead.error) {
       readFailed = true;
     } else {
       names = (namesRead.data ?? []).filter((n) => !n.is_default);
       books = booksRead.data ?? [];
+      contracts = contractsRead.data ?? [];
+      contractNames = contractNamesRead.data ?? [];
+      contractShares = sharesRead.data ?? [];
       const reviews = await readReviewSnapshots(admin, books.map((b) => b.id));
       if (reviews.ok) {
         inReview = new Set(books.filter((b) => pendingReview(reviews.byBook.get(b.id) ?? []) !== null).map((b) => b.id));
@@ -97,6 +118,24 @@ export default async function LibrumBooksPage({
   const nameById = new Map(names.map((n) => [n.id, n.name]));
   const bookCount = new Map<string, number>();
   for (const b of books) bookCount.set(b.pen_name_id, (bookCount.get(b.pen_name_id) ?? 0) + 1);
+  // Newest share already in force, per author (rows come newest first).
+  const shareByContract = new Map<string, number>();
+  for (const row of contractShares) {
+    if (!shareByContract.has(row.librum_author_id)) shareByContract.set(row.librum_author_id, row.share_bps);
+  }
+  const namesByContract = new Map<string, string[]>();
+  const contractByName = new Map<string, string>();
+  for (const row of contractNames) {
+    const name = nameById.get(row.pen_name_id);
+    if (!name) continue;
+    contractByName.set(row.pen_name_id, row.librum_author_id);
+    namesByContract.set(row.librum_author_id, [...(namesByContract.get(row.librum_author_id) ?? []), name]);
+  }
+  const booksByContract = new Map<string, number>();
+  for (const [penNameId, contractId] of contractByName) {
+    booksByContract.set(contractId, (booksByContract.get(contractId) ?? 0) + (bookCount.get(penNameId) ?? 0));
+  }
+  const isOwner = staff.role === "owner";
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 md:px-10 md:py-9">
@@ -134,6 +173,84 @@ export default async function LibrumBooksPage({
 
       {account.kind === "present" && !readFailed && (
         <>
+          <section aria-labelledby="librum-contracts" className="rounded-card border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 id="librum-contracts" className="font-serif text-xl text-primary">
+                Authors under contract · {contracts.length}
+              </h2>
+              <p className="text-sm text-muted">
+                The real people behind the author names: their email, their share of each sale, and their private
+                sales page. Only an Owner sets or changes a share.
+              </p>
+            </div>
+            {contracts.length > 0 && (
+              <ul className="flex flex-col">
+                {contracts.map((c) => {
+                  const share = shareByContract.get(c.id);
+                  const penNames = namesByContract.get(c.id) ?? [];
+                  const count = booksByContract.get(c.id) ?? 0;
+                  return (
+                    <li key={c.id} className="border-t border-border first:border-t-0">
+                      <Link
+                        href={`/admin/librum/contracts/${c.id}`}
+                        className="focus-ring flex min-h-11 flex-col gap-1 px-4 py-3 hover:bg-surface-hover sm:flex-row sm:items-center sm:gap-4"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block break-words font-semibold text-primary">{c.name}</span>
+                          <span className="block break-all text-sm text-muted">{c.email}</span>
+                        </span>
+                        <span className="min-w-0 text-sm text-muted sm:w-56">
+                          {penNames.length > 0 ? penNames.join(", ") : "No author name yet"}
+                        </span>
+                        <span className="flex items-center gap-3 text-sm sm:w-48 sm:justify-end">
+                          <span className="font-semibold text-foreground">
+                            {share === undefined ? "Share not set" : `${formatSharePercent(share)} share`}
+                          </span>
+                          <span className="text-muted">
+                            {count} {count === 1 ? "book" : "books"}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <form
+              action={addLibrumAuthorAction}
+              className="grid gap-2 border-t border-border px-4 py-3 sm:grid-cols-[1fr_1fr_8rem_auto] sm:items-end"
+            >
+              <label className="flex flex-col gap-1 text-sm">
+                Name
+                <input name="name" type="text" required maxLength={LIBRUM_AUTHOR_NAME_MAX} className={formControlClasses} />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                Email
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  maxLength={LIBRUM_AUTHOR_EMAIL_MAX}
+                  className={formControlClasses}
+                />
+              </label>
+              {isOwner ? (
+                <label className="flex flex-col gap-1 text-sm">
+                  Share (%)
+                  <input name="share" type="text" inputMode="decimal" required placeholder="40" className={formControlClasses} />
+                </label>
+              ) : (
+                <p className="text-sm text-muted sm:pb-3">An Owner sets the share.</p>
+              )}
+              <button
+                type="submit"
+                className={buttonClasses("outline", "md", "min-h-11 self-start rounded-full sm:self-auto")}
+              >
+                Add author
+              </button>
+            </form>
+          </section>
+
           <section aria-labelledby="librum-names" className="rounded-card border border-border bg-surface">
             <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border px-4 py-3">
               <div>

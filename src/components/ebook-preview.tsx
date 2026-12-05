@@ -56,6 +56,8 @@ type Selection = { paragraph: number; text: string; action: TapAction | null; no
 
 const SCOPE_CLASS = "librum-ebook-preview";
 const LIST_STEP = 40;
+// The blocks of the book text a click (or Enter) can pick.
+const LINE_SELECTOR = "p, h1, h2, h3, h4, li, blockquote";
 
 export function EbookPreview({
   build,
@@ -100,6 +102,14 @@ export function EbookPreview({
   const [focusPara, setFocusPara] = useState<number | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const readerRef = useRef<HTMLDivElement>(null);
+  // Keyboard (kb1 a, Renato 2026-12-05): the book text is one Tab stop.
+  // The line holding it (tabIndex 0; every other pickable line -1) is
+  // lineRef; Up/Down/Home/End move it, Enter or Space picks it like a
+  // click. pickedByKeyRef is the line picked from the keyboard, so focus
+  // goes to the box's first button and comes back after.
+  const lineRef = useRef<HTMLElement | null>(null);
+  const pickedByKeyRef = useRef<HTMLElement | null>(null);
+  const firstPickButtonRef = useRef<HTMLButtonElement>(null);
 
   // Load (and reload after every rebuild) the preview copy.
   useEffect(() => {
@@ -199,33 +209,124 @@ export function EbookPreview({
     setFocusPara(paragraph);
   }
 
-  function onReaderClick(e: React.MouseEvent<HTMLDivElement>) {
-    if (!marked || applying) return;
-    const target = e.target as HTMLElement;
-    const block = target.closest("p, h1, h2, h3, h4, li, blockquote");
-    if (!block || !readerRef.current?.contains(block)) return;
+  // What picking this line offers (null: nothing to pick).
+  function selectionFor(block: Element): Selection | null {
     const text = (block.textContent ?? "").replace(/\s+/g, " ").trim();
     const short = text.length > 80 ? `${text.slice(0, 79)}…` : text;
     if (block.tagName === "H1") {
       const p = block.getAttribute("data-heading-para");
-      if (p === null) return;
-      setSelected({ paragraph: Number(p), text: short, action: "notChapter" });
-      return;
+      if (p === null) return null;
+      return { paragraph: Number(p), text: short, action: "notChapter" };
     }
     const scene = block.querySelector(":scope > span[data-s]");
     if (scene) {
-      setSelected({ paragraph: Number(scene.getAttribute("data-s")), text: "* * *", action: "noSceneBreak" });
-      return;
+      return { paragraph: Number(scene.getAttribute("data-s")), text: "* * *", action: "noSceneBreak" };
     }
     const mark = block.querySelector(":scope > span[data-p]") ?? (block.tagName === "LI" ? null : block.querySelector("span[data-p]"));
-    if (!mark) return;
+    if (!mark) return null;
     const paragraph = Number(mark.getAttribute("data-p"));
-    if (text.length === 0) return;
+    if (text.length === 0) return null;
     if (text.length > MAX_CHAPTER_TITLE_CHARS) {
-      setSelected({ paragraph, text: short, action: null, note: "Vetëm një rresht i shkurtër mund të bëhet titull kapitulli." });
+      return { paragraph, text: short, action: null, note: "Vetëm një rresht i shkurtër mund të bëhet titull kapitulli." };
+    }
+    return { paragraph, text: short, action: "makeChapter" };
+  }
+
+  // The lines of this chapter that can be picked, in reading order.
+  function pickableLines(): HTMLElement[] {
+    const root = readerRef.current;
+    if (!root || !marked || applying) return [];
+    return Array.from(root.querySelectorAll<HTMLElement>(LINE_SELECTOR)).filter((el) => selectionFor(el) !== null);
+  }
+
+  function moveLineTo(el: HTMLElement, focus: boolean) {
+    if (lineRef.current && lineRef.current !== el) lineRef.current.tabIndex = -1;
+    el.tabIndex = 0;
+    lineRef.current = el;
+    if (focus) el.focus();
+  }
+
+  // After every render: the pickable lines get tabIndex (one 0, the rest
+  // -1); nothing is focusable while picking is off or a rebuild runs.
+  useEffect(() => {
+    const root = readerRef.current;
+    if (!root) return;
+    const lines = pickableLines();
+    const keep = new Set<Element>(lines);
+    for (const el of root.querySelectorAll<HTMLElement>("[tabindex]")) {
+      if (!keep.has(el)) el.removeAttribute("tabindex");
+    }
+    if (lines.length === 0) {
+      lineRef.current = null;
       return;
     }
-    setSelected({ paragraph, text: short, action: "makeChapter" });
+    const current = lineRef.current && keep.has(lineRef.current) ? lineRef.current : lines[0];
+    for (const el of lines) el.tabIndex = el === current ? 0 : -1;
+    lineRef.current = current;
+  });
+
+  // A line picked from the keyboard: focus the box's first button.
+  useEffect(() => {
+    if (selected && pickedByKeyRef.current) firstPickButtonRef.current?.focus();
+  }, [selected]);
+
+  function returnFocusToLine() {
+    const el = pickedByKeyRef.current;
+    pickedByKeyRef.current = null;
+    if (!el) return;
+    // After the box closes and the page re-renders.
+    window.setTimeout(() => {
+      const target = el.isConnected && el.tabIndex === 0 ? el : lineRef.current;
+      target?.focus();
+    }, 0);
+  }
+
+  function lineFromEvent(target: EventTarget): HTMLElement | null {
+    if (!marked || applying || !(target instanceof Element)) return null;
+    const block = target.closest<HTMLElement>(LINE_SELECTOR);
+    if (!block || !readerRef.current?.contains(block)) return null;
+    return block;
+  }
+
+  function onReaderClick(e: React.MouseEvent<HTMLDivElement>) {
+    const block = lineFromEvent(e.target);
+    if (!block) return;
+    const s = selectionFor(block);
+    if (!s) return;
+    pickedByKeyRef.current = null;
+    moveLineTo(block, false);
+    setSelected(s);
+  }
+
+  function onReaderKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    const block = lineFromEvent(e.target);
+    if (!block || block !== e.target) return;
+    const lines = pickableLines();
+    const i = lines.indexOf(block);
+    if (i < 0) return;
+    const go = (j: number) => {
+      e.preventDefault();
+      moveLineTo(lines[Math.max(0, Math.min(lines.length - 1, j))], true);
+    };
+    switch (e.key) {
+      case "ArrowDown":
+        return go(i + 1);
+      case "ArrowUp":
+        return go(i - 1);
+      case "Home":
+        return go(0);
+      case "End":
+        return go(lines.length - 1);
+      case "Enter":
+      case " ": {
+        e.preventDefault();
+        const s = selectionFor(block);
+        if (!s) return;
+        pickedByKeyRef.current = block;
+        setSelected(s);
+        return;
+      }
+    }
   }
 
   function doTap(s: Selection) {
@@ -233,6 +334,7 @@ export function EbookPreview({
     setTapTexts((m) => new Map(m).set(s.paragraph, s.text));
     onChoicesChange(applyTap(choices, s.action, s.paragraph));
     setSelected(null);
+    returnFocusToLine();
   }
 
   function renderNode(node: PreviewNode, key: number): ReactNode {
@@ -309,6 +411,7 @@ export function EbookPreview({
 .${SCOPE_CLASS} { max-width: 38rem; margin: 0 auto; padding: 1.5rem 1rem 6rem; font-size: 1.05rem; }
 .${SCOPE_CLASS} p, .${SCOPE_CLASS} h1, .${SCOPE_CLASS} h2, .${SCOPE_CLASS} h3, .${SCOPE_CLASS} h4, .${SCOPE_CLASS} li { cursor: pointer; border-radius: 2px; }
 .${SCOPE_CLASS} p:hover, .${SCOPE_CLASS} h1:hover, .${SCOPE_CLASS} h2:hover, .${SCOPE_CLASS} li:hover { background: rgba(31, 92, 63, 0.06); }
+.${SCOPE_CLASS} [tabindex]:focus-visible { outline: 3px solid #1f5c3f; outline-offset: 2px; background: rgba(31, 92, 63, 0.06); }
 .${SCOPE_CLASS} .librum-preview-flash { outline: 3px solid #1f5c3f; outline-offset: 2px; }
 .${SCOPE_CLASS} .librum-preview-pending { outline: 2px dashed #1f5c3f; outline-offset: 2px; background: #f4f8f5; }
 .${SCOPE_CLASS} img { height: auto; }
@@ -479,7 +582,15 @@ export function EbookPreview({
               Zgjidhni një rresht për ta bërë fillim kapitulli, ose një titull kapitulli a një ndarje skene për ta hequr.
             </p>
           )}
-          <div ref={readerRef} className="min-h-0 flex-1 overflow-y-auto bg-white" onClick={onReaderClick}>
+          {/* Catches the clicks and keys of the book's lines below
+              (each pickable line is focusable; see onReaderKeyDown). */}
+          <div
+            ref={readerRef}
+            role="presentation"
+            className="min-h-0 flex-1 overflow-y-auto bg-white"
+            onClick={onReaderClick}
+            onKeyDown={onReaderKeyDown}
+          >
             {loadError ? (
               <p role="alert" className="p-4 text-sm text-red-800">
                 Pamja paraprake nuk u hap dot. Mbylleni dhe provoni sërish.
@@ -524,6 +635,7 @@ export function EbookPreview({
           <div className="flex flex-wrap gap-2">
             {selected.action && (
               <button
+                ref={firstPickButtonRef}
                 type="button"
                 className="focus-ring min-h-11 rounded-full bg-primary px-4 font-semibold text-white"
                 onClick={() => doTap(selected)}
@@ -536,9 +648,13 @@ export function EbookPreview({
               </button>
             )}
             <button
+              ref={selected.action ? undefined : firstPickButtonRef}
               type="button"
               className="focus-ring min-h-11 rounded-full border border-primary px-4 font-semibold text-primary"
-              onClick={() => setSelected(null)}
+              onClick={() => {
+                setSelected(null);
+                returnFocusToLine();
+              }}
             >
               Anulo
             </button>
