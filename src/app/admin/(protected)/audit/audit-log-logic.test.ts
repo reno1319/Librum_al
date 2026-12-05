@@ -244,6 +244,9 @@ describe("ACTION_LABELS / getActionLabel", () => {
     expect(getActionLabel("librum.sale_saved")).toBe("Librum: sale saved");
     expect(getActionLabel("account.suspended")).toBe("Account suspended");
     expect(getActionLabel("libraria.reading_pick_deleted")).toBe("Libraria reading pick deleted");
+    // sw1 a (Renato 2026-12-05): "Send again" only puts the email back in
+    // line for the next morning send; it is not sent at the click.
+    expect(getActionLabel("preorder_email.send_again")).toBe("Pre-order email queued to send again");
     // Never an inherited object key.
     expect(getActionLabel("toString")).toBe("Admin action");
     for (const label of Object.values(MORE_ACTION_LABELS)) expect(label).not.toMatch(/^[a-z_]+\.[a-z_]+$/);

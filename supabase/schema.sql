@@ -25662,6 +25662,16 @@ begin
   if not public.staff_has_permission('catalog.feature') then
     raise exception 'not authorized';
   end if;
+  -- SF3N1 (migration 20261205140000): a Librum book's sale is set only
+  -- in the Librum editor.
+  if exists (
+    select 1 from public.books b
+      join public.librum_publisher_account a on a.profile_id = b.author_id
+     where b.id = p_book_id
+     for update of b
+  ) then
+    return 'not_found';
+  end if;
   v_result := public.book_sale_save(p_book_id, p_sale_price_all, p_first_day, p_last_day, 'staff', v_actor_id);
   if v_result = 'ok' then
     insert into public.admin_audit_log (actor_id, action, target_type, target_id, metadata)

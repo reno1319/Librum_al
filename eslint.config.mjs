@@ -20,10 +20,9 @@ const A11Y_RULES = Object.fromEntries(
 // switched on (Renato, sf2 b) were recorded in eslint-suppressions.json
 // (ESLint's own bulk suppressions: a COUNT per file per rule). a11y1 a
 // (12-02) fixed or marked 21 of them with a written reason in place;
-// the 2 left are ebook-preview.tsx onReaderClick (chapter marking by
-// mouse only, an open note). One more of the same rule in the same
-// file, or any problem anywhere else, fails lint. After fixing those,
-// run `npx eslint --prune-suppressions`; delete the file when empty.
+// Release 44 (kb1 a) made the last 2, the ebook preview's chapter
+// marking, work from the keyboard, and the file was deleted. Any
+// problem anywhere now fails lint.
 
 const eslintConfig = defineConfig([
   ...nextVitals,

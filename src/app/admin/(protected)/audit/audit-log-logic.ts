@@ -240,7 +240,7 @@ export const MORE_ACTION_LABELS: Readonly<Record<string, string>> = {
   "libraria.reading_pick_saved": "Libraria reading pick saved",
   "libraria.reading_pick_deleted": "Libraria reading pick deleted",
   "preorder_email.handled": "Pre-order email marked handled",
-  "preorder_email.send_again": "Pre-order email sent again",
+  "preorder_email.send_again": "Pre-order email queued to send again",
   // PUB build 1 (record_librum_staff_action and the account itself).
   "librum.account_created": "Librum account created",
   "librum.book_created": "Librum: book created",
