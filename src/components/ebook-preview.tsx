@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createElement, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { CleanupReport } from "@/lib/docx-cleanup";
 import type { ConversionWarning } from "@/lib/docx-converter";
 import type { CleanupGuess } from "@/lib/docx-structure";
@@ -58,6 +58,9 @@ const SCOPE_CLASS = "librum-ebook-preview";
 const LIST_STEP = 40;
 // The blocks of the book text a click (or Enter) can pick.
 const LINE_SELECTOR = "p, h1, h2, h3, h4, li, blockquote";
+// Read by a screen reader after each pickable line (hn1, audit N2 of
+// R44 small items). Never shown on screen.
+const LINE_PICK_HINT = "Shtyp Enter për ta zgjedhur këtë rresht.";
 
 export function EbookPreview({
   build,
@@ -110,6 +113,7 @@ export function EbookPreview({
   const lineRef = useRef<HTMLElement | null>(null);
   const pickedByKeyRef = useRef<HTMLElement | null>(null);
   const firstPickButtonRef = useRef<HTMLButtonElement>(null);
+  const lineHintId = useId();
 
   // Load (and reload after every rebuild) the preview copy.
   useEffect(() => {
@@ -253,15 +257,21 @@ export function EbookPreview({
     if (!root) return;
     const lines = pickableLines();
     const keep = new Set<Element>(lines);
-    for (const el of root.querySelectorAll<HTMLElement>("[tabindex]")) {
-      if (!keep.has(el)) el.removeAttribute("tabindex");
+    for (const el of root.querySelectorAll<HTMLElement>("[tabindex], [aria-describedby]")) {
+      if (!keep.has(el)) {
+        el.removeAttribute("tabindex");
+        el.removeAttribute("aria-describedby");
+      }
     }
     if (lines.length === 0) {
       lineRef.current = null;
       return;
     }
     const current = lineRef.current && keep.has(lineRef.current) ? lineRef.current : lines[0];
-    for (const el of lines) el.tabIndex = el === current ? 0 : -1;
+    for (const el of lines) {
+      el.tabIndex = el === current ? 0 : -1;
+      el.setAttribute("aria-describedby", lineHintId);
+    }
     lineRef.current = current;
   });
 
@@ -581,6 +591,12 @@ export function EbookPreview({
             <p className="border-b border-[#c9c0ae] bg-surface px-4 py-2 text-xs text-muted">
               Zgjidhni një rresht për ta bërë fillim kapitulli, ose një titull kapitulli a një ndarje skene për ta hequr.
             </p>
+          )}
+          {/* Outside the reader below, so it is never a pickable line. */}
+          {marked && (
+            <span id={lineHintId} className="sr-only">
+              {LINE_PICK_HINT}
+            </span>
           )}
           {/* Catches the clicks and keys of the book's lines below
               (each pickable line is focusable; see onReaderKeyDown). */}
