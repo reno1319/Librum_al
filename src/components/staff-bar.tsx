@@ -8,7 +8,9 @@ const STAFF_BAR_LINK =
 
 export function StaffBar({ canWritePosts, canViewBooks }: { canWritePosts: boolean; canViewBooks: boolean }) {
   return (
-    <nav aria-label="Stafi" className="bg-[#111a16] text-sm text-primary-foreground">
+    // data-staff-bar: on the paper-headed home page the bar keeps its
+    // light words (globals.css, HOME 3.0).
+    <nav aria-label="Stafi" data-staff-bar="" className="bg-[#111a16] text-sm text-primary-foreground">
       <div className="page-container flex min-h-9 items-center gap-6">
         <Link href="/admin" className={STAFF_BAR_LINK}>
           Administrimi

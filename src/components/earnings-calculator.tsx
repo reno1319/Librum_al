@@ -54,7 +54,7 @@ export function EarningsCalculator() {
   return (
     <div className="grid gap-8 rounded-[4px] border border-border bg-surface p-5 sm:p-7 md:grid-cols-2">
       <div className="flex flex-col gap-4">
-        <p className="text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-[#8a6d12]">
+        <p className="text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-accent">
           Llogaritësi i fitimeve
         </p>
 

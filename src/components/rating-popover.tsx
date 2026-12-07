@@ -108,7 +108,7 @@ export function RatingPopover({
             type="button"
             aria-label="Mbyll"
             onClick={() => close(true)}
-            className="focus-ring absolute top-2 right-2.5 flex size-7 cursor-pointer items-center justify-center rounded-[6px] border border-border text-foreground hover:bg-[#efe9dd]"
+            className="focus-ring absolute top-2 right-2.5 flex size-7 cursor-pointer items-center justify-center rounded-[6px] border border-border text-foreground hover:bg-surface-hover"
           >
             <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.6">
               <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" />

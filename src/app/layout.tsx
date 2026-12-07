@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { siteOriginOrNull } from "@/lib/seo";
-import { Libre_Franklin, Geist_Mono, Libre_Caslon_Text } from "next/font/google";
+import { Libre_Franklin, Geist_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 
 // REDESIGN STEP 1: Libre Franklin (body, variable font, so every
-// weight 400-700 comes from one file) and Libre Caslon Text (headings).
-// latin-ext is required for Albanian (ë, ç).
+// weight 400-700 comes from one file). latin-ext is required for
+// Albanian (ë, ç).
 const libreFranklin = Libre_Franklin({
   variable: "--font-libre-franklin",
   subsets: ["latin", "latin-ext"],
@@ -16,11 +16,14 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const libreCaslonText = Libre_Caslon_Text({
-  variable: "--font-libre-caslon",
+// EDITORIAL (2026-12-07): Newsreader replaces Libre Caslon Text for the
+// headings -- a variable font with its optical-size axis, so large
+// headings get the fine display cut and small ones the sturdier text cut.
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "700"],
   style: ["normal", "italic"],
+  axes: ["opsz"],
 });
 
 // LIBRUM 2.0 SEO-1: a title TEMPLATE, not a fixed string -- every route's
@@ -75,7 +78,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="sq"
-      className={`${libreFranklin.variable} ${geistMono.variable} ${libreCaslonText.variable} h-full antialiased`}
+      className={`${libreFranklin.variable} ${geistMono.variable} ${newsreader.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>

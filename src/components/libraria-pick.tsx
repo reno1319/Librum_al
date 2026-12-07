@@ -91,15 +91,15 @@ export function LibrariaPickBox({ pick, headingLevel = 3 }: { pick: PickBoxData;
         </div>
       </div>
 
-      <figure className="flex flex-col justify-center bg-[#1f3d33] px-6 py-7 text-[#f7f3ea] sm:px-10 lg:py-11">
-        <span aria-hidden="true" className="font-serif text-[3.5rem] leading-none text-[#d4af37]">
+      <figure className="flex flex-col justify-center bg-[#151412] px-6 py-7 text-[#faf8f3] sm:px-10 lg:py-11">
+        <span aria-hidden="true" className="font-serif text-[3.5rem] leading-none text-[#e0563d]">
           “
         </span>
         <blockquote className="mt-1 font-serif text-[1.25rem] leading-snug italic sm:text-[1.5rem]">
           {pick.quote}
         </blockquote>
         <figcaption className="mt-5 flex flex-col gap-1">
-          <span aria-hidden="true" className="block h-0.5 w-10 bg-[#d4af37]" />
+          <span aria-hidden="true" className="block h-0.5 w-10 bg-[#e0563d]" />
           <span className="mt-3 font-semibold">{authorName}</span>
           <span className="text-sm text-[#cfd8d2]">
             {pick.quoteFrom === "book" ? (

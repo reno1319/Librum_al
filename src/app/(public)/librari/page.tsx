@@ -654,7 +654,7 @@ function ReadingPickSection({ pick, hasPast, ctx }: { pick: ReadingPick; hasPast
         <p className="mt-3 text-right">
           <Link
             href="/librari/cfare-po-lexojme"
-            className="focus-ring rounded-sm text-[1rem] font-semibold text-[#806510] underline-offset-2 hover:underline"
+            className="focus-ring rounded-sm text-[1rem] font-semibold text-accent underline-offset-2 hover:underline"
           >
             Më shumë ›
           </Link>
@@ -883,7 +883,7 @@ function countLineFor(totalMatched: number): string {
 function ReadingInvite() {
   return (
     <section className="mx-auto mt-14 flex max-w-[40rem] flex-col items-center gap-3 text-center">
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-10 text-[#806510]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-10 text-accent" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />
       </svg>
       <h2 className="font-serif text-[1.75rem] font-normal text-foreground sm:text-[2rem]">Bota e leximit ju pret</h2>

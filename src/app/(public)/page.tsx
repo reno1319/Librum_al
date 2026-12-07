@@ -4,7 +4,6 @@ import { resolveActiveCheckoutProvider } from "@/lib/checkout-regime";
 import { ROYALTY_HEADLINE_CAPTION, ROYALTY_RULE_SENTENCE, STANDARD_ROYALTY_FROM_ALL } from "@/lib/royalty";
 import { resolveHomepageCta, computeAuthorSharePercent, type HomepageCta } from "@/lib/homepage";
 import { Alert } from "@/components/ui/alert";
-import { IconCheck } from "@/components/icons";
 import { resolveBookByline } from "@/lib/book-byline";
 import type { PenNameRef } from "@/lib/pen-names";
 import { getPublicHomeSlots } from "@/lib/home-picks";
@@ -12,15 +11,7 @@ import { HOME_SLOT_COUNT, resolveHomeFan, type FanCover } from "@/lib/home-picks
 import { HomeCoverFan } from "@/components/home-cover-fan";
 import { HomeBookRow } from "@/components/home-book-row";
 import type { PublicBook } from "@/lib/types";
-import {
-  BRASS_CTA_CLASSES,
-  ClosingCtaBand,
-  Eyebrow,
-  NUMERAL_CLASSES,
-  SECTION_CONTAINER,
-  SECTION_HEADING,
-  TEXT_LINK_CLASSES,
-} from "@/components/page-bands";
+import { ClosingCtaBand } from "@/components/page-bands";
 import type { Metadata } from "next";
 import { canonicalMetadata } from "@/lib/seo";
 import { isDayParam } from "@/lib/account-deletion-reasons";
@@ -37,23 +28,15 @@ import { formatDateOnly } from "@/lib/book-detail-dates";
 // the "Published with Librum" row shows each book's price, but only
 // while buying is on (resolveActiveCheckoutProvider is "pok").
 //
-// LIBRUM 2.0 GLOBAL VISUAL POLISH 1: same product architecture and copy
-// strategy as UI-3, restructured for a richer editorial visual language
-// -- three distinct kinds of visual material (hero photography, small
-// Librum-specific product mockups in "Publish in four steps," and real
-// published-book covers as proof), an alternating pale-tint/paper
-// section rhythm instead of full-width divider lines, and a tighter
-// vertical rhythm throughout. No new business logic: resolveHomepageCta()
-// and computeAuthorSharePercent() are reused exactly as before.
-//
-// REDESIGN STEP 2 (A2 "Library Green & Brass"): same sections, order,
-// data and words. The hero and the closing CTA are dark green bands
-// with cream text and a brass button; the sections between alternate
-// cream and white. Brass is a fill or a rule only (never text on cream:
-// 1.9:1). Large serif headings are regular weight; small headings are
-// bold sans in green, as in the mockup.
-// Standalone text links are underlined at rest, because green link text
-// next to near-black body text is only 1.29:1 apart (step 1 audit, C1).
+// HOME 3.0 (2026-12-07) -- design A "Editorial", chosen from four
+// directions on the Librum Home Directions canvas: the page redrawn as a
+// publisher's catalogue, with the same data, product boundary and
+// approved words. Warm paper, black ink and one vermilion red; a large
+// Newsreader serif masthead; thin ink rules in place of boxes and
+// shadows; the real covers as the only pictures. The palette, the serif
+// and the paper header and footer are site-wide (src/app/globals.css,
+// src/app/layout.tsx); the closing band is the shared ClosingCtaBand. No
+// decoration and no motion beyond a cover's small lift under the pointer.
 
 // LIBRUM 2.0 SEO-1: `absolute` deliberately opts this one page out of the
 // root layout's "%s | Librum" title template -- the homepage's own title
@@ -67,40 +50,52 @@ export const metadata: Metadata = {
     "Platforma e vetëbotimit e ndërtuar për autorët që shkruajnë shqip. Botoni në mënyrë të pavarur, vendosni vetë çmimin dhe arrini te lexuesit përmes Librum.",
 };
 
-// BRASS_CTA_CLASSES, TEXT_LINK_CLASSES, the section frame
-// (SECTION_CONTAINER, SECTION_HEADING), NUMERAL_CLASSES, the eyebrow and
-// the closing band live in @/components/page-bands (AUTHOR PAGES
-// REDESIGN), shared with the inner author pages.
+// The main button: ink with paper words (17.4:1), vermilion on hover
+// (white words, 5.3:1). Square, 48px tall like every main button on
+// phones.
+const INK_BUTTON_CLASSES =
+  "focus-ring group/cta inline-flex min-h-12 items-center justify-center gap-3 bg-foreground px-6 py-3 text-base font-semibold text-background transition-colors hover:bg-accent hover:text-accent-foreground";
 
-// Outline button on the green hero, beside the brass one. PHONE PASS
-// (D1): 48px tall on phones, like BRASS_CTA_CLASSES.
-const OUTLINE_ON_DARK_CTA_CLASSES =
-  "focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-primary-foreground/40 px-7 py-2.5 text-base font-semibold sm:py-4 text-primary-foreground transition-colors hover:border-primary-foreground hover:bg-primary-hover";
+// A text link: underlined at rest (C1); red on hover, the arrow nudges.
+const UNDERLINE_LINK_CLASSES =
+  "focus-ring group/cta inline-flex items-center gap-2 self-start rounded-sm font-semibold text-foreground underline decoration-1 underline-offset-[6px] transition-colors hover:text-accent";
 
-// Lower-case roman numerals for the three "Why Librum" pillars.
-const PILLAR_NUMERALS = ["i.", "ii.", "iii."];
+// The section headings: large regular-weight serif (FIX1 X15: no serif
+// heading on the site is bold).
+const SECTION_HEADING_CLASSES =
+  "font-display text-[2.75rem] leading-none font-normal tracking-[-0.025em] sm:text-6xl lg:text-[4.75rem]";
+
+// Small capitals over a heading or a figure.
+const LABEL_CLASSES = "text-[0.8125rem] font-semibold tracking-[0.16em] uppercase";
+
+function ArrowRight() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-4 shrink-0 transition-transform duration-200 group-hover/cta:translate-x-0.5 motion-reduce:transition-none"
+    >
+      <path d="M4 10h12M11 5l5 5-5 5" />
+    </svg>
+  );
+}
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
 // LIBRUM 2.0 UI-3: fetches the covers "Published with Librum" shows as
-// proof. Capped at 8, matching the locked "fetch no more than 8
-// published covers" instruction. GLOBAL VISUAL POLISH 1: the hero no
-// longer shows any covers at all (see section 4 of the approved design
-// -- covers belong to "Published with Librum" only, never the hero), so
-// every fetched cover is available to that one section; no split is
-// needed any more. (REDESIGN STEP 2 brings covers back to the hero as a
-// shelf, per Renato's chosen A2 mockup -- see HeroShelf -- reusing these
-// same fetched covers, still one query.) `title` is now selected alongside `id`/`cover_path`
-// -- covers became real links to /libra/{id} in this pass, and a linked,
-// otherwise-decorative cover image needs SOME accessible name (see
-// PublishedWithLibrumSection's aria-label) -- this is the same single
-// query, extended by one scalar column, not a new query.
-// HOME-ROWS-1 (Renato 2026-11-12, 1a): 15, the newest books the one
-// sliding row holds (was 8). The fan's fallback reads the same list.
+// proof; `title` names each linked cover for screen readers (the image
+// itself is decorative). HOME-ROWS-1 (Renato 2026-11-12, 1a): 15, the
+// newest books the one sliding row holds. The hero's three picks fall
+// back to the same list.
 const MAX_HOMEPAGE_COVERS = 15;
 
 // HOME-PICKS-1: one select and one mapping for the newest list and the
-// staff-picked fan books, so both carry the same fields and byline.
+// staff-picked hero books, so both carry the same fields and byline.
 // BD15 P8: is_adult for the showcase's 18+ tag (Q1 a).
 // HOME-ROWS-1: price_all instead of description (the row shows no
 // blurb; the price only while buying is on).
@@ -131,7 +126,7 @@ function toCover(supabase: SupabaseClient, b: CoverRow): Cover {
 // worth stating plainly rather than discovering later: while every
 // published book is unpriced, this section renders nothing at all.
 // K6 (Q2 a): the "Botuar me Librum" row leaves out public-domain
-// editions (the free classics); the hero fan's fallback still uses
+// editions (the free classics); the hero picks' fallback still uses
 // every book, as before.
 async function fetchPublishedCovers(
   supabase: SupabaseClient,
@@ -154,7 +149,7 @@ async function fetchPublishedCovers(
     .limit(MAX_HOMEPAGE_COVERS)
     .returns<CoverRow[]>();
 
-  // F4 (P5): the fan and featured books show each book's byline (its
+  // F4 (P5): the hero picks and the row show each book's byline (its
   // pen name, embedded above).
   return (data ?? []).map((b) => toCover(supabase, b));
 }
@@ -190,11 +185,9 @@ type Cover = {
   url: string;
 };
 
-// LIBRUM 2.0 GLOBAL VISUAL POLISH 1 / HERO-ASSET-1: resolved -- the
-// approved production photograph lives at public/images/author-hero.jpg,
-// served at this path. See HeroMedia's own comment for the crop
-// reasoning (the image is a wide desk flat-lay, ~2560x1429/16:9-ish;
-// object-position is tuned per breakpoint against its actual content).
+// HERO-ASSET-1: the approved production photograph, a wide overhead desk
+// flat-lay with the typewriter and typing hands in the middle. The hero
+// shows it only while fewer than three books are live (HeroPhotograph).
 const HERO_IMAGE_SRC = "/images/author-hero.jpg";
 
 export default async function Home({
@@ -212,12 +205,12 @@ export default async function Home({
     supabase.auth.getUser(),
   ]);
   const user = userResult.data.user;
-  // HOME-PICKS-1 (Renato 2026-10-25): the hero fan shows the three staff
+  // HOME-PICKS-1 (Renato 2026-10-25): the hero shows the three staff
   // picks, each empty or no-longer-live slot filled by the newest book
   // not already shown. Librum's choice is no longer on the home page
   // (it stays on the Bookstore).
   // HOME-ROWS-1 (Renato 2026-11-12, 6a): the row below no longer skips
-  // the fan's books, so it is the true newest list.
+  // the hero's books, so it is the true newest list.
   const picked = await fetchPickedCovers(
     supabase,
     slots.map((slot) => slot.book_id),
@@ -252,7 +245,7 @@ export default async function Home({
     <main className="flex-1">
       {/* DEL (del1 a): the account is hidden, deleted 30 days later. */}
       {account === "deletion_requested" && (
-        <div className="page-container pt-10">
+        <div className="page-container py-6">
           <Alert variant="success">
             {isDayParam(until)
               ? `Llogaria juaj do të fshihet përgjithmonë më ${formatDateOnly(until)}. Deri atëherë mund ta riktheni duke hyrë në llogari. Ju dërguam një email me këto të dhëna.`
@@ -272,16 +265,18 @@ export default async function Home({
 }
 
 // ============================================================
-// Section 1 — Hero: compact editorial two-column layout (author-only:
-// one CTA, no reader path). Dark green band with cream text (REDESIGN
-// STEP 2; it replaces the pale tint that barely showed against the page).
-// HOME-PICKS-1 (Renato 2026-10-25): the right column is a fan of three
-// real front covers (HomeCoverFan), staff picks with the newest books as
-// fallback, replacing the spine shelf (which moved to the Bookstore).
-// With fewer than three live books it falls back to the photograph
-// (HeroMedia), so the live site never shows a half-empty fan or
-// invented books.
+// Section 1 — Hero (author-only: one CTA, no reader path). A masthead:
+// the red label, then the headline set large across the page, its
+// second line in red italic; under an ink rule, the lead, the buttons and
+// the four promises on the left. HOME-PICKS-1 (Renato 2026-10-25): on the
+// right, three real front covers (HomeCoverFan), staff picks with the
+// newest books as fallback. With fewer than three live books it shows
+// the photograph instead (HeroPhotograph), so the live site never shows
+// a half-empty row or invented books.
 // ============================================================
+
+// The four promises are numbered like a contents list.
+const PROMISE_NUMERALS = ["i.", "ii.", "iii.", "iv."];
 
 function HeroSection({ cta, fan }: { cta: HomepageCta | null; fan: FanCover<Cover>[] }) {
   const authorShare = computeAuthorSharePercent();
@@ -295,115 +290,76 @@ function HeroSection({ cta, fan }: { cta: HomepageCta | null; fan: FanCover<Cove
   const showFan = fan.length === HOME_SLOT_COUNT;
 
   return (
-    <section className="bg-primary text-primary-foreground">
-      <div
-        className="page-container py-10 lg:py-14"
-      >
-        {/* With the cover fan the hero splits 50/50 from 1280px (xl) so
-            the covers get a wider column (Renato 2026-10-25, option b).
-            Narrower desktops keep 55/45: at 1024px a 50/50 split wraps
-            the heading onto three lines. The photograph keeps 55/45. */}
-        <div
-          className={`grid gap-10 lg:grid-cols-[55fr_45fr] lg:items-center lg:gap-12 ${
-            showFan ? "xl:grid-cols-[1fr_1fr]" : ""
-          }`}
-        >
-          <div className="max-w-xl">
-            <Eyebrow>Vetëbotim për autorët që shkruajnë shqip</Eyebrow>
-            <h1 className="mt-5 font-serif text-4xl font-normal leading-[1.1] sm:text-5xl lg:text-[3.5rem]">
-              Botoni librin tuaj.
-              <br />
-              <span className="italic text-accent">Siç e doni ju.</span>
-            </h1>
-            <p className="mt-5 max-w-md text-base leading-relaxed text-primary-foreground/85 md:text-lg">
+    <section>
+      <div className="page-container pt-10 pb-16 sm:pt-14 md:pb-20 lg:pt-[4.5rem] lg:pb-24">
+        <p className={`${LABEL_CLASSES} text-accent`}>Vetëbotim për autorët që shkruajnë shqip</p>
+        {/* Sized so "Botoni librin tuaj." stays on one line at every
+            width from 375px up. */}
+        <h1 className="mt-6 font-display text-5xl leading-[0.92] font-normal tracking-[-0.035em] sm:text-[5.25rem] md:text-[6.25rem] lg:text-[8.5rem] xl:text-[10rem]">
+          Botoni librin tuaj.
+          <br />
+          <span className="text-accent italic">Siç e doni ju.</span>
+        </h1>
+
+        <div className="mt-10 grid gap-12 border-t border-foreground pt-9 md:mt-14 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-end lg:gap-16">
+          <div className="flex flex-col gap-8">
+            <p className="max-w-[32em] text-lg leading-relaxed text-pretty text-foreground/80 md:text-[1.3125rem]">
               Platforma e vetëbotimit e ndërtuar për autorët që shkruajnë
               shqip. Botoni në mënyrë të pavarur, vendosni vetë çmimin dhe
               arrini te lexuesit përmes Librum.
             </p>
 
-            {/* REDESIGN STEP 2: the mockup's two hero buttons. The
-                second is the existing "Read the full guide" link, moved
-                up here from "Publish in four steps". */}
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
               {cta && (
-                <Link href={cta.href} className={BRASS_CTA_CLASSES}>
+                <Link href={cta.href} className={INK_BUTTON_CLASSES}>
                   {cta.label}
+                  <ArrowRight />
                 </Link>
               )}
-              <Link href="/si-funksionon" className={OUTLINE_ON_DARK_CTA_CLASSES}>
-                Lexoni udhëzuesin e plotë &rarr;
+              <Link href="/si-funksionon" className={UNDERLINE_LINK_CLASSES}>
+                Lexoni udhëzuesin e plotë
               </Link>
             </div>
 
-            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2.5">
-              {proofPoints.map((point) => (
-                <li
-                  key={point}
-                  className="flex items-center gap-2 text-sm font-medium whitespace-nowrap text-primary-foreground"
-                >
-                  <IconCheck className="size-4 shrink-0 text-accent" />
+            {/* The first column is a little wider: it holds the longest
+                promise, the royalty, which must stay on one line. */}
+            <ul className="grid border-t border-border sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] sm:gap-x-8">
+              {proofPoints.map((point, i) => (
+                <li key={point} className="flex items-baseline gap-2.5 border-b border-border py-3.5 text-[0.9375rem]">
+                  <span aria-hidden="true" className="w-6 shrink-0 font-display text-[1.0625rem] text-accent italic">
+                    {PROMISE_NUMERALS[i]}
+                  </span>
                   {point}
                 </li>
               ))}
             </ul>
           </div>
 
-          {showFan ? (
-            <HomeCoverFan covers={fan} />
-          ) : (
-            <HeroMedia />
-          )}
+          {showFan ? <HomeCoverFan covers={fan} /> : <HeroPhotograph />}
         </div>
       </div>
     </section>
   );
 }
 
-// Editorial photography slot -- writer/manuscript/desk photography,
-// never a book cover, never a generic SaaS/office stock photo. The
-// approved source (public/images/author-hero.jpg) is a wide overhead
-// desk flat-lay, ~2560x1429 (~16:9-ish), with the typewriter and typing
-// hands centered horizontally and occupying roughly the vertical middle
-// third down through the bottom edge of the frame -- the surrounding
-// books/plants/mugs sit at the outer edges.
-//
-// object-fit: cover math against that source: at aspect-video (16:9 ≈
-// the source's own ratio) essentially the full frame shows uncropped,
-// which is why mobile uses it -- a short "full scene" band under the
-// copy, not a huge block (no huge hero height). At the taller lg:
-// aspect-[4/5], the source is wider than the box, so cover scales to
-// the box's full height with zero vertical crop and crops horizontally
-// to a centered ~45%-width slice -- object-center keeps that slice
-// centered exactly on the typewriter/hands, cropping away the outer
-// clutter, which is the intentional tighter "focused" desktop crop.
-function HeroMedia() {
+// The photograph, while fewer than three books are live: square-cut like
+// a printed plate, centred on the typewriter and hands.
+function HeroPhotograph() {
   return (
-    <div className="mx-auto w-full max-w-[480px] lg:mx-0 lg:ml-auto">
-      {/* REDESIGN STEP 2: framed like a print on the green band -- a thin
-          brass rule offset behind the photograph. Decorative only. */}
-      <div className="relative pr-3 pb-3">
-        <div
-          aria-hidden="true"
-          className="absolute top-3 right-0 bottom-0 left-3 rounded-card border border-accent/70"
-        />
-        <div className="relative aspect-video overflow-hidden rounded-card shadow-md lg:aspect-[4/5]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={HERO_IMAGE_SRC}
-            alt=""
-            loading="eager"
-            fetchPriority="high"
-            className="h-full w-full object-cover object-center"
-          />
-        </div>
-      </div>
-    </div>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={HERO_IMAGE_SRC}
+      alt=""
+      loading="eager"
+      fetchPriority="high"
+      className="block aspect-[4/3] w-full object-cover object-center"
+    />
   );
 }
 
 // ============================================================
-// Section 2 — Why Librum (exactly three locked pillars). Large quiet
-// editorial numerals replace the old tiny eyebrow-style digits.
+// Section 2 — Why Librum (exactly three locked pillars), set as three
+// newspaper columns, each under an ink rule with a red roman numeral.
 // ============================================================
 
 const WHY_LIBRUM_PILLARS: { heading: string; body: string }[] = [
@@ -421,38 +377,41 @@ const WHY_LIBRUM_PILLARS: { heading: string; body: string }[] = [
   },
 ];
 
+const PILLAR_NUMERALS = ["I", "II", "III"];
+
 function WhyLibrumSection() {
   return (
-    <section className="bg-background">
-      <div className={SECTION_CONTAINER}>
-        <h2 className={SECTION_HEADING}>Pse Librum</h2>
-        <p className="mt-3 max-w-xl text-foreground/80">
-          Një rrugë e drejtpërdrejtë që shkrimtarët që shkruajnë shqip të
-          botojnë në mënyrë profesionale dhe të arrijnë te lexuesit.
-        </p>
+    <section className="border-t border-foreground">
+      <div className="page-container py-16 md:py-24">
+        <div className="grid gap-5 md:grid-cols-2 md:items-end md:gap-16">
+          <h2 className={SECTION_HEADING_CLASSES}>Pse Librum</h2>
+          <p className="max-w-[30em] text-lg leading-relaxed text-pretty text-muted">
+            Një rrugë e drejtpërdrejtë që shkrimtarët që shkruajnë shqip të
+            botojnë në mënyrë profesionale dhe të arrijnë te lexuesit.
+          </p>
+        </div>
 
-        <div className="mt-8 grid gap-8 sm:grid-cols-3">
+        <ul className="mt-12 grid gap-10 md:mt-14 md:grid-cols-3 md:gap-12">
           {WHY_LIBRUM_PILLARS.map((pillar, i) => (
-            <div key={pillar.heading}>
-              <span className={NUMERAL_CLASSES}>
+            <li key={pillar.heading} className="flex flex-col gap-3.5 border-t border-foreground pt-6">
+              <span aria-hidden="true" className="font-display text-[2.75rem] leading-none text-accent italic">
                 {PILLAR_NUMERALS[i]}
               </span>
-              <h3 className="mt-2 text-xl font-bold text-primary">{pillar.heading}</h3>
-              <p className="mt-2 leading-relaxed text-muted">
-                {pillar.body}
-              </p>
-            </div>
+              <h3 className="font-display text-[1.875rem] leading-tight font-normal">{pillar.heading}</h3>
+              <p className="leading-relaxed text-muted">{pillar.body}</p>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );
 }
 
 // ============================================================
-// Section 3 — Publish in four steps. Generic circular icons are gone;
-// each step is now a 01→02→03→04 progression (REDESIGN STEP 2 r7:
-// without the mini mockups that used to sit under each step).
+// Section 3 — Publish in four steps, set like a book's contents page on
+// a darker paper band: one ruled line per step, its red italic number,
+// heading and text side by side from 768px (number and heading together
+// on phones, the text under them).
 // ============================================================
 
 const PUBLISHING_STEPS: { title: string; body: string }[] = [
@@ -477,23 +436,20 @@ const PUBLISHING_STEPS: { title: string; body: string }[] = [
 
 function PublishInFourStepsSection() {
   return (
-    <section className="border-y border-border bg-surface">
-      <div className={SECTION_CONTAINER}>
-        <h2 className={SECTION_HEADING}>Botoni në katër hapa</h2>
-        {/* Each step spans three shared grid rows (numeral, heading,
-            text), so the four steps line up row by row however long their
-            headings are. REDESIGN STEP 2 r7 (Renato's card "Remove
-            drawings"): the small illustrative panels under each step are
-            gone; each step is its number, heading and text. */}
-        <ol className="mt-8 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+    <section className="border-t border-foreground bg-surface-hover">
+      <div className="page-container py-16 md:py-24">
+        <h2 className={SECTION_HEADING_CLASSES}>Botoni në katër hapa</h2>
+        <ol className="mt-10 border-t border-foreground md:mt-12">
           {PUBLISHING_STEPS.map((step, i) => (
             <li
               key={step.title}
-              className="grid content-start gap-y-2 sm:row-span-3 sm:grid-rows-subgrid"
+              className="grid grid-cols-[3.75rem_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2 border-b border-foreground/15 py-7 md:grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1.4fr)] md:gap-x-10"
             >
-              <span className={NUMERAL_CLASSES}>{String(i + 1).padStart(2, "0")}</span>
-              <h3 className="text-lg font-bold text-primary">{step.title}</h3>
-              <p className="text-base leading-relaxed text-muted">{step.body}</p>
+              <span aria-hidden="true" className="font-display text-[2.5rem] leading-none text-accent italic md:text-[3.25rem]">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <h3 className="font-display text-[1.625rem] leading-tight font-normal md:text-[1.875rem]">{step.title}</h3>
+              <p className="col-span-2 leading-relaxed text-foreground/75 md:col-span-1">{step.body}</p>
             </li>
           ))}
         </ol>
@@ -503,39 +459,40 @@ function PublishInFourStepsSection() {
 }
 
 // ============================================================
-// Section 4 — Earnings: one coherent proposition instead of a bare
-// percentage. REDESIGN STEP 2: a cream section in the mockup's frame;
-// the oversized background numeral (pure texture) is gone.
+// Section 4 — Earnings: the author's share as a large red figure, its
+// caption (the 199 lek rule, BD2 4a) right under it; the full rule
+// beside it, past a vertical ink rule.
 // ============================================================
 
 function EarningsSection() {
   const authorShare = computeAuthorSharePercent();
 
   return (
-    <section className="bg-background">
-      <div className={`${SECTION_CONTAINER} grid gap-6 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-14`}>
+    <section className="border-t border-foreground">
+      <div className="page-container grid gap-12 py-16 md:grid-cols-[auto_minmax(0,1fr)] md:items-center md:gap-16 md:py-24 lg:gap-24">
         <div>
-          <span className="font-serif text-6xl font-normal text-primary sm:text-7xl lg:text-8xl">{authorShare}%</span>
-          <p className="mt-1 text-sm font-medium uppercase tracking-wide text-muted">
-            Pjesa e autorit
-          </p>
+          <span className="block font-display text-[8.25rem] leading-[0.82] tracking-[-0.05em] text-accent sm:text-[11rem] lg:text-[15.5rem]">
+            {authorShare}%
+          </span>
+          <p className={`mt-6 ${LABEL_CLASSES}`}>Pjesa e autorit</p>
           <p className="mt-1 text-sm text-muted">{ROYALTY_HEADLINE_CAPTION}</p>
         </div>
-        <div className="sm:border-l sm:border-accent sm:pl-14">
-          <p className="text-sm font-semibold uppercase tracking-wide text-primary">Fitimet</p>
-          <h2 className={`mt-2 ${SECTION_HEADING}`}>
+        <div className="flex max-w-xl flex-col gap-4 md:border-l md:border-foreground md:pl-12 lg:pl-14">
+          <p className={`${LABEL_CLASSES} text-muted`}>Fitimet</p>
+          <h2 className="font-display text-4xl leading-[1.08] font-normal tracking-[-0.02em] text-balance lg:text-[3.125rem]">
             Mbani më shumë nga çdo shitje që kualifikohet.
           </h2>
-          <p className="mt-3 leading-relaxed text-foreground/90">
+          <p className="leading-relaxed text-foreground/80">
             {ROYALTY_RULE_SENTENCE} Pa tarifë fillestare. Pa abonim mujor.
           </p>
           {/* r9: moved here from the deleted tools section ("Track your
               sales"), word for word. */}
-          <p className="mt-2 leading-relaxed text-foreground/90">
+          <p className="leading-relaxed text-foreground/80">
             Ndiqni kopjet e shitura dhe të ardhurat te Paneli i autorit.
           </p>
-          <Link href="/fitimet" className={`${TEXT_LINK_CLASSES} mt-4 inline-block`}>
-            Shikoni si funksionojnë fitimet &rarr;
+          <Link href="/fitimet" className={`${UNDERLINE_LINK_CLASSES} mt-2`}>
+            Shikoni si funksionojnë fitimet
+            <ArrowRight />
           </Link>
         </div>
       </div>
@@ -545,18 +502,17 @@ function EarningsSection() {
 
 // ============================================================
 // Section 5 — Published with Librum: real published covers as proof.
-// HOME-ROWS-1 (Renato 2026-11-12, design C2 then "one row" 1a-6a,
-// replacing r8's three featured books): one sliding row of the 15
-// newest books (1a), with no row heading (2a) and one link under it
-// (3a). Each card is cover, genre, title and author; no blurb; the price
-// only while buying is on. Books link to /libra/{id}; never Buy,
-// wishlist or rating.
+// HOME-ROWS-1 (Renato 2026-11-12, design C2 then "one row" 1a-6a): one
+// sliding row of the 15 newest books (1a), with no row heading (2a) and
+// one link under it (3a). Each card is cover, genre, title and author; no
+// blurb; the price only while buying is on. Books link to /libra/{id};
+// never Buy, wishlist or rating.
 // ============================================================
 
 function PublishedWithLibrumSection({ books, showPrice }: { books: Cover[]; showPrice: boolean }) {
   return (
-    <section className="border-y border-border bg-surface">
-      <div className={SECTION_CONTAINER}>
+    <section className="border-t border-foreground">
+      <div className="page-container py-16 md:py-24">
         <HomeBookRow
           id="home-row-newest"
           label="Librat më të rinj në Librum"
@@ -564,30 +520,19 @@ function PublishedWithLibrumSection({ books, showPrice }: { books: Cover[]; show
           showPrice={showPrice}
           header={
             <>
-              <h2 className={SECTION_HEADING}>Botuar me Librum</h2>
-              <p className="mt-3 max-w-md text-muted">
-                Libra që autorë të pavarur të Librum ua sjellin lexuesve.
-              </p>
+              <h2 className={SECTION_HEADING_CLASSES}>Botuar me Librum</h2>
+              <p className="mt-4 text-lg text-muted">Libra që autorë të pavarur të Librum ua sjellin lexuesve.</p>
             </>
           }
         />
 
-        <div className="mt-8">
-          <Link href="/librari" className={TEXT_LINK_CLASSES}>
-            Shikoni librat e botuar &rarr;
+        <div className="mt-10">
+          <Link href="/librari" className={UNDERLINE_LINK_CLASSES}>
+            Shikoni librat e botuar
+            <ArrowRight />
           </Link>
         </div>
       </div>
     </section>
   );
 }
-
-// ============================================================
-// Section 6 — Final CTA. REDESIGN STEP 2 r9 (Renato, 13:09Z: "delete,
-// but put Track your sales somewhere else"): the "Simple to start. Built
-// for the long run." tools section is gone -- its price and payout
-// columns repeated the hero, "Why Librum" and step 04 -- and its one
-// unique line, about following sales, now sits in the Earnings section.
-// AUTHOR PAGES REDESIGN: the band itself is ClosingCtaBand
-// (@/components/page-bands), shared with the inner author pages.
-// ============================================================

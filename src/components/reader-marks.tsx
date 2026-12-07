@@ -332,7 +332,7 @@ export function NoteSheet({
           <button type="button" onClick={onCancel} className="focus-ring min-h-11 rounded-full px-4 text-sm">
             Anulo
           </button>
-          <button type="submit" className="focus-ring min-h-11 rounded-full bg-[#1e3a32] px-5 text-sm font-semibold text-white">
+          <button type="submit" className="focus-ring min-h-11 rounded-full bg-[#151412] px-5 text-sm font-semibold text-white">
             Ruaj
           </button>
         </div>

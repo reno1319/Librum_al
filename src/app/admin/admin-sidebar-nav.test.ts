@@ -25,12 +25,14 @@ function classOf(tag: string): string[] {
 }
 
 describe("AdminSidebarNav", () => {
-  it("shows a gold uppercase eyebrow per group (darkened gold, never brass text on white)", () => {
+  // EDITORIAL (2026-12-07): vermilion eyebrows (5.3:1 on white) replace
+  // the darkened gold; the old brass never comes back.
+  it("shows a vermilion uppercase eyebrow per group", () => {
     const html = render("owner", "/admin");
     for (const label of ["Daily", "Catalog", "Money", "Team"]) {
-      expect(html).toMatch(new RegExp(`class="[^"]*text-\\[#806510\\][^"]*uppercase[^"]*">${label}<`));
+      expect(html).toMatch(new RegExp(`class="[^"]*text-accent[^"]*uppercase[^"]*">${label}<`));
     }
-    expect(html).not.toContain("text-accent");
+    expect(html).not.toContain("#806510");
   });
 
   it("the current page is a filled dark-green row; others are not", () => {
@@ -58,7 +60,7 @@ describe("AdminSidebarNav", () => {
   it("G4 batch 3: a gold count bubble with a hidden 'waiting', inverted on the current row, none without a count", () => {
     const html = render("owner", "/admin/feedback", { "/admin/reports": 2, "/admin/feedback": 4 });
     const reports = html.match(/href="\/admin\/reports".*?<\/a>/)?.[0] ?? "";
-    expect(reports).toContain("bg-[#806510] text-white");
+    expect(reports).toContain("bg-accent text-white");
     expect(reports).toContain('>2<span class="sr-only"> waiting</span>');
     const feedback = html.match(/href="\/admin\/feedback".*?<\/a>/)?.[0] ?? "";
     expect(feedback).toContain("bg-primary-foreground text-primary");

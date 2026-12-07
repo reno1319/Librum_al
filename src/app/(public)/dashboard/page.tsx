@@ -434,7 +434,7 @@ export default async function DashboardPage({
                 aria-label={group.seriesTitle ? `Seria ${group.seriesTitle}` : showGroupHeadings ? "Libra më vete" : undefined}
               >
                 {showGroupHeadings && (
-                  <h3 className="flex flex-wrap items-baseline gap-x-3 border-b border-[#efe9dd] px-4 pt-5 pb-2 font-serif text-lg font-normal text-primary sm:px-5">
+                  <h3 className="flex flex-wrap items-baseline gap-x-3 border-b border-surface-hover px-4 pt-5 pb-2 font-serif text-lg font-normal text-primary sm:px-5">
                     {group.seriesTitle ? (
                       <>
                         <span className="font-sans text-sm font-medium text-muted">Seria</span>
@@ -448,7 +448,7 @@ export default async function DashboardPage({
                     )}
                   </h3>
                 )}
-                <ul className="divide-y divide-[#efe9dd]">
+                <ul className="divide-y divide-surface-hover">
                   {group.books.map((book) => {
                     const coverUrl = book.cover_path
                       ? supabase.storage.from("covers").getPublicUrl(book.cover_path).data.publicUrl

@@ -1215,7 +1215,7 @@ export default async function BookDetailPage({
       {isAuthor && book.status === "draft" && (
         <p
           role="status"
-          className="mb-4 rounded-[3px] border-l-4 border-[#806510] bg-[#fbf6e8] px-3 py-2 text-sm font-medium text-foreground"
+          className="mb-4 rounded-[3px] border-l-4 border-accent bg-accent-tint px-3 py-2 text-sm font-medium text-foreground"
         >
           Parapamje. Ky libër nuk është në Librari.
         </p>
@@ -1590,9 +1590,9 @@ export default async function BookDetailPage({
           {(rankBadge || isLibrumPick) && (
             <p data-title-badges="" className="mt-2 flex flex-wrap items-center gap-2">
               {rankBadge && (
-                <span className="rounded-[3px] bg-primary px-[0.5625rem] py-[0.1875rem] text-[0.78125rem] font-semibold text-[#f3df9a]">
+                <span className="rounded-[3px] bg-primary px-[0.5625rem] py-[0.1875rem] text-[0.78125rem] font-semibold text-[#f4c9bc]">
                   {rankNumberText(1)} në{" "}
-                  <Link href={rankBadge.href} className="focus-ring rounded-sm text-[#f3df9a] hover:underline">
+                  <Link href={rankBadge.href} className="focus-ring rounded-sm text-[#f4c9bc] hover:underline">
                     {rankBadge.label}
                   </Link>
                 </span>
@@ -2739,7 +2739,7 @@ const REVIEW_PILL_CLASSES =
   "focus-ring inline-flex min-h-11 items-center justify-center rounded-full border border-foreground bg-surface px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-hover md:min-h-8";
 const STATUS_PILL_CLASSES = "rounded-[8px] bg-surface-hover px-3 py-2.5 text-center text-sm font-medium";
 const PREORDER_BADGE_CLASSES =
-  "inline-block rounded-[3px] border border-[#806510] bg-[#fbf6e8] px-2.5 py-1 text-sm font-semibold text-[#5c480b]";
+  "inline-block rounded-[3px] border border-accent bg-accent-tint px-2.5 py-1 text-sm font-semibold text-[#9a2a16]";
 
 // BD16 P4 ("Më njofto", plan §1 and D8): a pre-order's panel for readers.
 // No buy, free or wishlist form; a signed-out visitor is asked to sign in

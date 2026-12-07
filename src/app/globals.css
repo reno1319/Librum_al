@@ -1,47 +1,53 @@
 @import "tailwindcss";
 
-@theme inline {
-  /* REDESIGN STEP 1 — A2 "LIBRARY GREEN & BRASS". Cream paper
-     backgrounds, white surfaces, deep library-green text and actions,
-     and a brass accent, replacing the earlier INK / PAPER / LIBRUM
-     VIOLET palette. Every text/background pair below keeps the QA-FIX-5
-     WCAG AA 4.5:1 minimum: foreground 13.1:1+, muted 6.2:1+ and primary
-     10.2:1+ on background, surface, surface-hover and all three tints;
-     primary at 80% opacity 5.8:1+; primary-foreground 11.1:1 on primary
-     and 14.5:1 on primary-hover. */
-  --color-background: #f7f3ea;
+/* HOME 3.0: the colour tokens are a plain @theme (not inline), so every
+   colour utility reads its CSS variable (bg-primary is
+   var(--color-primary), not a fixed hex): the paper bands at the end of
+   this file re-colour the header, footer and page bands by redefining
+   them. Fonts, radii, shadows and widths stay in the inline block below. */
+@theme {
+  /* EDITORIAL (2026-12-07, design A on the Librum Home Directions
+     canvas), site-wide: warm paper, black ink and one vermilion red,
+     replacing A2 "Library Green & Brass". Every text/background pair
+     keeps the QA-FIX-5 WCAG AA 4.5:1 minimum: foreground and primary
+     15.6:1+, muted 5.8:1+ and accent (vermilion) 4.5:1+ on background,
+     surface, surface-hover and all four tints; primary at 80% opacity
+     9.5:1; primary-foreground 17.4:1 on primary and 19.8:1 on
+     primary-hover; accent-foreground (white) 5.3:1 on accent. */
+  --color-background: #faf8f3;
   --color-surface: #ffffff;
-  --color-surface-hover: #efe9dd;
-  --color-foreground: #1c2420;
-  --color-muted: #4c5751;
-  --color-border: #e2daca;
+  --color-surface-hover: #f1ece2;
+  --color-foreground: #151412;
+  --color-muted: #5e5a53;
+  --color-border: #d8d2c6;
   /* V1 (visual consistency): form controls -- inputs, selects,
-     textareas, file buttons and the price box -- get the mockup's
-     darker control border (3.71:1 on white, 3.35:1 on cream, above the
-     3:1 a control's edge needs). --color-border stays for cards and
-     dividers, which are not controls. Placeholder text 5.6:1 on white,
-     5.0:1 on cream. */
-  --color-control: #8c8472;
-  --color-placeholder: #6e675b;
-  --color-primary: #1e3a32;
-  --color-primary-hover: #122520;
-  --color-primary-foreground: #f7f3ea;
+     textareas, file buttons and the price box -- get a darker control
+     border (3.5:1 on white, 3.3:1 on paper, above the 3:1 a control's
+     edge needs). --color-border stays for cards and dividers, which are
+     not controls. Placeholder text 5.8:1 on white, 5.4:1 on paper. */
+  --color-control: #8f887b;
+  --color-placeholder: #6b655b;
+  --color-primary: #151412;
+  --color-primary-hover: #000000;
+  --color-primary-foreground: #faf8f3;
 
-  /* Brass. A FILL only (button/badge background with green
-     accent-foreground text, 5.85:1) -- never brass text on cream or
-     white, which is only 1.9:1. */
-  --color-accent: #d4af37;
-  --color-accent-foreground: #1e3a32;
+  /* Vermilion: a fill (white words on it, 5.3:1) and, unlike the old
+     brass, also small text on every light ground (4.5:1+). On ink it
+     is only 3.4:1, so text on ink uses paper or #f4c9bc instead. */
+  --color-accent: #c8321c;
+  --color-accent-foreground: #ffffff;
 
   /* Subtle full-bleed background tints — a faint wash over the base
      background, not a bold block of color. Token names are kept as-is
-     (renaming is out of scope for the colour/font step), so
-     --color-violet-tint is now a warm cream wash, not violet: it still
-     bookends the homepage (hero and final CTA). */
-  --color-author-tint: #eef3ef;
-  --color-reader-tint: #fbf3dc;
-  --color-violet-tint: #f1eee4;
+     (they predate the editorial palette): all are warm paper washes now.
+     accent-tint is the light red ground of the sale and review tags. */
+  --color-author-tint: #f1ece2;
+  --color-reader-tint: #f5eee3;
+  --color-violet-tint: #f3eee6;
+  --color-accent-tint: #fbeeea;
+}
 
+@theme inline {
   /* LIBRUM 2.0 UI-1 — small structural token layer. Radius/shadow/
      container are all Tailwind v4's own recognized @theme namespaces,
      so each of these also becomes a real utility class (rounded-lg,
@@ -75,8 +81,12 @@
   --container-wide: 75rem;
 
   --font-sans: var(--font-libre-franklin);
-  --font-serif: var(--font-libre-caslon);
+  /* EDITORIAL: Newsreader, the editorial serif, replaces Libre Caslon
+     Text for every serif heading; font-display is the same face, kept as
+     the home page's name for it. */
+  --font-serif: var(--font-newsreader);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-newsreader);
 }
 
 /* LIBRUM 2.0 UI-1 — the reusable keyboard-focus treatment every new
@@ -223,4 +233,32 @@ body {
   body:has([data-sticky-buy-bar][aria-hidden="false"]) [data-feedback-fab] {
     bottom: calc(5.25rem + env(safe-area-inset-bottom));
   }
+}
+
+/* ============================================================
+   EDITORIAL PAPER BANDS (2026-12-07)
+   ============================================================
+   The site header, the inner pages' title band (PageBand) and the
+   footer are paper with ink words, each closed by an ink rule. Their
+   components keep their "primary" classes (bg-primary,
+   text-primary-foreground ...); inside them those words are redefined:
+   "primary" (their bar colour) turns paper, "primary-foreground" (their
+   words) turns ink. The staff bar and the feedback button, which sit
+   inside the header, stay ink with paper words. Unlayered, so they beat
+   Tailwind's theme layer. */
+:is([data-site-header], [data-page-band]) {
+  --color-primary: #faf8f3;
+  --color-primary-hover: #f1ece2;
+  --color-primary-foreground: #151412;
+  border-bottom: 1px solid #151412;
+}
+[data-site-footer] {
+  --color-primary-hover: #faf8f3;
+  --color-primary-foreground: #151412;
+  border-top: 1px solid #151412;
+}
+:is([data-staff-bar], [data-feedback-fab]) {
+  --color-primary: #151412;
+  --color-primary-hover: #000000;
+  --color-primary-foreground: #faf8f3;
 }

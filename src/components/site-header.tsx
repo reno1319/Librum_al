@@ -111,6 +111,9 @@ export function buildSiteHeaderNav(params: {
   };
 }
 
+// EDITORIAL (2026-12-07): data-site-header makes the header paper with
+// ink words -- globals.css redefines "primary" inside it (paper bands).
+// The classes below still speak of a dark bar; read them inverted.
 // REDESIGN STEP 2 (A2 "Library Green & Brass"): the header is a dark
 // green bar with cream text. Brass is a fill only, with green text on it
 // (5.85:1); cream on green is 11.1:1.
@@ -192,7 +195,7 @@ export async function SiteHeader({ variant }: { variant?: SiteHeaderVariant } = 
   );
 
   const storeHeader = (
-    <header className="relative bg-primary text-primary-foreground">
+    <header data-site-header="" className="relative bg-primary text-primary-foreground">
       {staffBar}
       <StoreHeaderRow
         signedIn={!!user}
@@ -207,7 +210,7 @@ export async function SiteHeader({ variant }: { variant?: SiteHeaderVariant } = 
   );
 
   const normalHeader = (
-    <header className="relative bg-primary text-primary-foreground">
+    <header data-site-header="" className="relative bg-primary text-primary-foreground">
       {staffBar}
       {/* FIX1 (X12): one row from 1024px up -- no wrapping at lg, and
           tighter gaps there; the roomier gaps return at xl. */}
@@ -401,12 +404,12 @@ function StoreHeaderRow({
           type="search"
           name="q"
           placeholder="Kërko në Librum"
-          className="focus-ring h-11 w-full min-w-0 rounded-full border-0 bg-[#f7f3ea] pr-12 pl-5 text-base text-foreground"
+          className="focus-ring h-11 w-full min-w-0 rounded-full border border-control bg-surface pr-12 pl-5 text-base text-foreground"
         />
         <button
           type="submit"
           aria-label="Kërko"
-          className="focus-ring absolute top-0 right-0 flex size-11 items-center justify-center rounded-full text-primary"
+          className="focus-ring absolute top-0 right-0 flex size-11 items-center justify-center rounded-full text-foreground"
         >
           <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4">
             <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" />

@@ -175,7 +175,7 @@ export function BookSaleForm({
             </p>
           )}
           {below && priceAll !== null && priceAll < STANDARD_ROYALTY_FROM_ALL && (
-            <p className="rounded-md border-l-4 border-[#806510] bg-[#fbf6e8] px-3 py-2 text-sm" role="note">
+            <p className="rounded-md border-l-4 border-accent bg-accent-tint px-3 py-2 text-sm" role="note">
               {t.low}
             </p>
           )}

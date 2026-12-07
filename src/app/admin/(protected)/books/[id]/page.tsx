@@ -567,7 +567,7 @@ export default async function AdminBookPage({
             <CoverPlaceholder title={book.title} authorName={publicName} className="aspect-[5/8] w-20 shrink-0 rounded-[3px] sm:w-24" />
           )}
           <div className="min-w-0">
-            <p className="text-xs font-semibold tracking-[0.14em] text-[#806510] uppercase md:text-[0.8125rem]">
+            <p className="text-xs font-semibold tracking-[0.14em] text-accent uppercase md:text-[0.8125rem]">
               {describeBookEyebrow(book, Boolean(takedown), pendingReview !== null)}
             </p>
             {authorSuspended && (

@@ -84,7 +84,7 @@ export default async function PublicDomainWorksPage({
         &larr; All books
       </Link>
       <div>
-        <p className="text-xs font-semibold tracking-[0.14em] text-[#806510] uppercase md:text-[0.8125rem]">Catalog</p>
+        <p className="text-xs font-semibold tracking-[0.14em] text-accent uppercase md:text-[0.8125rem]">Catalog</p>
         <h1 className="mt-1 font-serif text-[2rem] font-bold text-primary md:text-[2.5rem]">Public-domain works</h1>
         <p className="mt-1 text-sm text-muted">
           Each work has one public edition. You link an upload to a work on its book page, and approving it picks

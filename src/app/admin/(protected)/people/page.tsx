@@ -106,7 +106,7 @@ export default async function AdminPeoplePage({
   return (
     <main className="mx-auto flex w-full min-w-0 max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 md:px-10 md:py-9">
       <div>
-        <p className="text-xs font-semibold tracking-[0.14em] text-[#806510] uppercase md:text-[0.8125rem]">
+        <p className="text-xs font-semibold tracking-[0.14em] text-accent uppercase md:text-[0.8125rem]">
           {result.ok ? `${result.authors} authors · ${result.readers} readers` : "Team"}
         </p>
         <h1 className="mt-1 font-serif text-[2rem] font-bold text-primary md:text-[2.5rem]">People</h1>

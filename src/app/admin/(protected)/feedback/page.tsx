@@ -118,7 +118,7 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
                     name={BULK_PICK_FIELD}
                     value={r.id}
                     aria-label="Select this message"
-                    className="size-5 accent-[#1E3A32]"
+                    className="size-5 accent-[#151412]"
                   />
                 )}
                 <span

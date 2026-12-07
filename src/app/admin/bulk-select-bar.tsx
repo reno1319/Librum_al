@@ -75,7 +75,7 @@ export function BulkSelectBar({
           type="checkbox"
           checked={total > 0 && selected === total}
           onChange={(event) => selectAll(event.target.checked)}
-          className="size-5 accent-[#1E3A32]"
+          className="size-5 accent-[#151412]"
         />
         Select all
       </label>

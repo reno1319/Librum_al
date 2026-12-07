@@ -112,7 +112,7 @@ export default async function MyNoticesPage({
                     {book.title}
                   </Link>
                   {byline && <p className="text-sm text-muted">{byline}</p>}
-                  <p className="text-sm font-medium text-[#5c480b]">
+                  <p className="text-sm font-medium text-[#9a2a16]">
                     {preorderReleaseLabel(book.release_date, today)}
                   </p>
                 </div>

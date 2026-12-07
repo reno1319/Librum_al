@@ -53,7 +53,7 @@ export function BookPageCard({
           {isNew && (
             <span
               data-new-tag=""
-              className="absolute top-0 left-0 z-[1] rounded-tl-[3px] rounded-br-[3px] bg-primary px-[0.4375rem] py-[0.1875rem] text-[0.6875rem] leading-none font-bold text-[#f3df9a]"
+              className="absolute top-0 left-0 z-[1] rounded-tl-[3px] rounded-br-[3px] bg-primary px-[0.4375rem] py-[0.1875rem] text-[0.6875rem] leading-none font-bold text-[#f4c9bc]"
             >
               I ri
             </span>
@@ -72,7 +72,7 @@ export function BookPageCard({
       {isPreorder(book) && (
         <span
           data-preorder-badge=""
-          className="w-fit rounded-[3px] border border-[#806510] bg-[#fbf6e8] px-1.5 text-xs leading-5 font-semibold text-[#5c480b]"
+          className="w-fit rounded-[3px] border border-accent bg-accent-tint px-1.5 text-xs leading-5 font-semibold text-[#9a2a16]"
         >
           {preorderReleaseLabel(book.release_date ?? null, tiranaToday())}
         </span>

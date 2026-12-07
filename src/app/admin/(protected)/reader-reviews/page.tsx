@@ -129,7 +129,7 @@ export default async function AdminReaderReviewsPage({
                     form={BULK_FORM_ID}
                     name={BULK_PICK_FIELD}
                     value={`${review.review_id}|${review.updated_at}|${review.book_id}`}
-                    className="size-5 accent-[#1E3A32]"
+                    className="size-5 accent-[#151412]"
                   />
                   Select
                   <span className="sr-only"> the review of {review.book_title ?? "Unknown book"}</span>
@@ -148,7 +148,7 @@ export default async function AdminReaderReviewsPage({
                 {review.review_name ?? "No name yet"}{" "}
                 <span
                   aria-label={`${review.rating} out of 5 stars`}
-                  className="text-[#806510]"
+                  className="text-accent"
                 >
                   {"★".repeat(review.rating)}
                   {"☆".repeat(5 - review.rating)}

@@ -182,7 +182,7 @@ export default async function HelpPage() {
                   >
                     <summary className="focus-ring flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-4 font-semibold text-foreground [&::-webkit-details-marker]:hidden">
                       {faq.q}
-                      <span aria-hidden="true" className="font-serif text-2xl leading-none font-normal text-[#8a6d12]">
+                      <span aria-hidden="true" className="font-serif text-2xl leading-none font-normal text-accent">
                         <span className="group-open:hidden">+</span>
                         <span className="hidden group-open:inline">&ndash;</span>
                       </span>

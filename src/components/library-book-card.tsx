@@ -96,7 +96,7 @@ export function LibraryBookCard({
             aria-valuemax={100}
             aria-valuenow={Math.round(progress * 100)}
           >
-            <div className="h-full rounded-full bg-[#c0841a]" style={{ width: `${Math.max(2, Math.round(progress * 100))}%` }} />
+            <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(2, Math.round(progress * 100))}%` }} />
           </div>
           <p className="text-xs tabular-nums text-muted">{progressLabel(progress)}</p>
         </div>

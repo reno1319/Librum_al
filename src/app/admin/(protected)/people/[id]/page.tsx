@@ -271,7 +271,7 @@ export default async function AdminPersonPage({
         <Link href="/admin/people" className="focus-ring inline-flex min-h-11 items-center text-sm underline">
           ← People
         </Link>
-        <p className="mt-2 text-xs font-semibold tracking-[0.14em] text-[#806510] uppercase md:text-[0.8125rem]">
+        <p className="mt-2 text-xs font-semibold tracking-[0.14em] text-accent uppercase md:text-[0.8125rem]">
           {personTypeLabel(person)} · {status}
         </p>
         <h1 className="mt-1 font-serif text-[2rem] font-bold break-words text-primary md:text-[2.5rem]">{person.display_name}</h1>

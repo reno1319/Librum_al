@@ -283,7 +283,7 @@ export default async function AdminPage({
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-7 px-4 py-6 sm:px-6 md:px-10 md:py-9">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold tracking-[0.14em] text-[#806510] uppercase md:text-[0.8125rem]">
+          <p className="text-xs font-semibold tracking-[0.14em] text-accent uppercase md:text-[0.8125rem]">
             {formatTodayEyebrow(new Date())}
           </p>
           <h1 className="mt-1 font-serif text-[2rem] font-bold text-primary md:mt-1.5 md:text-[2.5rem]">Today</h1>
@@ -327,7 +327,7 @@ export default async function AdminPage({
               className="focus-ring rounded-card border border-border bg-surface p-3.5 text-foreground transition-colors hover:bg-surface-hover md:p-[1.125rem]"
             >
               <p className="text-[0.8125rem] text-muted">{tile.label}</p>
-              <p className="mt-1.5 font-serif text-[1.625rem] font-bold text-[#806510] md:mt-2 md:text-[1.875rem]">
+              <p className="mt-1.5 font-serif text-[1.625rem] font-bold text-accent md:mt-2 md:text-[1.875rem]">
                 {tile.failed ? "—" : tile.count}
               </p>
               <p className="mt-1 text-[0.8125rem] text-muted">
