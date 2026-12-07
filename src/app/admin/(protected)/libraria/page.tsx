@@ -67,7 +67,7 @@ type PickableBook = Pick<PublicBook, "id" | "title" | "status" | "cover_path" | 
 const STATUS_CLASSES: Record<SlideStatus, string> = {
   showing: "bg-[#dceedf] text-[#1d5a2e]",
   waiting: "bg-[#fbe9c8] text-[#7a4b00]",
-  ended: "bg-[#e9e6dd] text-[#5c6660]",
+  ended: "bg-surface-hover text-muted",
   book_not_live: "bg-[#f6dad6] text-[#8a2418]",
 };
 
@@ -82,11 +82,11 @@ const PICKS_LOAD_ERROR = "Couldn’t load the reading picks. Please reload the p
 
 const PICK_STATUS_CLASSES: Record<PickStatus, string> = {
   showing: "bg-[#dceedf] text-[#1d5a2e]",
-  past: "bg-[#e9e6dd] text-[#5c6660]",
+  past: "bg-surface-hover text-muted",
   book_not_live: "bg-[#f6dad6] text-[#8a2418]",
 };
 
-const SMALL_BUTTON = buttonClasses("outline", "md", "min-h-11 rounded-full px-4");
+const SMALL_BUTTON = buttonClasses("outline", "md", "min-h-11 rounded-control px-4");
 
 export default async function AdminLibrariaPage({
   searchParams,
@@ -203,7 +203,7 @@ export default async function AdminLibrariaPage({
                         </p>
                         <p className="text-sm break-words text-muted">{slide.description}</p>
                         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-                          <span className={`rounded-full px-2 py-0.5 font-semibold ${STATUS_CLASSES[status]}`}>
+                          <span className={`rounded-control px-2 py-0.5 font-semibold ${STATUS_CLASSES[status]}`}>
                             {SLIDE_STATUS_LABELS[status]}
                           </span>
                           <span>{slideDaysLabel(slide)}</span>
@@ -312,7 +312,7 @@ export default async function AdminLibrariaPage({
                         </p>
                         <p className="line-clamp-2 text-sm break-words text-muted">{pick.note}</p>
                         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-                          <span className={`rounded-full px-2 py-0.5 font-semibold ${PICK_STATUS_CLASSES[status]}`}>
+                          <span className={`rounded-control px-2 py-0.5 font-semibold ${PICK_STATUS_CLASSES[status]}`}>
                             {PICK_STATUS_LABELS[status]}
                           </span>
                           <span>{pick.badge ? `Badge: ${pick.badge}` : "No badge"}</span>
@@ -381,7 +381,7 @@ export default async function AdminLibrariaPage({
               ))}
             </ol>
             <div>
-              <button type="submit" className={buttonClasses("primary", "md", "min-h-11 rounded-full px-5")}>
+              <button type="submit" className={buttonClasses("primary", "md", "min-h-11 rounded-control px-5")}>
                 Save
               </button>
             </div>
@@ -499,7 +499,7 @@ function SlideForm({
           data-slide-picture="wide"
           accept="image/jpeg,image/png"
           required={!slide}
-          className="text-sm file:mr-3 file:rounded-full file:border file:border-primary file:bg-transparent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary"
+          className="text-sm file:mr-3 file:rounded-control file:border file:border-primary file:bg-transparent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary"
         />
         <span className="text-xs font-normal text-muted">
           JPG or PNG under 5 MB. Wide: about 2400 × 800 pixels, main subject on the right. The left side sits behind the cover and words.
@@ -512,7 +512,7 @@ function SlideForm({
           type="file"
           data-slide-picture="phone"
           accept="image/jpeg,image/png"
-          className="text-sm file:mr-3 file:rounded-full file:border file:border-primary file:bg-transparent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary"
+          className="text-sm file:mr-3 file:rounded-control file:border file:border-primary file:bg-transparent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary"
         />
         <span className="text-xs font-normal text-muted">
           About 1200 × 1050 pixels. The bottom sits behind the cover and words. Without it, phones show the middle of
@@ -530,7 +530,7 @@ function SlideForm({
         <SlideSaveButton
           staffUserId={staffUserId}
           label={slide ? "Save slide" : "Add slide"}
-          className={buttonClasses("primary", "md", "min-h-11 rounded-full px-5")}
+          className={buttonClasses("primary", "md", "min-h-11 rounded-control px-5")}
         />
         {slide && (
           <Link href="/admin/libraria#banner-slides" className="text-sm underline underline-offset-2 hover:decoration-2">
@@ -629,7 +629,7 @@ function PickForm({ pick, books }: { pick: PickRow | null; books: PickableBook[]
       </fieldset>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" className={buttonClasses("primary", "md", "min-h-11 rounded-full px-5")}>
+        <button type="submit" className={buttonClasses("primary", "md", "min-h-11 rounded-control px-5")}>
           {pick ? "Save pick" : "Publish pick"}
         </button>
         {pick && (

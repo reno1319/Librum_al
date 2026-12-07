@@ -59,19 +59,23 @@
      page needs the standard section rhythm.
      Deliberately small: four radii, two shadows, one spacing token,
      four container widths -- not a full theoretical scale. */
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
+  /* EDITORIAL (2026-12-07): near-square corners everywhere, like printed
+     matter -- 2px on controls, cards and the small utilities, 3px on the
+     few large panels. rounded-full stays for real circles (avatars,
+     count bubbles, dots, icon buttons). */
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
   --radius-full: 999px;
-  /* V1: the mockup's two corners. 3px on buttons, fields, chips/filter
-     controls and status tags (rounded-control); 4px on cards, panels,
-     bands, alerts, empty states and dialogs (rounded-card). These
-     replace the pre-redesign 8/12px corners (rounded-md/-lg). */
-  --radius-control: 3px;
-  --radius-card: 4px;
+  /* V1: the two named corners: buttons, fields, chips/filter controls and
+     status tags (rounded-control); cards, panels, bands, alerts, empty
+     states and dialogs (rounded-card). */
+  --radius-control: 2px;
+  --radius-card: 2px;
 
-  --shadow-sm: 0 1px 2px rgb(28 36 32 / 0.06);
-  --shadow-md: 0 6px 18px rgb(28 36 32 / 0.08);
+  /* Shadows tinted with the ink (#151412), not the old green. */
+  --shadow-sm: 0 1px 2px rgb(21 20 18 / 0.06);
+  --shadow-md: 0 6px 18px rgb(21 20 18 / 0.08);
 
   --space-section: 4rem;
 
@@ -238,15 +242,16 @@ body {
 /* ============================================================
    EDITORIAL PAPER BANDS (2026-12-07)
    ============================================================
-   The site header, the inner pages' title band (PageBand) and the
-   footer are paper with ink words, each closed by an ink rule. Their
+   The site header, the inner pages' title band (PageBand), the admin
+   top bar and the footer are paper with ink words, each closed by an ink
+   rule. Their
    components keep their "primary" classes (bg-primary,
    text-primary-foreground ...); inside them those words are redefined:
    "primary" (their bar colour) turns paper, "primary-foreground" (their
    words) turns ink. The staff bar and the feedback button, which sit
    inside the header, stay ink with paper words. Unlayered, so they beat
    Tailwind's theme layer. */
-:is([data-site-header], [data-page-band]) {
+:is([data-site-header], [data-page-band], [data-admin-header]) {
   --color-primary: #faf8f3;
   --color-primary-hover: #f1ece2;
   --color-primary-foreground: #151412;

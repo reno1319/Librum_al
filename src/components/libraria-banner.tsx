@@ -144,8 +144,8 @@ export function LibrariaBanner({ slides }: { slides: BannerSlide[] }) {
                 className="focus-ring grid size-6 place-items-center rounded-full"
               >
                 <span
-                  className={`block h-2 rounded-full transition-all motion-reduce:transition-none ${
-                    i === index ? "w-6 bg-primary" : "w-2 bg-border"
+                  className={`block h-1 transition-all motion-reduce:transition-none ${
+                    i === index ? "w-6 bg-accent" : "w-2 bg-border"
                   }`}
                 />
               </button>
@@ -203,14 +203,14 @@ function Slide({ slide, eager }: { slide: BannerSlide; eager: boolean }) {
         </div>
         <div lang="sq" className="min-w-0 max-w-xl text-white">
           {slide.tag && (
-            <span className="inline-block rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-foreground">
+            <span className="inline-block rounded-control bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-foreground">
               {slide.tag}
             </span>
           )}
           <p className="mt-2 line-clamp-2 font-serif text-2xl leading-tight sm:text-[2rem]">{slide.title}</p>
           {slide.author && <p className="mt-1 text-sm text-white/85">nga {slide.author}</p>}
           <p className="mt-2 line-clamp-2 text-sm text-white/90 sm:text-base">{slide.description}</p>
-          <span className="mt-3 inline-flex min-h-10 items-center rounded-full bg-white px-4 text-sm font-semibold text-primary group-hover:bg-accent group-hover:text-accent-foreground">
+          <span className="mt-3 inline-flex min-h-10 items-center rounded-control bg-white px-4 text-sm font-semibold text-primary group-hover:bg-accent group-hover:text-accent-foreground">
             Shiko librin
           </span>
         </div>

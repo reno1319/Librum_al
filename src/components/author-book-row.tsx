@@ -98,7 +98,7 @@ const MENU_DELETE_CLASSES = `${MENU_ITEM_BASE} text-[#b42318]`;
 
 // The status dot, by state (decorative: the label carries the meaning).
 const DOT_CLASSES: Record<ShelfState, string> = {
-  draft: "bg-[#8c8472]",
+  draft: "bg-control",
   in_review: "bg-accent",
   sent_back: "bg-[#b42318]",
   live: "bg-[#1e5c3e]",
@@ -311,7 +311,7 @@ export function AuthorBookRow({
             ri" stays the page's one dark green button). */}
         <Link
           href={mainHref}
-          className={buttonClasses("outline", "sm", "min-h-11 rounded-full border-[#c9c0ae] px-4 font-semibold")}
+          className={buttonClasses("outline", "sm", "min-h-11 rounded-control border-control px-4 font-semibold")}
         >
           {copy.button}
         </Link>
@@ -319,7 +319,7 @@ export function AuthorBookRow({
         <DismissableDetails className="sm:relative" closeOnFocusOut>
           <summary
             aria-label={`Më shumë veprime për ${book.title}`}
-            className="focus-ring flex size-11 cursor-pointer list-none items-center justify-center rounded-full border border-[#c9c0ae] bg-surface text-base font-bold text-foreground select-none hover:bg-surface-hover [&::-webkit-details-marker]:hidden"
+            className="focus-ring flex size-11 cursor-pointer list-none items-center justify-center rounded-full border border-border bg-surface text-base font-bold text-foreground select-none hover:bg-surface-hover [&::-webkit-details-marker]:hidden"
           >
             <span aria-hidden="true">···</span>
           </summary>

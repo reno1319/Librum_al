@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAGER_LINK =
-  "focus-ring inline-flex min-h-11 items-center justify-center rounded-full border border-foreground bg-surface px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-hover md:min-h-8";
+  "focus-ring inline-flex min-h-11 items-center justify-center rounded-control border border-foreground bg-surface px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-hover md:min-h-8";
 
 export default async function BookReviewsPage({
   params,

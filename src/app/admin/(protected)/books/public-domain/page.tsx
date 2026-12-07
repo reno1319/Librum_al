@@ -151,7 +151,7 @@ export default async function PublicDomainWorksPage({
                     </label>
                     <button
                       type="submit"
-                      className="focus-ring inline-flex min-h-11 items-center justify-center rounded-full border border-primary bg-surface px-[1.125rem] text-sm font-semibold text-primary hover:bg-surface-hover"
+                      className="focus-ring inline-flex min-h-11 items-center justify-center rounded-control border border-primary bg-surface px-[1.125rem] text-sm font-semibold text-primary hover:bg-surface-hover"
                     >
                       Save
                     </button>

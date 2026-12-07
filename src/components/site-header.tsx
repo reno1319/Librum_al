@@ -118,13 +118,13 @@ export function buildSiteHeaderNav(params: {
 // green bar with cream text. Brass is a fill only, with green text on it
 // (5.85:1); cream on green is 11.1:1.
 const OUTLINE_ON_DARK_CLASSES =
-  "focus-ring inline-flex items-center rounded-full border border-primary-foreground/40 px-4 py-2.5 font-semibold text-primary-foreground transition-colors hover:border-primary-foreground hover:bg-primary-hover";
+  "focus-ring inline-flex items-center rounded-control border border-primary-foreground/40 px-4 py-2.5 font-semibold text-primary-foreground transition-colors hover:border-primary-foreground hover:bg-primary-hover";
 // FIX1 (X12): "Log out" is a quiet cream text link, quieter than any
 // button on the page; the outline button stays for "Log in" only.
 const QUIET_LINK_ON_DARK_CLASSES =
   "focus-ring rounded-sm text-primary-foreground/85 underline underline-offset-4 transition-colors hover:text-primary-foreground hover:decoration-2";
 const BRASS_BUTTON_CLASSES =
-  "focus-ring inline-flex items-center rounded-full bg-accent px-4 py-2.5 font-semibold text-accent-foreground transition-colors hover:bg-primary-foreground";
+  "focus-ring inline-flex items-center rounded-control bg-accent px-4 py-2.5 font-semibold text-accent-foreground transition-colors hover:bg-primary-foreground";
 
 // LR1 (Renato 11-25, sketch pictures r4, lb7 b): Libraria's own header.
 // HEADER FIX (hd1 a): with no variant given (the (public) layout), both
@@ -404,12 +404,12 @@ function StoreHeaderRow({
           type="search"
           name="q"
           placeholder="Kërko në Librum"
-          className="focus-ring h-11 w-full min-w-0 rounded-full border border-control bg-surface pr-12 pl-5 text-base text-foreground"
+          className="focus-ring h-11 w-full min-w-0 rounded-control border border-control bg-surface pr-12 pl-4 text-base text-foreground"
         />
         <button
           type="submit"
           aria-label="Kërko"
-          className="focus-ring absolute top-0 right-0 flex size-11 items-center justify-center rounded-full text-foreground"
+          className="focus-ring absolute top-0 right-0 flex size-11 items-center justify-center rounded-control text-foreground"
         >
           <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4">
             <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" />

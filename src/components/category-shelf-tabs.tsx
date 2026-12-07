@@ -16,9 +16,11 @@ import { useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, ty
 // says which books the row now shows. Nothing changes on screen.
 export type CategoryTab = { label: string; href: string; row: ReactNode };
 
+// EDITORIAL (2026-12-07): outlined square tabs on the paper; the
+// selected one filled with ink.
 const PILL =
-  "focus-ring inline-flex min-h-11 items-center rounded-full bg-[#ecebe8] px-5 text-[0.9375rem] whitespace-nowrap text-foreground transition-colors hover:bg-[#e0ded8]";
-const SELECTED = "bg-primary! text-primary-foreground!";
+  "focus-ring inline-flex min-h-11 items-center rounded-control border border-border bg-surface px-5 text-[0.9375rem] whitespace-nowrap text-foreground transition-colors hover:border-foreground";
+const SELECTED = "bg-primary! text-primary-foreground! border-primary!";
 
 type ClickLike = Pick<MouseEvent, "defaultPrevented" | "button" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey">;
 

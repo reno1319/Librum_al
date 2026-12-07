@@ -526,7 +526,7 @@ export function BookPricingForm({
         <div
           id="pricing-todo"
           tabIndex={-1}
-          className="focus-ring rounded-lg border border-[#eadfb8] bg-reader-tint px-4 py-3.5 text-sm"
+          className="focus-ring rounded-lg border border-border bg-reader-tint px-4 py-3.5 text-sm"
           role="status"
         >
           <p className="font-semibold">Para dërgimit plotësoni:</p>

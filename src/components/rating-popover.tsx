@@ -101,7 +101,7 @@ export function RatingPopover({
           aria-label="Ndarja e yjeve"
           data-rating-popover=""
           style={{ left: offset.left, width: offset.width }}
-          className="absolute top-full z-30 mt-1 rounded-[8px] border border-[#d9d3c3] bg-surface px-[1.125rem] pt-[1.125rem] pb-3 whitespace-normal shadow-[0_6px_24px_rgba(0,0,0,0.18)]"
+          className="absolute top-full z-30 mt-1 rounded-[8px] border border-border bg-surface px-[1.125rem] pt-[1.125rem] pb-3 whitespace-normal shadow-[0_6px_24px_rgba(0,0,0,0.18)]"
         >
           <button
             ref={closeRef}

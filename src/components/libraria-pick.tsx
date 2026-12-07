@@ -32,8 +32,8 @@ export function LibrariaPickBox({ pick, headingLevel = 3 }: { pick: PickBoxData;
   const href = `/libra/${book.id}`;
   const Title = headingLevel === 2 ? "h2" : "h3";
   return (
-    <article className="grid overflow-hidden rounded-[3px] border border-[#d9cdb0] bg-[#fbf6ea] lg:grid-cols-[26%_1fr_30%]">
-      <div className="flex items-center justify-center bg-[#f3e1a8] px-6 py-7 lg:py-11">
+    <article className="grid overflow-hidden rounded-[3px] border border-border bg-background lg:grid-cols-[26%_1fr_30%]">
+      <div className="flex items-center justify-center bg-accent-tint px-6 py-7 lg:py-11">
         <Link href={href} tabIndex={-1} aria-hidden="true" className="block w-[8.75rem] lg:w-[11.875rem]">
           {coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -101,7 +101,7 @@ export function LibrariaPickBox({ pick, headingLevel = 3 }: { pick: PickBoxData;
         <figcaption className="mt-5 flex flex-col gap-1">
           <span aria-hidden="true" className="block h-0.5 w-10 bg-[#e0563d]" />
           <span className="mt-3 font-semibold">{authorName}</span>
-          <span className="text-sm text-[#cfd8d2]">
+          <span className="text-sm text-[#d8d2c6]">
             {pick.quoteFrom === "book" ? (
               <>
                 nga <i>{book.title}</i>

@@ -15,7 +15,7 @@ export function BlogCategoryButtons({
   categories: readonly BlogCategoryInfo[];
 }) {
   const base =
-    "focus-ring inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm";
+    "focus-ring inline-flex shrink-0 items-center whitespace-nowrap rounded-control border px-3.5 py-1.5 text-sm";
   return (
     <nav aria-label="Kategoritë e blogut">
       <ul className="-mr-4 flex gap-2 overflow-x-auto pr-4 [scrollbar-width:none] sm:mr-0 sm:flex-wrap sm:overflow-visible sm:pr-0">
@@ -72,7 +72,7 @@ export function BlogCta({ kind }: { kind: "publish" | "browse" }) {
       <p className="text-muted">{cta.prompt}</p>
       <Link
         href={cta.href}
-        className="mt-3 inline-block rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
+        className="mt-3 inline-block rounded-control bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
       >
         {cta.label}
       </Link>

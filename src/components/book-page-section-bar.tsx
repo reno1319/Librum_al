@@ -24,7 +24,7 @@ export function activeSection(
 
 const LINK =
   "focus-ring inline-flex h-full items-center rounded-sm whitespace-nowrap text-foreground hover:text-primary hover:underline";
-const LINK_ON = "font-semibold text-primary shadow-[inset_0_-2px_0_var(--color-primary)] hover:no-underline";
+const LINK_ON = "font-semibold text-primary shadow-[inset_0_-2px_0_var(--color-accent)] hover:no-underline";
 
 export function BookPageSectionBar({
   links,

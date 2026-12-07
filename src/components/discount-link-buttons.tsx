@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 // lidhjen is a plain link to the book page with the code.
 
 const BUTTON_CLASSES =
-  "focus-ring inline-flex min-h-9 items-center rounded-full border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface-hover pointer-coarse:min-h-11";
+  "focus-ring inline-flex min-h-9 items-center rounded-control border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface-hover pointer-coarse:min-h-11";
 
 export function DiscountLinkButtons({ url, whatsapp, code }: { url: string; whatsapp: string; code: string }) {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");

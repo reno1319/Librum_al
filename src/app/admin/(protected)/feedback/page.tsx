@@ -76,7 +76,7 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
             key={f.value}
             href={f.value === "open" ? "/admin/feedback" : `/admin/feedback?status=${f.value}`}
             aria-current={f.value === active ? "true" : undefined}
-            className={`rounded-full border px-3 py-1 text-sm ${
+            className={`rounded-control border px-3 py-1 text-sm ${
               f.value === active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-surface text-foreground hover:bg-surface-hover"
             }`}
           >
@@ -122,7 +122,7 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
                   />
                 )}
                 <span
-                  className={`rounded-full px-2.5 py-0.5 font-semibold ${
+                  className={`rounded-control px-2.5 py-0.5 font-semibold ${
                     r.kind === "problem" ? "bg-[#f6e3df] text-[#8E2A1E]" : "bg-author-tint text-primary"
                   }`}
                 >
@@ -166,7 +166,7 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
                   <input type="hidden" name="id" value={r.id} />
                   <button
                     type="submit"
-                    className="focus-ring mt-3 inline-flex min-h-10 items-center rounded-full border border-control px-4 text-sm font-semibold hover:bg-surface-hover"
+                    className="focus-ring mt-3 inline-flex min-h-10 items-center rounded-control border border-control px-4 text-sm font-semibold hover:bg-surface-hover"
                   >
                     Mark done
                   </button>

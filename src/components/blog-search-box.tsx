@@ -16,14 +16,14 @@ export function BlogSearchBox({ defaultValue = "" }: { defaultValue?: string }) 
         defaultValue={defaultValue}
         maxLength={100}
         placeholder="Kërko në blog…"
-        className="focus-ring h-11 w-full min-w-0 rounded-full border border-border bg-[#f1eee6] pr-12 pl-5 text-base text-foreground"
+        className="focus-ring h-11 w-full min-w-0 rounded-control border border-control bg-surface pr-12 pl-4 text-base text-foreground"
       />
       <button
         type="submit"
         aria-label="Kërko"
-        className="focus-ring group absolute top-0 right-0 flex size-11 items-center justify-center rounded-full"
+        className="focus-ring group absolute top-0 right-0 flex size-11 items-center justify-center rounded-control"
       >
-        <span className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors group-hover:bg-primary-hover">
+        <span className="flex size-9 items-center justify-center rounded-control bg-primary text-primary-foreground transition-colors group-hover:bg-primary-hover">
           <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4">
             <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" />
             <path d="M13 13l4.5 4.5" stroke="currentColor" strokeWidth="2" />

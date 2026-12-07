@@ -309,16 +309,16 @@ export function EbookPreview({
 .${SCOPE_CLASS} { max-width: 38rem; margin: 0 auto; padding: 1.5rem 1rem 6rem; font-size: 1.05rem; }
 .${SCOPE_CLASS} p, .${SCOPE_CLASS} h1, .${SCOPE_CLASS} h2, .${SCOPE_CLASS} h3, .${SCOPE_CLASS} h4, .${SCOPE_CLASS} li { cursor: pointer; border-radius: 2px; }
 .${SCOPE_CLASS} p:hover, .${SCOPE_CLASS} h1:hover, .${SCOPE_CLASS} h2:hover, .${SCOPE_CLASS} li:hover { background: rgba(31, 92, 63, 0.06); }
-.${SCOPE_CLASS} .librum-preview-flash { outline: 3px solid #1f5c3f; outline-offset: 2px; }
-.${SCOPE_CLASS} .librum-preview-pending { outline: 2px dashed #1f5c3f; outline-offset: 2px; background: #f4f8f5; }
+.${SCOPE_CLASS} .librum-preview-flash { outline: 3px solid #c8321c; outline-offset: 2px; }
+.${SCOPE_CLASS} .librum-preview-pending { outline: 2px dashed #c8321c; outline-offset: 2px; background: #fbeeea; }
 .${SCOPE_CLASS} img { height: auto; }
 `}</style>
 
-      <header className="flex items-center gap-3 border-b border-[#c9c0ae] px-4 py-3">
+      <header className="flex items-center gap-3 border-b border-border px-4 py-3">
         <h2 id="ebook-preview-title" className="flex-1 text-base font-semibold">
           Pamja paraprake e e-librit
         </h2>
-        <div className="flex rounded-[4px] border border-[#c9c0ae] text-sm lg:hidden">
+        <div className="flex rounded-[4px] border border-border text-sm lg:hidden">
           <button
             type="button"
             onClick={() => setPane("read")}
@@ -340,7 +340,7 @@ export function EbookPreview({
           ref={closeRef}
           type="button"
           onClick={onClose}
-          className="focus-ring min-h-11 rounded-full border border-primary px-3 text-sm font-semibold text-primary"
+          className="focus-ring min-h-11 rounded-control border border-primary px-3 text-sm font-semibold text-primary"
         >
           Mbyll
         </button>
@@ -348,7 +348,7 @@ export function EbookPreview({
 
       <div className="flex min-h-0 flex-1">
         <aside
-          className={`${pane === "check" ? "flex" : "hidden"} w-full min-h-0 flex-col gap-4 overflow-y-auto border-r border-[#c9c0ae] p-4 text-sm lg:flex lg:w-[24rem] lg:shrink-0`}
+          className={`${pane === "check" ? "flex" : "hidden"} w-full min-h-0 flex-col gap-4 overflow-y-auto border-r border-control p-4 text-sm lg:flex lg:w-[24rem] lg:shrink-0`}
         >
           <section>
             <h3 className="mb-1 font-semibold">Çfarë rregulloi Librum</h3>
@@ -403,7 +403,7 @@ export function EbookPreview({
                         ? "Nuk është më kapitull"
                         : "Ndarja e skenës hiqet";
                   return (
-                    <li key={`${c.kind}:${c.paragraph}`} className="rounded-[4px] border border-[#c9c0ae] bg-surface p-2">
+                    <li key={`${c.kind}:${c.paragraph}`} className="rounded-[4px] border border-border bg-surface p-2">
                       <p>
                         {label}
                         {text ? `: “${text}”` : ""}
@@ -457,11 +457,11 @@ export function EbookPreview({
         </aside>
 
         <main className={`${pane === "read" ? "flex" : "hidden"} min-h-0 min-w-0 flex-1 flex-col lg:flex`}>
-          <div className="flex flex-wrap items-center gap-2 border-b border-[#c9c0ae] px-4 py-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-sm">
             <label className="flex min-w-0 flex-1 items-center gap-2">
               <span className="shrink-0 font-semibold">Kapitulli</span>
               <select
-                className="focus-ring min-h-11 min-w-0 flex-1 rounded-[3px] border border-[#c9c0ae] bg-surface px-2"
+                className="focus-ring min-h-11 min-w-0 flex-1 rounded-[3px] border border-control bg-surface px-2"
                 value={chapter}
                 onChange={(e) => setChapter(Number(e.target.value))}
               >
@@ -475,7 +475,7 @@ export function EbookPreview({
             <span className="text-muted">{build.chapters.length} gjithsej</span>
           </div>
           {marked && (
-            <p className="border-b border-[#c9c0ae] bg-surface px-4 py-2 text-xs text-muted">
+            <p className="border-b border-border bg-surface px-4 py-2 text-xs text-muted">
               Zgjidhni një rresht për ta bërë fillim kapitulli, ose një titull kapitulli a një ndarje skene për ta hequr.
             </p>
           )}
@@ -494,7 +494,7 @@ export function EbookPreview({
               </div>
             )}
           </div>
-          <div className="flex items-center justify-between gap-2 border-t border-[#c9c0ae] px-4 py-2 text-sm">
+          <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-2 text-sm">
             <button
               type="button"
               className="min-h-11 font-semibold text-primary disabled:opacity-40"
@@ -525,7 +525,7 @@ export function EbookPreview({
             {selected.action && (
               <button
                 type="button"
-                className="focus-ring min-h-11 rounded-full bg-primary px-4 font-semibold text-white"
+                className="focus-ring min-h-11 rounded-control bg-primary px-4 font-semibold text-white"
                 onClick={() => doTap(selected)}
               >
                 {selected.action === "makeChapter"
@@ -537,7 +537,7 @@ export function EbookPreview({
             )}
             <button
               type="button"
-              className="focus-ring min-h-11 rounded-full border border-primary px-4 font-semibold text-primary"
+              className="focus-ring min-h-11 rounded-control border border-primary px-4 font-semibold text-primary"
               onClick={() => setSelected(null)}
             >
               Anulo
@@ -546,7 +546,7 @@ export function EbookPreview({
         </div>
       )}
 
-      <footer className="flex flex-col gap-2 border-t border-[#c9c0ae] bg-surface px-4 py-3 text-sm sm:flex-row sm:items-center">
+      <footer className="flex flex-col gap-2 border-t border-border bg-surface px-4 py-3 text-sm sm:flex-row sm:items-center">
         <div className="flex-1" role="status">
           {applying
             ? "E-libri po rindërtohet me ndryshimet tuaja…"
@@ -564,7 +564,7 @@ export function EbookPreview({
             <button
               type="button"
               disabled={applying}
-              className="focus-ring min-h-11 rounded-full border border-primary px-4 font-semibold text-primary disabled:opacity-60"
+              className="focus-ring min-h-11 rounded-control border border-primary px-4 font-semibold text-primary disabled:opacity-60"
               onClick={() => onChoicesChange(appliedChoices)}
             >
               Anulo ndryshimet
@@ -572,7 +572,7 @@ export function EbookPreview({
             <button
               type="button"
               disabled={applying}
-              className="focus-ring min-h-11 rounded-full bg-primary px-4 font-semibold text-white disabled:opacity-60"
+              className="focus-ring min-h-11 rounded-control bg-primary px-4 font-semibold text-white disabled:opacity-60"
               onClick={onApply}
             >
               Apliko ndryshimet
@@ -582,7 +582,7 @@ export function EbookPreview({
           <button
             type="button"
             disabled={applying || !book}
-            className="focus-ring min-h-11 rounded-full bg-primary px-4 font-semibold text-white disabled:opacity-60"
+            className="focus-ring min-h-11 rounded-control bg-primary px-4 font-semibold text-white disabled:opacity-60"
             onClick={onApprove}
           >
             E kontrollova, libri duket mirë
@@ -615,7 +615,7 @@ function GuessRow({
   const toggle = pending || canToggleGuess(guess, appliedChoices);
   const words = describeGuess(guess, on, toggle);
   return (
-    <li className={`rounded-[4px] border p-2 ${pending ? "border-primary bg-[#f4f8f5]" : "border-[#c9c0ae] bg-surface"}`}>
+    <li className={`rounded-[4px] border p-2 ${pending ? "border-primary bg-surface-hover" : "border-border bg-surface"}`}>
       <p>
         {words.unsure && <span className="mr-1 rounded-[3px] bg-[#fdf1d6] px-1 text-xs font-semibold text-[#7a4d00]">I pasigurt</span>}
         {words.state}

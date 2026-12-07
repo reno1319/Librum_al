@@ -112,11 +112,11 @@ export function LibraryBookCard({
             coverUrl={coverUrl}
             confirmFirst={downloadNote === DOWNLOAD_CANCEL_WARNING}
             ratePrompt={ratePrompt}
-            triggerClassName="focus-ring min-h-9 rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
+            triggerClassName="focus-ring min-h-9 rounded-control bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
           />
           <a
             href={`/api/books/${bookId}/download`}
-            className="focus-ring min-h-9 rounded-full border border-border px-3 py-1.5 text-sm hover:bg-surface-hover"
+            className="focus-ring min-h-9 rounded-control border border-border px-3 py-1.5 text-sm hover:bg-surface-hover"
           >
             Shkarko EPUB
           </a>

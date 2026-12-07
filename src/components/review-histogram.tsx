@@ -35,7 +35,7 @@ export function ReviewHistogram({
             ) : (
               <span className="text-muted">{label}</span>
             )}
-            <span aria-hidden="true" className="h-4 overflow-hidden rounded-[4px] border border-[#d9d3c3] bg-[#faf7f0]">
+            <span aria-hidden="true" className="h-4 overflow-hidden rounded-[4px] border border-border bg-background">
               <span className="block h-full bg-[#d99a00]" style={{ width: `${bucket.percent}%` }} />
             </span>
             <span className="text-right text-foreground">{`${bucket.percent}%`}</span>

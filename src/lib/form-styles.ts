@@ -9,9 +9,9 @@
 // different surrounding markup, so a shared class string solves the
 // actual duplication without adding an abstraction layer none of them
 // uniformly need.
-// V1: the mockup's control border (border-control, #8c8472) and 3px
-// corner (rounded-control); the placeholder colour is global, in
-// globals.css.
+// V1: the control border (border-control) and the controls' small
+// corner (rounded-control), both tokens in globals.css; the placeholder
+// colour is global there too.
 export const formControlClasses =
   "focus-ring rounded-control border border-control bg-surface px-3 py-2 text-sm";
 

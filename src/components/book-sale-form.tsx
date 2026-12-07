@@ -27,7 +27,7 @@ import {
 // side only ends (or cancels) the other side's sale (sp5 a, 1b). Every
 // rule is the database's; this only explains.
 
-const BUTTON = "focus-ring inline-flex min-h-11 items-center justify-center rounded-full px-[18px] text-sm font-medium sm:min-h-9";
+const BUTTON = "focus-ring inline-flex min-h-11 items-center justify-center rounded-control px-[18px] text-sm font-medium sm:min-h-9";
 const PRIMARY = `${BUTTON} border border-primary bg-primary text-primary-foreground hover:bg-primary-hover`;
 const SECONDARY = `${BUTTON} border border-control bg-surface text-foreground hover:bg-surface-hover`;
 
@@ -225,7 +225,7 @@ function Summary({
 }) {
   const t = COPY[mode];
   return (
-    <div className="rounded-md border border-[#d9d3c3] bg-background px-3.5 py-3 text-sm" data-sale-summary="">
+    <div className="rounded-md border border-border bg-background px-3.5 py-3 text-sm" data-sale-summary="">
       <p className="font-semibold">
         {sale.status === "on" ? t.on : t.planned}: {groupAllDigits(sale.salePriceAll)} {t.lek} (−
         {salePercentOff(state.normalPriceAll, sale.salePriceAll)}%), {t.days(sale.firstDay, sale.lastDay)}

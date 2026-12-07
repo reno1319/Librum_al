@@ -21,9 +21,9 @@ import { searchBlogLinkTargets, type LinkSearchHit } from "./link-search-actions
 export type AnchorRect = { left: number; bottom: number };
 
 const POP_CLASS =
-  "absolute z-50 overflow-hidden rounded-[12px] border border-[#d9d2c3] bg-[#fffdf8] text-[14px] text-[#222] shadow-[0_10px_30px_rgba(0,0,0,.18)]";
-const SUB = "text-[12.5px] text-[#6b6458]";
-const PILL = "focus-ring rounded-full border border-[#d9d2c3] bg-white px-2.5 py-1 hover:bg-background";
+  "absolute z-50 overflow-hidden rounded-[12px] border border-border bg-surface text-[14px] text-[#222] shadow-[0_10px_30px_rgba(0,0,0,.18)]";
+const SUB = "text-[12.5px] text-muted";
+const PILL = "focus-ring rounded-control border border-border bg-white px-2.5 py-1 hover:bg-background";
 
 function popWidth() {
   return Math.min(380, window.innerWidth - 24);
@@ -87,24 +87,24 @@ const GROUPS: { kind: LinkSearchHit["kind"]; head: string }[] = [
 
 function HitIcon({ hit }: { hit: LinkSearchHit | null }) {
   if (!hit) {
-    return <span className="flex h-8 w-8 flex-none items-center justify-center rounded-[6px] bg-[#e7e1d3]">🔗</span>;
+    return <span className="flex h-8 w-8 flex-none items-center justify-center rounded-[6px] bg-surface-hover">🔗</span>;
   }
   if (hit.kind === "book") {
     return hit.imageUrl ? (
       // eslint-disable-next-line @next/next/no-img-element -- a small public cover from Storage.
       <img src={hit.imageUrl} alt="" className="h-10 w-7 flex-none rounded-[3px] object-cover" />
     ) : (
-      <span className="h-10 w-7 flex-none rounded-[3px] bg-[#2f5d50]" />
+      <span className="h-10 w-7 flex-none rounded-[3px] bg-[#151412]" />
     );
   }
   if (hit.kind === "author") {
     return (
-      <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[#c9b48a] font-semibold text-white">
+      <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-control font-semibold text-white">
         {hit.title.trim().charAt(0).toUpperCase()}
       </span>
     );
   }
-  return <span className="flex h-8 w-8 flex-none items-center justify-center rounded-[6px] bg-[#e7e1d3]">📝</span>;
+  return <span className="flex h-8 w-8 flex-none items-center justify-center rounded-[6px] bg-surface-hover">📝</span>;
 }
 
 export function LinkSearchBox({
@@ -198,7 +198,7 @@ export function LinkSearchBox({
         aria-selected={i === active}
         onMouseEnter={() => setActive(i)}
         onClick={() => choose(row)}
-        className={`flex w-full items-center gap-2.5 px-3 py-2 text-left ${i === active ? "bg-[#e9f0ec]" : ""}`}
+        className={`flex w-full items-center gap-2.5 px-3 py-2 text-left ${i === active ? "bg-surface-hover" : ""}`}
       >
         <HitIcon hit={row.hit} />
         <span className="flex min-w-0 flex-col">
@@ -211,7 +211,7 @@ export function LinkSearchBox({
 
   return createPortal(
     <div ref={boxRef} className={POP_CLASS} style={popStyle(anchor)} role="dialog" aria-label="Link">
-      <div className="border-b border-[#e7e1d3] px-3 py-2.5">
+      <div className="border-b border-border px-3 py-2.5">
         <label className="flex items-center gap-2 rounded-[8px] border-2 border-primary bg-white px-2.5 py-[5px]">
           <span aria-hidden="true">🔍</span>
           <input
@@ -257,7 +257,7 @@ export function LinkSearchBox({
             if (group.length === 0) return null;
             return (
               <div key={g.kind}>
-                <div className="px-3 pt-2 pb-0.5 text-[11px] uppercase tracking-[.06em] text-[#6b6458]">{g.head}</div>
+                <div className="px-3 pt-2 pb-0.5 text-[11px] uppercase tracking-[.06em] text-muted">{g.head}</div>
                 {group.map(rowButton)}
               </div>
             );
@@ -272,7 +272,7 @@ export function LinkSearchBox({
           </div>
         )}
       </div>
-      <div className={`border-t border-[#e7e1d3] px-3 py-2 ${SUB}`}>↑ ↓ to choose · Enter to link · Esc to close</div>
+      <div className={`border-t border-border px-3 py-2 ${SUB}`}>↑ ↓ to choose · Enter to link · Esc to close</div>
     </div>,
     document.body,
   );
@@ -355,7 +355,7 @@ export const ActiveLinkHighlight = Extension.create({
             if (!type || !selection.empty) return null;
             const range = getMarkRange(selection.$from, type);
             if (!range) return null;
-            return DecorationSet.create(state.doc, [Decoration.inline(range.from, range.to, { class: "bg-[#e9f0ec]" })]);
+            return DecorationSet.create(state.doc, [Decoration.inline(range.from, range.to, { class: "bg-surface-hover" })]);
           },
         },
       }),

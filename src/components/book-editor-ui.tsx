@@ -72,7 +72,7 @@ export function EditorSection({
   );
 }
 
-const BAR_BUTTON = "focus-ring inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full px-[18px] text-sm font-medium sm:min-h-9 sm:w-auto sm:min-w-60";
+const BAR_BUTTON = "focus-ring inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-control px-[18px] text-sm font-medium sm:min-h-9 sm:w-auto sm:min-w-60";
 export const EDITOR_SECONDARY_BUTTON = `${BAR_BUTTON} border border-control bg-surface text-foreground hover:bg-surface-hover`;
 export const EDITOR_PRIMARY_BUTTON = `${BAR_BUTTON} border border-primary bg-primary text-primary-foreground hover:bg-primary-hover`;
 // Something is still missing: a dashed outline, not a faded green that
@@ -80,7 +80,7 @@ export const EDITOR_PRIMARY_BUTTON = `${BAR_BUTTON} border border-primary bg-pri
 export const EDITOR_BLOCKED_BUTTON = `${BAR_BUTTON} cursor-not-allowed border border-dashed border-control bg-surface text-muted`;
 /** A small outlined button inside a section (Hiq, + Krijo seri të re...). */
 export const EDITOR_SMALL_BUTTON =
-  "focus-ring inline-flex min-h-11 w-fit items-center justify-center rounded-full border border-control bg-surface px-3.5 text-sm font-medium text-foreground hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-8";
+  "focus-ring inline-flex min-h-11 w-fit items-center justify-center rounded-control border border-control bg-surface px-3.5 text-sm font-medium text-foreground hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-8";
 /** A text-link-looking button. */
 export const EDITOR_LINK_BUTTON =
   "focus-ring w-fit rounded-sm bg-transparent p-0 text-sm font-medium text-primary underline underline-offset-2 hover:decoration-2 disabled:cursor-not-allowed disabled:opacity-60";

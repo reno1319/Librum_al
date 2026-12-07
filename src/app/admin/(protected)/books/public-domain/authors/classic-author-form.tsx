@@ -102,7 +102,7 @@ export function ClassicAuthorForm({ author }: { author: ClassicAuthorRow | null 
       </label>
       <button
         type="submit"
-        className="focus-ring inline-flex min-h-11 items-center justify-center self-start rounded-full bg-primary px-[1.125rem] text-[0.9375rem] font-semibold text-primary-foreground hover:opacity-90"
+        className="focus-ring inline-flex min-h-11 items-center justify-center self-start rounded-control bg-primary px-[1.125rem] text-[0.9375rem] font-semibold text-primary-foreground hover:opacity-90"
       >
         {author ? "Save changes" : "Add classic author"}
       </button>

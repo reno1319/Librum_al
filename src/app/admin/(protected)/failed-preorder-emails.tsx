@@ -70,7 +70,7 @@ export async function FailedPreorderEmails() {
                 <input type="hidden" name="user_id" value={row.userId} />
                 <button
                   type="submit"
-                  className="focus-ring inline-flex min-h-12 items-center justify-center rounded-full bg-primary px-[1.125rem] text-[0.9375rem] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover sm:min-h-11"
+                  className="focus-ring inline-flex min-h-12 items-center justify-center rounded-control bg-primary px-[1.125rem] text-[0.9375rem] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover sm:min-h-11"
                 >
                   {SEND_AGAIN_BUTTON}
                 </button>
@@ -80,7 +80,7 @@ export async function FailedPreorderEmails() {
                 <input type="hidden" name="user_id" value={row.userId} />
                 <button
                   type="submit"
-                  className="focus-ring inline-flex min-h-12 items-center justify-center rounded-full border border-primary px-[1.125rem] text-[0.9375rem] font-semibold text-primary transition-colors hover:bg-surface-hover sm:min-h-11"
+                  className="focus-ring inline-flex min-h-12 items-center justify-center rounded-control border border-primary px-[1.125rem] text-[0.9375rem] font-semibold text-primary transition-colors hover:bg-surface-hover sm:min-h-11"
                 >
                   {MARK_HANDLED_BUTTON}
                 </button>

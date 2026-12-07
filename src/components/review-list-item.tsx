@@ -20,7 +20,7 @@ export function ReviewListItem({ review }: { review: PublicReview }) {
       <div className="flex items-center gap-2.5 text-sm">
         <span
           aria-hidden="true"
-          className="flex size-[2.125rem] shrink-0 items-center justify-center rounded-full bg-[#d9e2dc] text-[0.8125rem] font-semibold text-foreground/70"
+          className="flex size-[2.125rem] shrink-0 items-center justify-center rounded-full bg-[#e9e2d6] text-[0.8125rem] font-semibold text-foreground/70"
         >
           {reviewerInitials(review.reviewer_name)}
         </span>

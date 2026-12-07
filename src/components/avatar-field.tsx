@@ -38,7 +38,7 @@ const MANUSCRIPTS_BUCKET = "manuscripts";
 const GENERIC_ERROR = "Fotoja nuk u ngarkua dot. Provoni përsëri.";
 const TOO_LARGE_ERROR = "Ky imazh e kalon kufirin prej 5 MB.";
 const PHOTO_BUTTON_CLASSES =
-  "inline-flex min-h-11 w-fit cursor-pointer items-center rounded-full border border-primary bg-surface px-4 text-sm font-semibold text-primary transition-colors hover:bg-surface-hover peer-focus-visible:shadow-[var(--focus-ring)]";
+  "inline-flex min-h-11 w-fit cursor-pointer items-center rounded-control border border-primary bg-surface px-4 text-sm font-semibold text-primary transition-colors hover:bg-surface-hover peer-focus-visible:shadow-[var(--focus-ring)]";
 const UNSUPPORTED_FORMAT_ERROR = "Format imazhi i papranuar. Përdorni JPEG ose PNG.";
 
 export function AvatarField({

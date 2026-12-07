@@ -167,15 +167,18 @@ describe("AdminShell", () => {
     expect(text).toContain("Staff member");
   });
 
-  // ADMIN-1 (A2 look): the header is the dark green bar, the shield
-  // icon is gone, and the sidebar and phone Section control both get
-  // the same grouped nav and the real logout action.
-  it("header is the dark green A2 bar with the gold ADMINISTRATION eyebrow and gold role", async () => {
+  // ADMIN-1: the header bar, the shield icon is gone, and the sidebar
+  // and phone Section control both get the same grouped nav and the real
+  // logout action. EDITORIAL (2026-12-07): the bar is paper (its
+  // "primary" classes read inverted, globals.css paper bands) with the
+  // ADMINISTRATION eyebrow and the role in vermilion.
+  it("header is the paper bar with the vermilion ADMINISTRATION eyebrow and role", async () => {
     const shell = await AdminShell({ userId: "user-1", role: "owner", children: "content" });
     const header = findFirstByTagName(shell, "header");
     expect(header?.props.className?.split(/\s+/)).toEqual(
       expect.arrayContaining(["bg-primary", "text-primary-foreground"]),
     );
+    expect((header?.props as Record<string, unknown> | undefined)?.["data-admin-header"]).toBe("");
     const golds = findAllByType(header, "span").filter((s) =>
       String(s.props.className ?? "").split(/\s+/).includes("text-accent"),
     );

@@ -89,10 +89,12 @@ export function SiteFooter() {
         <div className="grid grid-cols-2 gap-x-10 gap-y-6 sm:grid-cols-4">
           {Object.entries(FOOTER_GROUPS).map(([section, links]) => (
             <div key={section}>
-              <p className="text-[0.9375rem] font-semibold text-primary-foreground">
+              {/* EDITORIAL: the column names in small spaced capitals,
+                  like the labels over the page titles. */}
+              <p className="text-[0.75rem] font-semibold tracking-[0.14em] text-primary-foreground uppercase">
                 {section}
               </p>
-              <nav aria-label={section} className="mt-2 flex flex-col gap-1.5 text-[0.9375rem]">
+              <nav aria-label={section} className="mt-3 flex flex-col gap-1.5 text-[0.9375rem]">
                 {links.map((link) => (
                   <Link
                     key={link.href}
