@@ -20,7 +20,7 @@ export type BookPageShelfTab = {
 };
 
 const CHIP =
-  "focus-ring inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-border bg-surface px-3.5 text-sm whitespace-nowrap text-foreground transition-colors hover:bg-surface-hover md:min-h-8";
+  "focus-ring inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-control border-[1.5px] border-border bg-surface px-3.5 text-sm whitespace-nowrap text-foreground transition-colors hover:bg-surface-hover md:min-h-8";
 const CHIP_ON = "border-primary! bg-primary! font-semibold text-primary-foreground!";
 
 // One card of the row: about two and a half on a phone (128px), then 4,

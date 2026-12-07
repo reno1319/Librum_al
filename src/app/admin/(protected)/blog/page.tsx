@@ -159,7 +159,7 @@ export default async function AdminBlogListPage({
               key={filter.value}
               href={href}
               aria-current={isActive ? "true" : undefined}
-              className={`rounded-full border px-3 py-1 text-sm ${
+              className={`rounded-control border px-3 py-1 text-sm ${
                 isActive
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-surface text-foreground hover:bg-surface-hover"
@@ -192,7 +192,7 @@ export default async function AdminBlogListPage({
                 <p className="truncate font-medium">
                   {post.title}
                   {post.featured && (
-                    <span className="ml-2 inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 align-middle text-xs font-semibold text-amber-800">
+                    <span className="ml-2 inline-flex items-center rounded-control bg-amber-50 px-2 py-0.5 align-middle text-xs font-semibold text-amber-800">
                       📌 Pinned
                     </span>
                   )}

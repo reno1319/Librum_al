@@ -61,7 +61,7 @@ export default async function LibrumAuthorNamePage({
         &larr; Librum&rsquo;s books
       </Link>
       <div>
-        <p className="text-xs font-semibold tracking-[0.14em] text-[#806510] uppercase md:text-[0.8125rem]">
+        <p className="text-xs font-semibold tracking-[0.14em] text-accent uppercase md:text-[0.8125rem]">
           Librum author name
         </p>
         <h1 className="mt-1 break-words font-serif text-[2rem] font-bold text-primary md:text-[2.5rem]">{penName.name}</h1>

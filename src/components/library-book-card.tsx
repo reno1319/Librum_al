@@ -96,7 +96,7 @@ export function LibraryBookCard({
             aria-valuemax={100}
             aria-valuenow={Math.round(progress * 100)}
           >
-            <div className="h-full rounded-full bg-[#c0841a]" style={{ width: `${Math.max(2, Math.round(progress * 100))}%` }} />
+            <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(2, Math.round(progress * 100))}%` }} />
           </div>
           <p className="text-xs tabular-nums text-muted">{progressLabel(progress)}</p>
         </div>
@@ -112,11 +112,11 @@ export function LibraryBookCard({
             coverUrl={coverUrl}
             confirmFirst={downloadNote === DOWNLOAD_CANCEL_WARNING}
             ratePrompt={ratePrompt}
-            triggerClassName="focus-ring min-h-9 rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
+            triggerClassName="focus-ring min-h-9 rounded-control bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
           />
           <a
             href={`/api/books/${bookId}/download`}
-            className="focus-ring min-h-9 rounded-full border border-border px-3 py-1.5 text-sm hover:bg-surface-hover"
+            className="focus-ring min-h-9 rounded-control border border-border px-3 py-1.5 text-sm hover:bg-surface-hover"
           >
             Shkarko EPUB
           </a>

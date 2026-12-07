@@ -293,7 +293,7 @@ function InlineImagePanel({
           <button
             type="button"
             onClick={() => setCropOpen(true)}
-            className="focus-ring inline-flex h-9 items-center rounded-full border border-control px-4"
+            className="focus-ring inline-flex h-9 items-center rounded-control border border-control px-4"
           >
             ✂ Crop
           </button>
@@ -319,11 +319,11 @@ function InlineImagePanel({
           type="button"
           disabled={!file || status === "working"}
           onClick={insert}
-          className="focus-ring inline-flex h-9 items-center rounded-full bg-primary px-4 font-medium text-primary-foreground disabled:opacity-50"
+          className="focus-ring inline-flex h-9 items-center rounded-control bg-primary px-4 font-medium text-primary-foreground disabled:opacity-50"
         >
           {status === "working" ? "Uploading…" : "Insert image"}
         </button>
-        <button type="button" onClick={onCancel} className="focus-ring inline-flex h-9 items-center rounded-full border border-control px-4">
+        <button type="button" onClick={onCancel} className="focus-ring inline-flex h-9 items-center rounded-control border border-control px-4">
           Cancel
         </button>
       </div>

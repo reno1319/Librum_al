@@ -198,16 +198,25 @@ describe("home cover fan", () => {
     expect(newest).toEqual(["Book 04", "Book 03", "Book 02", "Book 01"]);
   });
 
-  it("desktop sizing (option b): with the fan the hero splits 50/50 from xl and the covers fill the column; the photograph keeps 55/45", async () => {
+  // HOME 3.0 (2026-12-07, design A "Editorial") replaces option b's
+  // sizes: the three covers stand in a row, the middle column (slot 1)
+  // wider than the two beside it, each with its title and byline; the
+  // photograph takes their place below three books.
+  it("HOME 3.0 layout: three upright covers, the middle one widest, each captioned; else the photograph", async () => {
     const html = await render();
-    expect(html).toContain("lg:grid-cols-[55fr_45fr]");
-    expect(html).toContain("xl:grid-cols-[1fr_1fr]");
-    expect(html.match(/lg:w-\[42%\] lg:max-w-\[240px\]/g)).toHaveLength(1);
-    expect(html.match(/lg:w-\[33%\] lg:max-w-\[190px\]/g)).toHaveLength(2);
+    expect(html.match(/grid-cols-\[minmax\(0,1fr\)_minmax\(0,1\.3fr\)_minmax\(0,1fr\)\]/g)).toHaveLength(1);
+    const start = html.indexOf('aria-label="Libra të zgjedhur"');
+    const fan = html.slice(start, html.indexOf("</ul>", start));
+    // Draw order: slot 2, slot 1 (middle), slot 3 -- each title under its cover.
+    expect([...fan.matchAll(/<span lang="sq"[^>]*>(Book \d\d)<\/span>/g)].map((m) => m[1])).toEqual([
+      "Book 08",
+      "Book 09",
+      "Book 07",
+    ]);
     rows = [book(1), book(2)];
     const photo = await render();
-    expect(photo).toContain("lg:grid-cols-[55fr_45fr]");
-    expect(photo).not.toContain("xl:grid-cols-[1fr_1fr]");
+    expect(photo).not.toContain("minmax(0,1.3fr)");
+    expect(photo).toContain('src="/images/author-hero.jpg"');
   });
 
   it("the middle cover loads first; every cover is a real cover image with an empty alt", async () => {

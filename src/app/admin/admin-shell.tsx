@@ -70,7 +70,9 @@ export async function AdminShell({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="flex items-center justify-between gap-4 bg-primary px-4 py-3.5 text-primary-foreground sm:px-8 md:py-4">
+      {/* EDITORIAL: data-admin-header makes the bar paper with ink words and
+          an ink rule, like the public header (globals.css, paper bands). */}
+      <header data-admin-header="" className="flex items-center justify-between gap-4 bg-primary px-4 py-3.5 text-primary-foreground sm:px-8 md:py-4">
         <Link
           href="/admin"
           className="focus-ring flex items-baseline gap-2 rounded-sm text-primary-foreground md:gap-3"

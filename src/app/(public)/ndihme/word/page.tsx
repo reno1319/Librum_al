@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BRASS_CTA_CLASSES, PageBand, SECTION_CONTAINER } from "@/components/page-bands";
+import { ACCENT_CTA_CLASSES, PageBand, SECTION_CONTAINER } from "@/components/page-bands";
 import { REPLY_PROMISE, SUPPORT_EMAIL } from "@/lib/contact";
 import { WORD_TEMPLATE_PATH } from "@/lib/word-guide-paths";
 import type { Metadata } from "next";
@@ -91,7 +91,7 @@ export default function WordGuidePage() {
         lead="Librum e kthen skedarin tuaj Word (.docx) në libër elektronik që përshtatet me çdo ekran. Kur dorëshkrimi ndjek këto rregulla, libri del i rregullt dhe në pamjen paraprake nuk keni pothuajse asgjë për të ndrequr."
       >
         <div className="mt-7">
-          <a href={WORD_TEMPLATE_PATH} download className={BRASS_CTA_CLASSES}>
+          <a href={WORD_TEMPLATE_PATH} download className={ACCENT_CTA_CLASSES}>
             Shkarkoni shabllonin e Librum (.docx)
           </a>
         </div>

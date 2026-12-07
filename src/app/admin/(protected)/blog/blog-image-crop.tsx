@@ -17,7 +17,7 @@ import {
 // uploaded and on a picture already in the article. The cropped copy is
 // a new JPEG; the caller uploads it.
 
-const pillClass = "focus-ring inline-flex h-9 items-center rounded-full px-3.5 text-sm";
+const pillClass = "focus-ring inline-flex h-9 items-center rounded-control px-3.5 text-sm";
 
 export function CropDialog({
   source,

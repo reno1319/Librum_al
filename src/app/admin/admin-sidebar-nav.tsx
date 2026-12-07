@@ -7,11 +7,11 @@ import { AdminNavBubble } from "./admin-nav-bubble";
 import type { AdminNavCounts } from "./admin-nav-counts";
 
 // ADMIN-1 (A2 look): the desktop sidebar (md and up). White, one gold
-// eyebrow per group, the current page a filled dark-green row. A client
+// eyebrow per group, the current page a filled ink row. A client
 // component only because the current page comes from usePathname(): the
-// admin layout does not re-render on client navigation. Brass is never
-// text on white here; the eyebrows use the darkened gold #806510, as
-// bookstore/page.tsx does.
+// admin layout does not re-render on client navigation. EDITORIAL: the
+// eyebrows are vermilion (text-accent, 5.3:1 on white), as the
+// bookstore's are.
 export function AdminSidebarNav({
   groups,
   counts = {},
@@ -29,7 +29,7 @@ export function AdminSidebarNav({
           <div key={group.label} className={index > 0 ? "mt-5" : undefined}>
             <p
               id={labelId}
-              className="px-3 pb-1.5 text-xs font-semibold tracking-[0.12em] text-[#806510] uppercase"
+              className="px-3 pb-1.5 text-xs font-semibold tracking-[0.12em] text-accent uppercase"
             >
               {group.label}
             </p>

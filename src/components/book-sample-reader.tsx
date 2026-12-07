@@ -185,7 +185,7 @@ export function BookSampleReader({
           e.preventDefault();
           close();
         }}
-        className="hidden open:flex m-0 h-[100dvh] max-h-none w-screen max-w-none flex-col overflow-hidden bg-[#efebe3] p-0 backdrop:bg-black/50 sm:m-auto sm:h-[min(56rem,calc(100dvh-2rem))] sm:w-[min(78rem,calc(100vw-2rem))] sm:rounded-lg"
+        className="hidden open:flex m-0 h-[100dvh] max-h-none w-screen max-w-none flex-col overflow-hidden bg-surface-hover p-0 backdrop:bg-black/50 sm:m-auto sm:h-[min(56rem,calc(100dvh-2rem))] sm:w-[min(78rem,calc(100vw-2rem))] sm:rounded-lg"
       >
         {askConfirm ? (
           <div className="flex h-full flex-col">

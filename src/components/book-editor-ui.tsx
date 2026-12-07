@@ -71,7 +71,7 @@ export function EditorSection({
   );
 }
 
-const BAR_BUTTON = "focus-ring inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full px-[18px] text-sm font-medium sm:min-h-9 sm:w-auto sm:min-w-60";
+const BAR_BUTTON = "focus-ring inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-control px-[18px] text-sm font-medium sm:min-h-9 sm:w-auto sm:min-w-60";
 export const EDITOR_SECONDARY_BUTTON = `${BAR_BUTTON} border border-control bg-surface text-foreground hover:bg-surface-hover`;
 export const EDITOR_PRIMARY_BUTTON = `${BAR_BUTTON} border border-primary bg-primary text-primary-foreground hover:bg-primary-hover`;
 // Something is still missing: a dashed outline, not a faded green that

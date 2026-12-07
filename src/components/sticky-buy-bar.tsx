@@ -50,7 +50,7 @@ export function StickyBuyBar({
       data-sticky-buy-bar=""
       aria-hidden={!show}
       inert={!show}
-      className={`fixed inset-x-0 bottom-0 z-30 border-t border-[#d9d3c3] bg-surface/95 px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-4px_14px_rgba(28,36,32,0.10)] backdrop-blur transition-transform duration-200 md:hidden ${
+      className={`fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-4px_14px_rgba(28,36,32,0.10)] backdrop-blur transition-transform duration-200 md:hidden ${
         show ? "translate-y-0" : "translate-y-full"
       }`}
     >

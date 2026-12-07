@@ -191,7 +191,7 @@ export function FeedbackButton() {
                   <button
                     type="submit"
                     disabled={!text.trim() || pending}
-                    className="focus-ring mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-primary px-4 font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
+                    className="focus-ring mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-control bg-primary px-4 font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
                   >
                     {pending ? "Po dërgohet…" : "Dërgo"}
                   </button>

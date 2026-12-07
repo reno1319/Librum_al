@@ -53,8 +53,8 @@ export default function GlobalError({
           padding: "1.5rem",
           fontFamily:
             "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-          color: "#1a1a1a",
-          background: "#faf9f6",
+          color: "#151412",
+          background: "#faf8f3",
         }}
       >
         <div style={{ textAlign: "center", maxWidth: "28rem" }}>
@@ -65,7 +65,7 @@ export default function GlobalError({
               fontWeight: 500,
               textTransform: "uppercase",
               letterSpacing: "0.05em",
-              color: "#6b6b6b",
+              color: "#5e5a53",
             }}
           >
             Gabim
@@ -73,7 +73,7 @@ export default function GlobalError({
           <h1 style={{ marginTop: "0.5rem", fontSize: "1.75rem", fontWeight: 600 }}>
             Diçka shkoi keq
           </h1>
-          <p style={{ marginTop: "0.75rem", color: "#6b6b6b" }}>
+          <p style={{ marginTop: "0.75rem", color: "#5e5a53" }}>
             Librum nuk u hap dot. Ju lutemi provoni përsëri.
           </p>
           <div
@@ -91,7 +91,7 @@ export default function GlobalError({
               style={{
                 borderRadius: "0.375rem",
                 border: "none",
-                background: "#33518f",
+                background: "#151412",
                 color: "#fff",
                 padding: "0.5rem 1rem",
                 fontSize: "0.875rem",
@@ -104,7 +104,7 @@ export default function GlobalError({
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- deliberate: this file's entire premise is that the root layout (and everything Next's client-side router depends on) may itself have failed, so the recovery link stays a plain anchor rather than next/link. */}
             <a
               href="/"
-              style={{ fontSize: "0.875rem", color: "#6b6b6b", textDecoration: "underline" }}
+              style={{ fontSize: "0.875rem", color: "#5e5a53", textDecoration: "underline" }}
             >
               Shkoni te faqja kryesore
             </a>

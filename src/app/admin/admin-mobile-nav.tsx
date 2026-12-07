@@ -54,7 +54,7 @@ export function AdminMobileNav({
               <div key={group.label} className={index > 0 ? "mt-1 border-t border-border pt-1" : undefined}>
                 <p
                   id={labelId}
-                  className="px-3.5 pt-2 pb-1 text-xs font-semibold tracking-[0.12em] text-[#806510] uppercase"
+                  className="px-3.5 pt-2 pb-1 text-xs font-semibold tracking-[0.12em] text-accent uppercase"
                 >
                   {group.label}
                 </p>

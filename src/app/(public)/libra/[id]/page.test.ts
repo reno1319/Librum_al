@@ -694,11 +694,11 @@ describe("BookDetailPage: P1 design B", () => {
   it("the price box: a gold pill main action (patch A, 1a), the sample under the cover, the heart on it, WhatsApp and copy link", async () => {
     const html = await render({ user: { id: "reader" } });
     const box = html.slice(html.indexOf('id="blerja"'), html.indexOf("</aside>"));
-    expect(box).toMatch(/<button type="submit" class="[^"]*rounded-full bg-accent [^"]*text-accent-foreground[^"]*">Blej librin<\/button>/);
+    expect(box).toMatch(/<button type="submit" class="[^"]*rounded-control bg-accent [^"]*text-accent-foreground[^"]*">Blej librin<\/button>/);
     expect(box).not.toContain("Lexo një pjesë");
     expect(box).not.toContain("Ruaje për më vonë");
     const cover = html.slice(html.indexOf('data-cover-column=""'), html.indexOf("max-md:contents"));
-    expect(cover).toMatch(/<button type="button" class="[^"]*rounded-full border border-foreground[^"]*">Lexo një pjesë<\/button>/);
+    expect(cover).toMatch(/<button type="button" class="[^"]*rounded-control border border-foreground[^"]*">Lexo një pjesë<\/button>/);
     expect(cover).toMatch(/<button type="submit" aria-label="Ruaje për më vonë" aria-pressed="false"/);
     expect(cover).toContain('aria-label="Ndajeni librin"');
     // SOCIAL (soc2): logos only -- WhatsApp, Facebook, X, LinkedIn, then

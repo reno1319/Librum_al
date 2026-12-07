@@ -4,7 +4,7 @@ import manifest from "./manifest";
 
 vi.mock("next/font/google", () => {
   const font = () => ({ className: "f", variable: "--f" });
-  return { Libre_Franklin: font, Geist_Mono: font, Libre_Caslon_Text: font };
+  return { Libre_Franklin: font, Geist_Mono: font, Newsreader: font };
 });
 const { metadata } = await import("./layout");
 

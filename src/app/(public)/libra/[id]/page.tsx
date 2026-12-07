@@ -1171,7 +1171,7 @@ export default async function BookDetailPage({
   // box's main action only (no promo code). Same server actions and the
   // same purchaseState gate as the box: no bar for author, owned,
   // unavailable, checkout-closed, or a pre-order already on "Më njofto".
-  const STICKY_BTN = "focus-ring inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-[0.9375rem] font-semibold text-accent-foreground";
+  const STICKY_BTN = "focus-ring inline-flex min-h-11 items-center justify-center rounded-control bg-accent px-5 text-[0.9375rem] font-semibold text-accent-foreground";
   const stickyAction =
     showPreorderPanel
       ? (!user
@@ -1215,7 +1215,7 @@ export default async function BookDetailPage({
       {isAuthor && book.status === "draft" && (
         <p
           role="status"
-          className="mb-4 rounded-[3px] border-l-4 border-[#806510] bg-[#fbf6e8] px-3 py-2 text-sm font-medium text-foreground"
+          className="mb-4 rounded-[3px] border-l-4 border-accent bg-accent-tint px-3 py-2 text-sm font-medium text-foreground"
         >
           Parapamje. Ky libër nuk është në Librari.
         </p>
@@ -1467,7 +1467,7 @@ export default async function BookDetailPage({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={authorAvatarUrl} alt="" className="size-[3.125rem] shrink-0 rounded-full object-cover" />
                 ) : (
-                  <div aria-hidden="true" className="flex size-[3.125rem] shrink-0 items-center justify-center rounded-full bg-[#d9e2dc] text-[1.0625rem] font-semibold text-foreground/70">
+                  <div aria-hidden="true" className="flex size-[3.125rem] shrink-0 items-center justify-center rounded-full bg-[#e9e2d6] text-[1.0625rem] font-semibold text-foreground/70">
                     {getAuthorInitials(authorName ?? "")}
                   </div>
                 )}
@@ -1590,15 +1590,15 @@ export default async function BookDetailPage({
           {(rankBadge || isLibrumPick) && (
             <p data-title-badges="" className="mt-2 flex flex-wrap items-center gap-2">
               {rankBadge && (
-                <span className="rounded-[3px] bg-primary px-[0.5625rem] py-[0.1875rem] text-[0.78125rem] font-semibold text-[#f3df9a]">
+                <span className="rounded-[3px] bg-primary px-[0.5625rem] py-[0.1875rem] text-[0.78125rem] font-semibold text-[#f4c9bc]">
                   {rankNumberText(1)} në{" "}
-                  <Link href={rankBadge.href} className="focus-ring rounded-sm text-[#f3df9a] hover:underline">
+                  <Link href={rankBadge.href} className="focus-ring rounded-sm text-[#f4c9bc] hover:underline">
                     {rankBadge.label}
                   </Link>
                 </span>
               )}
               {isLibrumPick && (
-                <span className="rounded-[3px] border border-[#e9d590] bg-reader-tint px-[0.5625rem] py-[0.1875rem] text-[0.78125rem] font-semibold text-[#6b5200]">
+                <span className="rounded-[3px] border border-[#e8c4b8] bg-accent-tint px-[0.5625rem] py-[0.1875rem] text-[0.78125rem] font-semibold text-[#9a2a16]">
                   {PICK_BADGE_TEXT}
                 </span>
               )}
@@ -1621,7 +1621,7 @@ export default async function BookDetailPage({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={authorAvatarUrl} alt="" className="size-[2.125rem] shrink-0 rounded-full object-cover" />
               ) : (
-                <div aria-hidden="true" className="flex size-[2.125rem] shrink-0 items-center justify-center rounded-full bg-[#d9e2dc] text-xs font-semibold text-foreground/70">
+                <div aria-hidden="true" className="flex size-[2.125rem] shrink-0 items-center justify-center rounded-full bg-[#e9e2d6] text-xs font-semibold text-foreground/70">
                   {getAuthorInitials(authorName ?? "")}
                 </div>
               )}
@@ -1732,7 +1732,7 @@ export default async function BookDetailPage({
             PREVIEW-READER-1: id="blerja" is where the sample's end page
             button takes the reader. */}
         <aside aria-label="Çmimi dhe marrja e librit" className="w-full max-md:col-span-2 max-md:row-start-2 md:col-start-2 lg:col-start-3 lg:row-start-1">
-          <div id="blerja" className="flex scroll-mt-24 flex-col gap-2.5 rounded-[8px] border border-[#d9d3c3] px-[1.125rem] pt-4 pb-[1.125rem]">
+          <div id="blerja" className="flex scroll-mt-24 flex-col gap-2.5 rounded-[8px] border border-border px-[1.125rem] pt-4 pb-[1.125rem]">
             {sale ? (
               <SalePriceBox sale={sale} />
             ) : (
@@ -1812,7 +1812,7 @@ export default async function BookDetailPage({
               each a link to its page, with what it saves (only when the
               saving can be stated honestly, as on the bundle page). */}
           {bundles.length > 0 && (
-            <section data-bundle-box="" aria-labelledby="ne-pakete" className="mt-3.5 rounded-[8px] border border-[#d9d3c3] px-[1.125rem] py-3.5">
+            <section data-bundle-box="" aria-labelledby="ne-pakete" className="mt-3.5 rounded-[8px] border border-border px-[1.125rem] py-3.5">
               <h2 id="ne-pakete" className="text-sm font-bold text-foreground">Edhe në paketë</h2>
               <ul className="mt-2 flex flex-col gap-3">
                 {bundles.map((bundle) => {
@@ -1976,7 +1976,7 @@ export default async function BookDetailPage({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={authorAvatarUrl} alt="" className="size-6 shrink-0 rounded-full object-cover" />
                   ) : (
-                    <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#d9e2dc] text-[0.625rem] font-semibold text-foreground/70">
+                    <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#e9e2d6] text-[0.625rem] font-semibold text-foreground/70">
                       {getAuthorInitials(book.pen?.name ?? "")}
                     </span>
                   )
@@ -2141,7 +2141,7 @@ export default async function BookDetailPage({
               // is the very next element.
               <div
                 aria-hidden="true"
-                className="row-span-4 flex size-24 shrink-0 items-center justify-center rounded-full bg-[#d9e2dc] text-2xl font-semibold text-foreground/70 lg:size-[8.125rem] lg:text-4xl"
+                className="row-span-4 flex size-24 shrink-0 items-center justify-center rounded-full bg-[#e9e2d6] text-2xl font-semibold text-foreground/70 lg:size-[8.125rem] lg:text-4xl"
               >
                 {getAuthorInitials(authorName ?? "")}
               </div>
@@ -2346,7 +2346,7 @@ export default async function BookDetailPage({
                               minLength={2}
                               maxLength={REVIEW_NAME_MAX}
                               autoComplete="nickname"
-                              className="focus-ring rounded-[3px] border border-[#8c8472] bg-surface px-3 py-2"
+                              className="focus-ring rounded-[3px] border border-control bg-surface px-3 py-2"
                             />
                             <span className="text-xs text-muted">{REVIEW_NAME_HELP}</span>
                           </label>
@@ -2357,7 +2357,7 @@ export default async function BookDetailPage({
                             name="rating"
                             required
                             defaultValue={initialReviewStars(myReview?.rating, rateStars)}
-                            className="focus-ring rounded-[3px] border border-[#8c8472] bg-surface px-3 py-2"
+                            className="focus-ring rounded-[3px] border border-control bg-surface px-3 py-2"
                           >
                             <option value="" disabled>
                               Zgjidhni yjet
@@ -2378,7 +2378,7 @@ export default async function BookDetailPage({
                             name="title"
                             maxLength={REVIEW_TITLE_MAX}
                             defaultValue={myReview?.title ?? ""}
-                            className="focus-ring rounded-[3px] border border-[#8c8472] bg-surface px-3 py-2"
+                            className="focus-ring rounded-[3px] border border-control bg-surface px-3 py-2"
                           />
                         </label>
                         <label className="flex flex-col gap-1 text-sm">
@@ -2388,7 +2388,7 @@ export default async function BookDetailPage({
                             rows={3}
                             maxLength={REVIEW_BODY_MAX}
                             defaultValue={myReview?.body ?? ""}
-                            className="focus-ring rounded-[3px] border border-[#8c8472] bg-surface px-3 py-2"
+                            className="focus-ring rounded-[3px] border border-control bg-surface px-3 py-2"
                           />
                         </label>
                         {myReview?.status === "approved" && (
@@ -2542,7 +2542,7 @@ export default async function BookDetailPage({
 // fs1 a (Amazon sizes): headings 21px bold, one sans font.
 const SECTION_HEADING = "text-xl leading-7 font-bold text-foreground md:text-[1.3125rem]";
 const ADD_BOTH_BTN =
-  "focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-5 text-[0.9375rem] font-semibold text-accent-foreground md:min-h-8 md:w-auto md:text-sm";
+  "focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-control bg-accent px-5 text-[0.9375rem] font-semibold text-accent-foreground md:min-h-8 md:w-auto md:text-sm";
 
 // Amazon page P5 (item 10): one book of "Blihen shpesh bashkë" -- cover,
 // a tick, the label ("Ky libër" or the title) and the price. This book
@@ -2708,13 +2708,13 @@ async function unfollowAuthorFromBook(penNameId: string, bookId: string) {
 // fs1 a (Amazon sizes): box buttons 32px tall on a computer, 44px on
 // phones.
 const PRIMARY_ACTION_CLASSES =
-  "focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-full bg-accent px-4 py-1.5 text-center text-[0.9375rem] font-medium text-accent-foreground transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50 md:min-h-8 md:text-sm";
+  "focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-control bg-accent px-4 py-1.5 text-center text-[0.9375rem] font-medium text-accent-foreground transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50 md:min-h-8 md:text-sm";
 const SECONDARY_ACTION_CLASSES =
-  "focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-full border border-foreground bg-surface px-3 py-1.5 text-center text-[0.9375rem] font-medium text-foreground transition-colors hover:bg-surface-hover md:min-h-8 md:text-sm";
+  "focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-control border border-foreground bg-surface px-3 py-1.5 text-center text-[0.9375rem] font-medium text-foreground transition-colors hover:bg-surface-hover md:min-h-8 md:text-sm";
 // Item 28: the sample button under the cover (175px on a computer,
 // full width on phones).
 const UNDER_COVER_SAMPLE_CLASSES =
-  "focus-ring inline-flex min-h-11 w-full items-center justify-center whitespace-nowrap rounded-full border border-foreground bg-surface px-1.5 text-center text-[0.8125rem] font-medium text-foreground transition-colors hover:bg-surface-hover md:min-h-8 md:w-[10.9375rem] md:text-sm";
+  "focus-ring inline-flex min-h-11 w-full items-center justify-center whitespace-nowrap rounded-control border border-foreground bg-surface px-1.5 text-center text-[0.8125rem] font-medium text-foreground transition-colors hover:bg-surface-hover md:min-h-8 md:w-[10.9375rem] md:text-sm";
 // Item 29: the round share / heart buttons on the cover.
 // P1 audit note 1: on phones the 30px circle gets an invisible 44px tap
 // area around it (nothing changes on screen).
@@ -2727,19 +2727,19 @@ const WISHLIST_REMOVE_LABEL = "Hiqe nga Lista e dëshirave";
 const FOLLOW_BOX_CLASSES =
   "focus-ring inline-flex min-h-8 w-[6.1875rem] items-center justify-center rounded-full border border-foreground bg-surface text-sm font-medium text-foreground transition-colors hover:bg-surface-hover";
 const FOLLOW_SMALL_CLASSES =
-  "focus-ring inline-flex min-h-11 items-center justify-center rounded-full border border-foreground bg-surface px-3.5 text-[0.8125rem] font-medium text-foreground transition-colors hover:bg-surface-hover";
+  "focus-ring inline-flex min-h-11 items-center justify-center rounded-control border border-foreground bg-surface px-3.5 text-[0.8125rem] font-medium text-foreground transition-colors hover:bg-surface-hover";
 // DR1 fix 3 (Q2 a): dark green fill, still unlike the outlined "Po e ndiqni".
 const FOLLOW_PILL_CLASSES =
-  "focus-ring inline-flex items-center justify-center rounded-full bg-primary px-5 py-1.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover";
+  "focus-ring inline-flex items-center justify-center rounded-control bg-primary px-5 py-1.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover";
 const FOLLOWING_PILL_CLASSES =
-  "focus-ring inline-flex items-center justify-center rounded-full border border-primary px-4 py-1.5 text-sm font-semibold text-primary transition-colors hover:bg-surface-hover";
+  "focus-ring inline-flex items-center justify-center rounded-control border border-primary px-4 py-1.5 text-sm font-semibold text-primary transition-colors hover:bg-surface-hover";
 // P3 (design r7): the outlined pills in the reviews block, 32px tall
 // (44px on phones), like the box's buttons.
 const REVIEW_PILL_CLASSES =
-  "focus-ring inline-flex min-h-11 items-center justify-center rounded-full border border-foreground bg-surface px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-hover md:min-h-8";
+  "focus-ring inline-flex min-h-11 items-center justify-center rounded-control border border-foreground bg-surface px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-hover md:min-h-8";
 const STATUS_PILL_CLASSES = "rounded-[8px] bg-surface-hover px-3 py-2.5 text-center text-sm font-medium";
 const PREORDER_BADGE_CLASSES =
-  "inline-block rounded-[3px] border border-[#806510] bg-[#fbf6e8] px-2.5 py-1 text-sm font-semibold text-[#5c480b]";
+  "inline-block rounded-[3px] border border-accent bg-accent-tint px-2.5 py-1 text-sm font-semibold text-[#9a2a16]";
 
 // BD16 P4 ("Më njofto", plan §1 and D8): a pre-order's panel for readers.
 // No buy, free or wishlist form; a signed-out visitor is asked to sign in
@@ -2953,7 +2953,7 @@ function PurchasePanel({
               defaultValue={linkCode ?? undefined}
               aria-label="Kodi promocional (opsional)"
               placeholder="Kodi promocional"
-              className="focus-ring mt-1 w-full rounded-[8px] border border-[#8c8472] bg-surface px-3 py-2 text-sm"
+              className="focus-ring mt-1 w-full rounded-[8px] border border-control bg-surface px-3 py-2 text-sm"
             />
           </details>}
         </form>

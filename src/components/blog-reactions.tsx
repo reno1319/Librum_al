@@ -7,7 +7,7 @@ import { toggleBlogReaction } from "@/app/(public)/blog/[slug]/reaction-actions"
 // JavaScript. Signed-out readers get links to sign in (br1 q2).
 
 const BUTTON_CLASSES =
-  "focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-sm pointer-coarse:min-h-11";
+  "focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-control border px-3 py-1 text-sm pointer-coarse:min-h-11";
 const OFF_CLASSES = "border-border bg-surface text-foreground hover:bg-surface-hover";
 const ON_CLASSES = "border-primary bg-primary/10 font-medium text-primary";
 

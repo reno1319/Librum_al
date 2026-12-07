@@ -327,7 +327,7 @@ export function TileStrip({ children }: { children: ReactNode }) {
             const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
             el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + el.clientWidth, behavior: "smooth" });
           }}
-          className="focus-ring absolute top-1/2 right-0 flex size-[1.875rem] -translate-y-1/2 items-center justify-center rounded-full border border-[#d9d3c3] bg-surface text-base text-foreground shadow-[0_2px_6px_rgba(0,0,0,0.1)] hover:bg-surface-hover max-md:hidden"
+          className="focus-ring absolute top-1/2 right-0 flex size-[1.875rem] -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface text-base text-foreground shadow-[0_2px_6px_rgba(0,0,0,0.1)] hover:bg-surface-hover max-md:hidden"
         >
           <span aria-hidden="true">›</span>
         </button>
