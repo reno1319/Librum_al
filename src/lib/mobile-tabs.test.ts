@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeMobileTab, buildMobileTabs, tabBadgeText } from "./mobile-tabs";
+import { activeMobileTab, backFallback, buildMobileTabs, tabBadgeText } from "./mobile-tabs";
 
 // APP FEEL (2026-12-10): the bottom tab bar on phones.
 describe("buildMobileTabs", () => {
@@ -53,5 +53,26 @@ describe("tabBadgeText", () => {
     expect(tabBadgeText(0)).toBeNull();
     expect(tabBadgeText(7)).toBe("7");
     expect(tabBadgeText(120)).toBe("99+");
+  });
+});
+
+// NATIVE SKIN (2026-12-10): the top bar's back chevron.
+describe("backFallback", () => {
+  it.each([
+    ["/", null],
+    ["/librari", null],
+    ["/dashboard", null],
+    ["/account", null],
+    ["/libra/abc", "/librari"],
+    ["/autore/x", "/librari"],
+    ["/librari/cfare-po-lexojme", "/librari"],
+    ["/blog/nje-artikull", "/blog"],
+    ["/dashboard/books/new", "/dashboard"],
+    ["/account/purchases", "/account"],
+    ["/ndihme/word", "/ndihme"],
+    ["/rreth-nesh", "/"],
+    [null, null],
+  ])("%s -> %s", (path, target) => {
+    expect(backFallback(path)).toBe(target);
   });
 });

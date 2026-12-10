@@ -29,7 +29,7 @@ export const NUMERAL_CLASSES = "block font-serif text-[1.75rem] italic leading-n
 export function Eyebrow({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-center gap-3">
-      <span aria-hidden="true" className="block h-px w-10 bg-accent" />
+      <span aria-hidden="true" className="lb-draw block h-px w-10 bg-accent" />
       <p className="text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-accent">{children}</p>
     </div>
   );
@@ -63,7 +63,7 @@ export function PageBand({
           <div className="lb-rise">
             <Eyebrow>{eyebrow}</Eyebrow>
           </div>
-          <h1 className="lb-rise mt-5 [--lb-delay:80ms] font-serif text-[2.75rem] leading-[1.02] font-normal tracking-[-0.02em] text-balance sm:text-6xl lg:text-7xl">
+          <h1 className="lb-emerge mt-5 [--lb-delay:80ms] font-serif text-[2.75rem] leading-[1.02] font-normal tracking-[-0.02em] text-balance sm:text-6xl lg:text-7xl">
             {title}
           </h1>
           {lead && (

@@ -133,18 +133,21 @@ describe("DashboardMenu", () => {
 
 // AUDIT F2-r1 B1: the open Section list must stay under the site
 // header's phone menu panel, which comes earlier in the page.
+// NATIVE SKIN (2026-12-10): that menu is now a bottom sheet, a modal
+// <dialog> opened with showModal(), which the browser draws in the top
+// layer, above any z-index -- so it covers the list whatever the list's
+// own z-index (which it still needs, over the page under it).
 describe("DashboardMenu stacking", () => {
-  it("the Seksioni list's z-index is below the header's mobile panel", async () => {
+  it("the header's phone menu opens in the top layer, over the Seksioni list", async () => {
     const { readFileSync } = await import("node:fs");
     const { fileURLToPath } = await import("node:url");
     const headerSource = readFileSync(
       fileURLToPath(new URL("../../../components/mobile-nav.tsx", import.meta.url)),
       "utf8",
     );
-    const headerZ = Number(headerSource.match(/absolute inset-x-0 top-full z-(\d+)/)?.[1]);
+    expect(headerSource).toMatch(/<dialog\b/);
+    expect(headerSource).toMatch(/dialog\.showModal\(\)/);
     const listZ = Number(render("/dashboard").match(/<div class="absolute[^"]*\bz-(\d+)\b/)?.[1]);
-    expect(headerZ).toBeGreaterThan(0);
     expect(listZ).toBeGreaterThan(0);
-    expect(listZ).toBeLessThan(headerZ);
   });
 });

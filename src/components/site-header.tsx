@@ -12,6 +12,7 @@ import { LibrumLogo } from "@/components/librum-logo";
 import { StaffBar } from "@/components/staff-bar";
 import { SiteHeaderSwitch } from "@/components/site-header-switch";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
+import { NavBack, NavTitle } from "@/components/nav-bar";
 import { buildMobileTabs } from "@/lib/mobile-tabs";
 import { roleHasPermission } from "@/lib/staff-permissions";
 import { cartCountLabel } from "@/lib/cart";
@@ -219,18 +220,26 @@ export async function SiteHeader({ variant }: { variant?: SiteHeaderVariant } = 
       {/* HEADER NAME: one row at every width now (below lg it only ever
           held the logo and the right-hand icons); on phones the name in
           the right group shrinks first, never the logo. */}
-      <div className="page-container flex flex-nowrap items-center justify-between gap-x-4 py-3 sm:gap-x-8 lg:gap-x-4 xl:gap-x-8">
+      {/* NATIVE SKIN (2026-12-10): on phones and tablets the row is a
+          native navigation bar -- a back chevron before the logo below a
+          tab's first screen, and the page's title centred in the bar once
+          its big title has scrolled under it (nav-bar.tsx). */}
+      <div className="page-container relative flex flex-nowrap items-center justify-between gap-x-4 py-3 sm:gap-x-8 lg:gap-x-4 xl:gap-x-8">
         <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-8 gap-y-2 lg:flex-nowrap lg:gap-x-4 xl:gap-x-8">
           {/* LOGO (Renato 11-18, lg1 a): the "librum." wordmark, the same
               height as the old serif "Librum" so the header row doesn't move.
               lg2 a: the padding keeps the old 42px tap height; the
               negative margin cancels it, so nothing moves. */}
-          <Link
-            href="/"
-            className="focus-ring -my-[9px] block rounded-sm py-[9px] text-primary-foreground"
-          >
-            <LibrumLogo className="block h-6 w-auto" />
-          </Link>
+          <div className="flex items-center">
+            <NavBack />
+            <Link
+              href="/"
+              data-header-logo=""
+              className="focus-ring -my-[9px] block rounded-sm py-[9px] text-primary-foreground"
+            >
+              <LibrumLogo className="block h-6 w-auto" />
+            </Link>
+          </div>
 
           {/* Wraps onto a second row rather than scrolling sideways when
               the labels get longer. From lg to xl the Albanian labels of
@@ -316,6 +325,7 @@ export async function SiteHeader({ variant }: { variant?: SiteHeaderVariant } = 
                 href={nav.accountHref}
                 aria-label={`Përshëndetje, ${nav.headerName}, ${nav.accountLabel}`}
                 title={`Përshëndetje, ${nav.headerName}`}
+                data-tab-dup=""
                 className="focus-ring flex min-h-11 min-w-0 items-center gap-2 rounded-sm px-1.5 text-base font-medium text-primary-foreground"
               >
                 {/* r2 (Renato 11:52Z): "Hello, " stays whole; only the name
@@ -332,6 +342,7 @@ export async function SiteHeader({ variant }: { variant?: SiteHeaderVariant } = 
               <Link
                 href={nav.accountHref}
                 aria-label={nav.accountLabel}
+                data-tab-dup=""
                 className={`focus-ring flex size-11 shrink-0 items-center justify-center rounded-sm text-primary-foreground ${!user ? "lg:hidden" : ""}`}
               >
                 <span aria-hidden="true">
@@ -349,6 +360,7 @@ export async function SiteHeader({ variant }: { variant?: SiteHeaderVariant } = 
             recoveryActive={recoveryActive}
           />
         </div>
+        <NavTitle />
       </div>
       {/* K4 feedback b a: signed-in people only, never mid password reset. */}
       {user && !recoveryActive && <FeedbackButton />}
@@ -379,6 +391,10 @@ export async function SiteHeader({ variant }: { variant?: SiteHeaderVariant } = 
 // and "Dil". No menu links and no menu button (lb7 b); the footer still
 // links every page. Signed-out taps on the two icons go through log in
 // first. On phones the search drops to its own full-width row.
+// NATIVE SKIN (2026-12-10): on a phone with the tab bar, the row is one
+// native search bar instead -- back chevron, search, wishlist, cart; the
+// logo, the icon labels (kept for screen readers) and the account links
+// the tab bar already has step aside (globals.css, data-store-row).
 const STORE_ICON_LINK =
   "focus-ring flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-sm px-1 text-[0.6875rem] text-primary-foreground sm:text-[0.8125rem]";
 
@@ -399,8 +415,9 @@ function StoreHeaderRow({
 }) {
   const showIcons = !recoveryActive;
   return (
-    <div className="page-container flex flex-wrap items-center gap-x-4 gap-y-3 py-3 sm:gap-x-6 md:flex-nowrap">
-      <Link href="/" className="focus-ring -my-[9px] block shrink-0 rounded-sm py-[9px] text-primary-foreground">
+    <div data-store-row="" className="page-container flex flex-wrap items-center gap-x-4 gap-y-3 py-3 sm:gap-x-6 md:flex-nowrap">
+      <NavBack />
+      <Link href="/" data-header-logo="" className="focus-ring -my-[9px] block shrink-0 rounded-sm py-[9px] text-primary-foreground">
         <LibrumLogo className="block h-6 w-auto" />
       </Link>
 
@@ -438,7 +455,7 @@ function StoreHeaderRow({
           <>
             <Link href={signedIn ? "/wishlist" : "/login?next=/wishlist"} className={STORE_ICON_LINK}>
               <IconHeart className="size-6" />
-              <span>Lista ime</span>
+              <span data-icon-label="">Lista ime</span>
             </Link>
             <Link
               href={signedIn ? "/shporta" : "/login?next=/shporta"}
@@ -446,7 +463,7 @@ function StoreHeaderRow({
               className={`${STORE_ICON_LINK} relative`}
             >
               <IconBag className="size-6" />
-              <span>Shporta</span>
+              <span data-icon-label="">Shporta</span>
               {cartCount > 0 && (
                 <span
                   key={cartCount}
@@ -461,7 +478,7 @@ function StoreHeaderRow({
         )}
 
         {!signedIn ? (
-          <div className="flex flex-col items-center gap-1">
+          <div data-tab-dup="" className="flex flex-col items-center gap-1">
             <Link href="/signup" className={`${BRASS_BUTTON_CLASSES} px-3! py-1.5! text-sm sm:px-4! sm:py-2! sm:text-base`}>
               Regjistrohu
             </Link>
@@ -479,6 +496,7 @@ function StoreHeaderRow({
               <Link
                 href={accountHref}
                 aria-label={headerName ? `Përshëndetje, ${headerName}, ${accountLabel}` : accountLabel}
+                data-tab-dup=""
                 className="focus-ring flex min-h-11 min-w-0 items-center gap-2 rounded-sm px-1.5 text-base font-medium text-primary-foreground"
               >
                 {headerName && (
