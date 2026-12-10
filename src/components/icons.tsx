@@ -254,3 +254,39 @@ export function IconBuilding({ className, style }: IconProps) {
     </svg>
   );
 }
+
+// PROFILE (2026-12-10): the account page's places and its log-out button.
+export function IconBell({ className, style }: IconProps) {
+  return (
+    <svg {...base} className={className} style={style}>
+      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+      <path d="M10 20.5a2 2 0 0 0 4 0" />
+    </svg>
+  );
+}
+
+export function IconReceipt({ className, style }: IconProps) {
+  return (
+    <svg {...base} className={className} style={style}>
+      <path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z" />
+      <path d="M9 8.5h6M9 12h6M9 15.5h3.5" />
+    </svg>
+  );
+}
+
+export function IconLogout({ className, style }: IconProps) {
+  return (
+    <svg {...base} className={className} style={style}>
+      <path d="M14 4.5H6.5v15H14" />
+      <path data-arrow="" d="M10.5 12H20m-3-3.5L20.5 12 17 15.5" />
+    </svg>
+  );
+}
+
+export function IconChevronRight({ className, style }: IconProps) {
+  return (
+    <svg {...base} className={className} style={style}>
+      <path d="m9.5 6 6 6-6 6" />
+    </svg>
+  );
+}

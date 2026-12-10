@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconMenu, IconClose } from "@/components/icons";
+import { IconMenu, IconClose, IconLogout } from "@/components/icons";
 import type { NavItem } from "@/components/nav-links";
 
 // PHONE PASS (D5): the parts of a document attachOutsideTap uses (a
@@ -236,8 +236,11 @@ export function MobileNav({
                 <div className={groupClassName}>
                   <p className="px-4 py-3 text-sm text-muted">Rikthimi i fjalëkalimit</p>
                   <form action={logoutAction}>
-                    <button type="submit" className={`${linkClassName} text-accent`}>
-                      Dil
+                    <button type="submit" className={`${linkClassName} font-semibold text-accent!`}>
+                      <span className="flex items-center gap-3">
+                        <IconLogout className="size-5" />
+                        Dil
+                      </span>
                     </button>
                   </form>
                 </div>
@@ -273,8 +276,11 @@ export function MobileNav({
                           {chevron}
                         </Link>
                         <form action={logoutAction}>
-                          <button type="submit" className={`${linkClassName} text-accent`}>
-                            Dil
+                          <button type="submit" className={`${linkClassName} font-semibold text-accent!`}>
+                            <span className="flex items-center gap-3">
+                              <IconLogout className="size-5" />
+                              Dil
+                            </span>
                           </button>
                         </form>
                       </>
