@@ -47,7 +47,7 @@ export function BookEditorShell({
 }) {
   return (
     <main className="page-container flex-1 pt-5 pb-16 sm:pt-8">
-      <Link
+      <Link data-back-link="" data-nav-dir="back"
         href={backHref}
         className="focus-ring rounded-sm text-sm font-medium text-primary underline underline-offset-2 hover:decoration-2"
       >

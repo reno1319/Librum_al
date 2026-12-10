@@ -107,7 +107,7 @@ export default async function BlogCategoryPage({
     <main className="flex-1">
       <div style={{ backgroundColor: category.tint }}>
         <div className="page-container pt-6 pb-7">
-          <Link href="/blog" className="text-sm text-muted underline underline-offset-2 hover:decoration-2">
+          <Link data-back-link="" data-nav-dir="back" href="/blog" className="text-sm text-muted underline underline-offset-2 hover:decoration-2">
             &larr; Blog
           </Link>
           <p

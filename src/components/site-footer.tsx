@@ -43,7 +43,7 @@ export const FOOTER_GROUPS = {
 // Preserved exactly -- a real, working partner destination, not a
 // placeholder. Styled below as a secondary/external link, distinct
 // from Librum's own product links.
-const BOTO_ME_LK_HREF = "https://www.lamajkalemi.al";
+export const BOTO_ME_LK_HREF = "https://www.lamajkalemi.al";
 
 // REDESIGN STEP 2 (A2 "Library Green & Brass"): the footer is the
 // darkest green on the site (primary-hover), one step below the header

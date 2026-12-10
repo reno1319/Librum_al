@@ -13,6 +13,8 @@ import { StaffBar } from "@/components/staff-bar";
 import { SiteHeaderSwitch } from "@/components/site-header-switch";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { NavBack, NavTitle } from "@/components/nav-bar";
+import { BOTO_ME_LK_HREF, FOOTER_GROUPS, INSTAGRAM_HREF } from "@/components/site-footer";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 import { buildMobileTabs } from "@/lib/mobile-tabs";
 import { roleHasPermission } from "@/lib/staff-permissions";
 import { cartCountLabel } from "@/lib/cart";
@@ -358,6 +360,10 @@ export async function SiteHeader({ variant }: { variant?: SiteHeaderVariant } = 
             logoutAction={logout}
             cartCount={user && !recoveryActive ? cartCount : null}
             recoveryActive={recoveryActive}
+            moreGroups={SHEET_MORE_GROUPS}
+            supportEmail={SUPPORT_EMAIL}
+            instagramHref={INSTAGRAM_HREF}
+            partnerHref={BOTO_ME_LK_HREF}
           />
         </div>
         <NavTitle />
@@ -383,6 +389,13 @@ export async function SiteHeader({ variant }: { variant?: SiteHeaderVariant } = 
     </>
   );
 }
+
+// MORE NATIVE (2026-12-10): the footer's help and legal groups, for the
+// phone menu's sheet (the footer is hidden under 1024px).
+const SHEET_MORE_GROUPS = [
+  { title: "Mbështetje", links: FOOTER_GROUPS.Mbështetje },
+  { title: "Ligjore", links: FOOTER_GROUPS.Ligjore },
+];
 
 // LR1: the shop header row. Logo, the search (it sends ?q= to Libraria),
 // "Lista ime" (the wishlist) and "Shporta" (the cart) as labelled icons,

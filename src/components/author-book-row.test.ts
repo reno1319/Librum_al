@@ -285,7 +285,10 @@ describe("AuthorBookRow: the ··· menu (PHONE PASS)", () => {
   it("the menu is a floating panel inside a <details>, the summary 44px square", () => {
     const html = render({ book: LIVE, missing: [] });
     expect(html).toMatch(/<div class="relative flex w-full[^"]*sm:w-auto"/);
-    expect(html).toMatch(/<details class="sm:relative"><summary[^>]*\bsize-11\b/);
+    // THE REST OF THE APP (2026-12-10): on a phone the panel opens as a
+    // bottom sheet (data-phone-sheet, with its dimmed layer after it).
+    expect(html).toMatch(/<details class="sm:relative" data-phone-sheet=""><summary[^>]*\bsize-11\b/);
+    expect(html).toMatch(/<\/details><div data-sheet-backdrop="" aria-hidden="true"><\/div>/);
     expect(html).toMatch(/<div class="absolute left-0 top-full z-10[^"]*sm:right-0/);
   });
 
@@ -293,7 +296,7 @@ describe("AuthorBookRow: the ··· menu (PHONE PASS)", () => {
     const { readFileSync } = await import("node:fs");
     const { fileURLToPath } = await import("node:url");
     const source = readFileSync(fileURLToPath(new URL("./author-book-row.tsx", import.meta.url)), "utf8");
-    expect(source).toContain('<DismissableDetails className="sm:relative" closeOnFocusOut>');
+    expect(source).toContain('<DismissableDetails className="sm:relative" closeOnFocusOut phoneSheet>');
   });
 });
 

@@ -89,6 +89,7 @@ export default async function AccountPage({
         </p>
         <Link
           href="/account/purchases"
+          data-native-row=""
           className={`mt-3 inline-flex ${buttonClasses("outline", "sm")}`}
         >
           Shikoni blerjet dhe rimbursimet
@@ -96,7 +97,9 @@ export default async function AccountPage({
       </SurfaceCard>
 
       <SurfaceCard className="mt-4">
-        <div className="flex flex-wrap gap-3">
+        {/* MORE NATIVE (2026-12-10): on phones, a settings list -- one row
+            per place, each with its chevron (globals.css). */}
+        <div data-native-list="" className="flex flex-wrap gap-3">
           {isAuthor && (
             <Link
               href="/dashboard"

@@ -22,7 +22,8 @@ export function EmptyState({ title, description, action, className }: EmptyState
   return (
     <div
       className={[
-        "flex flex-col items-center gap-2 rounded-card border border-border bg-surface px-6 py-12 text-center",
+        // MORE MOTION (2026-12-10): it rises into place as the page opens.
+        "lb-rise flex flex-col items-center gap-2 rounded-card border border-border bg-surface px-6 py-12 text-center",
         className,
       ]
         .filter(Boolean)

@@ -977,3 +977,376 @@ html:has(dialog[data-sheet][open]) {
     animation: lb-fade-out 0.22s ease-in forwards;
   }
 }
+
+/* ============================================================
+   MORE NATIVE (2026-12-10)
+   ============================================================
+   Phones and tablets lose what only websites have: the footer (its
+   links live in the menu's sheet, mobile-nav.tsx), breadcrumbs (the
+   back chevron does their job), ink rules between sections (hairlines
+   instead), full-width closing bands (rounded cards instead) and roomy
+   page mastheads (compact large titles). Main buttons are the platform's
+   large buttons. Everywhere: a tapped cover flies into the book page
+   (cover-flight.tsx), a heart pops when a book is saved, the cart says
+   "U shtua në shportë", the menu's groups arrive one after another. */
+
+@keyframes lb-zoom-away {
+  to {
+    opacity: 0;
+    scale: 0.94;
+    filter: brightness(0.95);
+  }
+}
+@keyframes lb-zoom-arrive {
+  from {
+    opacity: 0;
+    scale: 1.035;
+  }
+}
+@keyframes lb-heart {
+  0% {
+    scale: 1;
+  }
+  30% {
+    scale: 1.32;
+  }
+  55% {
+    scale: 0.9;
+  }
+  75% {
+    scale: 1.08;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes lb-toast {
+  0% {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.96;
+  }
+  10% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+  86% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@keyframes lb-toast-fade {
+  0% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  86% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The cart's toast, above the tab bar -- or above the buy bar when that
+   has taken the tab bar's place. Fades in and out even under reduced
+   motion (opacity only), so it never stays. */
+[data-toast-region] {
+  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+}
+body:has([data-sticky-buy-bar][aria-hidden="false"]) [data-toast-region] {
+  bottom: calc(5.75rem + env(safe-area-inset-bottom));
+}
+[data-toast] {
+  animation: lb-toast-fade 2.8s ease both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-toast] {
+    animation: lb-toast 2.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  /* The flying cover: above the two pages, below the bars, lifted. */
+  ::view-transition-group(lb-cover) {
+    z-index: 50;
+    animation-duration: 0.56s;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  ::view-transition-old(lb-cover),
+  ::view-transition-new(lb-cover) {
+    animation-duration: 0.56s;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  ::view-transition-image-pair(lb-cover) {
+    filter: drop-shadow(0 18px 28px rgb(21 20 18 / 0.3));
+  }
+
+  /* A saved book's heart pops. */
+  button[aria-pressed="true"] svg[class*="fill-current"] {
+    animation: lb-heart 0.5s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+  }
+
+  /* A tab icon gives under the finger. */
+  [data-mobile-tabbar] a svg {
+    transition: scale 0.18s cubic-bezier(0.3, 0.7, 0.4, 1.4);
+  }
+  [data-mobile-tabbar] a:active svg {
+    scale: 0.86;
+  }
+}
+
+/* Under the pointer: an arrow after a button's words steps forward;
+   footer links draw their underline in. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :where(a, button)[class*="bg-"] > svg:last-child:not(:first-child) {
+    transition: translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  :where(a, button)[class*="bg-"]:hover > svg:last-child:not(:first-child) {
+    translate: 3px 0;
+  }
+  [data-site-footer] li > a {
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 7px;
+    transition:
+      color 0.2s,
+      text-decoration-color 0.2s,
+      text-underline-offset 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  [data-site-footer] li > a:hover {
+    text-decoration-color: currentColor;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (width < 64rem) {
+  /* No footer in an app; its links are in the menu's sheet. */
+  :root:has([data-mobile-tabbar]) [data-site-footer] {
+    display: none;
+  }
+  /* No breadcrumbs either: the bar's back chevron does their job. */
+  :root:has([data-mobile-tabbar]) #main-content nav:is([aria-label="Rruga e navigimit"], [aria-label="Rruga"]) {
+    display: none;
+  }
+
+  /* Hairlines, not ink rules, between sections. */
+  #main-content :is([class~="border-t"], [class~="border-b"], [class~="border-y"])[class~="border-foreground"] {
+    border-color: rgb(21 20 18 / 0.1);
+  }
+  [data-section-rule] {
+    background-color: rgb(21 20 18 / 0.1);
+  }
+
+  /* Mastheads as compact large titles, flowing into the page. */
+  [data-page-band] {
+    border-bottom-width: 0;
+  }
+  [data-page-band] > .page-container {
+    padding-top: 1.25rem;
+    padding-bottom: 1.5rem;
+  }
+
+  /* Closing bands as rounded cards in the page. */
+  [data-cta-band] {
+    margin: 1.75rem 1rem 1rem;
+    border-top-width: 0;
+    border-radius: 1.5rem;
+    overflow: hidden;
+  }
+  [data-cta-band] > .page-container {
+    padding: 2rem 1.25rem;
+  }
+  [data-cta-band="closing"] h2 {
+    font-size: 2.375rem;
+    line-height: 1;
+  }
+
+  /* Main actions are the platform's large buttons. */
+  #main-content :is(a, button)[class~="w-full"]:is([class*="bg-accent"], [class*="bg-foreground"], [class*="bg-primary"]) {
+    min-height: 3.125rem;
+    font-weight: 600;
+  }
+
+  /* Chrome, not content: no selecting button words, no image menu on a
+     long press of a cover. */
+  :where(button, [role="button"], summary, label) {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  a img {
+    -webkit-touch-callout: none;
+  }
+}
+@media (width < 48rem) {
+  [data-page-band] h1 {
+    font-size: 2.5rem;
+    line-height: 1.04;
+  }
+}
+
+/* A tapped cover opens its book: the last screen sinks back and fades,
+   the book page settles in, the cover flies between them. */
+@media (width < 64rem) and (prefers-reduced-motion: no-preference) {
+  :root[data-nav-dir="zoom"]::view-transition-old(.lb-page-exit) {
+    animation: lb-zoom-away 0.32s cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  :root[data-nav-dir="zoom"]::view-transition-new(.lb-page-enter) {
+    animation: lb-zoom-arrive 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s both;
+  }
+
+  /* The menu's groups arrive one after another. */
+  dialog[data-sheet][open]:not([data-closing]) [data-sheet-panel] > div:last-child > * {
+    animation: lb-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  dialog[data-sheet][open] [data-sheet-panel] > div:last-child > :nth-child(2) {
+    animation-delay: 50ms;
+  }
+  dialog[data-sheet][open] [data-sheet-panel] > div:last-child > :nth-child(3) {
+    animation-delay: 100ms;
+  }
+  dialog[data-sheet][open] [data-sheet-panel] > div:last-child > :nth-child(4) {
+    animation-delay: 150ms;
+  }
+  dialog[data-sheet][open] [data-sheet-panel] > div:last-child > :nth-child(n + 5) {
+    animation-delay: 200ms;
+  }
+}
+
+/* ============================================================
+   THE REST OF THE APP (2026-12-10)
+   ============================================================
+   The signed-in screens follow: the dashboard's section menu, a book
+   row's ··· actions, the shop's categories and the admin's section menu
+   open as bottom sheets on a phone (DismissableDetails phoneSheet); the
+   text back links the bar's chevron replaces step aside (the chevron
+   follows them when there is no history, nav-bar.tsx); the account's
+   places are a settings list. */
+
+/* A phone sheet's dimmed page: its own element after the <details>. */
+[data-sheet-backdrop] {
+  display: none;
+}
+
+@media (width < 48rem) {
+  details[data-phone-sheet][open] > :not(summary) {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 46;
+    width: auto;
+    max-width: none;
+    max-height: 80dvh;
+    margin: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    border-radius: 1.25rem 1.25rem 0 0;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 1rem);
+    background-color: var(--color-background);
+    box-shadow: 0 -12px 40px rgb(21 20 18 / 0.22);
+  }
+  /* The grabber. */
+  details[data-phone-sheet][open] > :not(summary)::before {
+    content: "";
+    display: block;
+    width: 2.25rem;
+    height: 5px;
+    margin: 0.25rem auto 0.75rem;
+    border-radius: 999px;
+    background-color: rgb(21 20 18 / 0.2);
+  }
+  details[data-phone-sheet][open] + [data-sheet-backdrop] {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background-color: rgb(21 20 18 / 0.4);
+  }
+  html:has(details[data-phone-sheet][open]) {
+    overflow: hidden;
+  }
+  /* A section still rising into view would carry the sheet with it (a
+     transform holds fixed boxes); with a sheet open it simply stands. */
+  #main-content :has(details[data-phone-sheet][open]) {
+    animation: none;
+  }
+}
+@media (width < 48rem) and (prefers-reduced-motion: no-preference) {
+  details[data-phone-sheet][open] > :not(summary) {
+    animation: lb-sheet-up 0.42s cubic-bezier(0.32, 0.72, 0, 1) backwards;
+  }
+  details[data-phone-sheet][open] + [data-sheet-backdrop] {
+    animation: lb-fade 0.3s ease-out both;
+  }
+}
+
+@media (width < 64rem) {
+  /* The bar's chevron does what these did. */
+  :root:has([data-mobile-tabbar]) #main-content [data-back-link] {
+    display: none;
+  }
+
+  /* The account's places as a settings list: full-width rows, a
+     hairline between them, a chevron at the end. */
+  [data-native-list] {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+  :is([data-native-list] > a, [data-native-row]) {
+    display: flex;
+    width: 100%;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-inline: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--color-foreground);
+    text-align: left;
+  }
+  [data-native-list] > a + a {
+    border-top: 1px solid rgb(21 20 18 / 0.1);
+  }
+  :is([data-native-list] > a, [data-native-row])::after {
+    content: "";
+    flex: none;
+    width: 0.5rem;
+    height: 0.875rem;
+    background-color: currentColor;
+    opacity: 0.4;
+    -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 14'><path d='M1 1l6 6-6 6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>")
+      center / contain no-repeat;
+    mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 14'><path d='M1 1l6 6-6 6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>")
+      center / contain no-repeat;
+  }
+  :is([data-native-list] > a, [data-native-row]):active {
+    background-color: rgb(21 20 18 / 0.04);
+  }
+}
+
+/* The admin on a phone: its bar stays at the top as frosted paper, a
+   hairline under it instead of the ink rule (as the site's bar). */
+@media (width < 48rem) {
+  [data-admin-header] {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    padding-top: max(0.875rem, env(safe-area-inset-top));
+    border-bottom-color: rgb(21 20 18 / 0.14);
+    background-color: rgb(250 248 243 / 0.92);
+    -webkit-backdrop-filter: saturate(1.5) blur(20px);
+    backdrop-filter: saturate(1.5) blur(20px);
+  }
+}

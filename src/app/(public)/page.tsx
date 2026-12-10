@@ -51,10 +51,11 @@ export const metadata: Metadata = {
 };
 
 // The main button: ink with paper words (17.4:1), vermilion on hover
-// (white words, 5.3:1). Square, 48px tall like every main button on
-// phones.
+// (white words, 5.3:1). 48px tall like every main button on phones;
+// rounded-control (MORE NATIVE, 2026-12-10): the editorial 2px here, the
+// platform's rounded button on phones.
 const INK_BUTTON_CLASSES =
-  "focus-ring group/cta inline-flex min-h-12 items-center justify-center gap-3 bg-foreground px-6 py-3 text-base font-semibold text-background transition-colors hover:bg-accent hover:text-accent-foreground";
+  "focus-ring group/cta inline-flex min-h-12 items-center justify-center gap-3 rounded-control bg-foreground px-6 py-3 text-base font-semibold text-background transition-colors hover:bg-accent hover:text-accent-foreground";
 
 // A text link: underlined at rest (C1); red on hover, the arrow nudges.
 const UNDERLINE_LINK_CLASSES =

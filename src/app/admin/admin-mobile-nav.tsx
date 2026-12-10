@@ -29,7 +29,7 @@ export function AdminMobileNav({
 
   return (
     <nav aria-label="Admin" className="md:hidden">
-      <DismissableDetails key={pathname} className="group relative">
+      <DismissableDetails key={pathname} className="group relative" phoneSheet>
         <summary className="focus-ring flex min-h-12 w-full cursor-pointer list-none items-center justify-between gap-2 rounded-control border border-control bg-surface px-3.5 text-base text-foreground select-none [&::-webkit-details-marker]:hidden">
           <span>
             <span className="text-muted">Section{current ? ":" : ""}</span>

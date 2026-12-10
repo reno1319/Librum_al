@@ -259,7 +259,7 @@ export default async function BlogArticlePage({
           article is read (globals.css; scroll-driven, no script). */}
       <div data-reading-progress="" aria-hidden="true" />
 
-      <Link href="/blog" className="text-sm text-muted underline underline-offset-2 hover:decoration-2">
+      <Link data-back-link="" data-nav-dir="back" href="/blog" className="text-sm text-muted underline underline-offset-2 hover:decoration-2">
         &larr; Blog
       </Link>
 

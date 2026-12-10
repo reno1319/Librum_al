@@ -77,7 +77,7 @@ export function DashboardMenu() {
           group. A <details> works without JavaScript; key={pathname}
           remounts it on client navigation, so it is closed on the new
           page. A tap outside or Escape also closes it (LEFTOVERS L1). */}
-      <DismissableDetails key={pathname} className="group relative md:hidden">
+      <DismissableDetails key={pathname} className="group relative md:hidden" phoneSheet>
         <summary className="focus-ring flex min-h-11 w-full cursor-pointer list-none items-center justify-between gap-2 rounded-control border border-control bg-surface px-3.5 text-[0.9375rem] text-foreground select-none [&::-webkit-details-marker]:hidden">
           <span>
             <span className="text-muted">Seksioni{match ? ":" : ""}</span>

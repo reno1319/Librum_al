@@ -753,7 +753,7 @@ function Card({ book, ctx }: { book: BookWithAuthor; ctx: CardContext }) {
 // the page.
 function MoreCategories() {
   return (
-    <DismissableDetails className="group" closeOnLinkClick>
+    <DismissableDetails className="group" closeOnLinkClick phoneSheet>
       <summary
         className="focus-ring inline-flex min-h-11 cursor-pointer list-none items-center rounded-sm px-3 text-[0.9375rem] font-semibold whitespace-nowrap text-foreground underline decoration-2 underline-offset-4 [&::-webkit-details-marker]:hidden"
       >
