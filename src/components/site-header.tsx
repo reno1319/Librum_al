@@ -3,7 +3,8 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { logout } from "@/app/(public)/auth/actions";
 import { isRecoverySessionActive } from "@/lib/recovery-session";
-import { IconBag, IconHeart, IconPerson } from "@/components/icons";
+import { IconBag, IconHeart, IconLogout, IconPerson } from "@/components/icons";
+import { profileInitials } from "@/lib/profile-card";
 import { NavLinks, type NavItem } from "@/components/nav-links";
 import { MobileNav } from "@/components/mobile-nav";
 import { FeedbackButton } from "@/components/feedback-button";
@@ -124,10 +125,21 @@ export function buildSiteHeaderNav(params: {
 // (5.85:1); cream on green is 11.1:1.
 const OUTLINE_ON_DARK_CLASSES =
   "focus-ring inline-flex items-center rounded-control border border-primary-foreground/40 px-4 py-2.5 font-semibold text-primary-foreground transition-colors hover:border-primary-foreground hover:bg-primary-hover";
-// FIX1 (X12): "Log out" is a quiet cream text link, quieter than any
-// button on the page; the outline button stays for "Log in" only.
+// FIX1 (X12): "Log out" was a quiet cream text link, quieter than any
+// button on the page; the outline button stays for "Log in" only. Since
+// PROFILE (2026-12-10) "Dil" is LOGOUT_BUTTON_CLASSES below; this quiet
+// link stays for "Hyr" under "Regjistrohu".
 const QUIET_LINK_ON_DARK_CLASSES =
   "focus-ring rounded-sm text-primary-foreground/85 underline underline-offset-4 transition-colors hover:text-primary-foreground hover:decoration-2";
+// PROFILE (2026-12-10): "Dil" is now easy to find (the owner's ask) -- a
+// small vermilion outline with the log-out icon, filled on hover; still
+// smaller than the header's main buttons.
+const LOGOUT_BUTTON_CLASSES =
+  "group/out focus-ring inline-flex items-center gap-1.5 rounded-control border border-accent/70 px-3 py-1.5 text-sm font-semibold text-accent transition-colors hover:border-accent hover:bg-accent hover:text-accent-foreground";
+// The signed-in person's initials in a vermilion circle, in place of the
+// generic person icon.
+const HEADER_AVATAR_CLASSES =
+  "flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-[0.8125rem] font-semibold text-accent-foreground";
 const BRASS_BUTTON_CLASSES =
   "focus-ring inline-flex items-center rounded-control bg-accent px-4 py-2.5 font-semibold text-accent-foreground transition-colors hover:bg-primary-foreground";
 
@@ -282,13 +294,6 @@ export async function SiteHeader({ variant }: { variant?: SiteHeaderVariant } = 
                 </Link>
               </>
             )}
-            {nav.showLogout && (
-              <form action={logout}>
-                <button type="submit" className={QUIET_LINK_ON_DARK_CLASSES}>
-                  Dil
-                </button>
-              </form>
-            )}
           </nav>
 
           {/* HEADER NAME (Renato 1a 2a 3a; r2 "Hello, " before it): the
@@ -336,8 +341,8 @@ export async function SiteHeader({ variant }: { variant?: SiteHeaderVariant } = 
                   <span className="shrink-0 whitespace-pre">Përshëndetje, </span>
                   <span className="min-w-0 max-w-[12ch] truncate">{nav.headerName}</span>
                 </span>
-                <span aria-hidden="true" className="shrink-0">
-                  <IconPerson className="size-5" />
+                <span aria-hidden="true" className={HEADER_AVATAR_CLASSES}>
+                  {profileInitials(nav.headerName)}
                 </span>
               </Link>
             ) : (
@@ -352,6 +357,17 @@ export async function SiteHeader({ variant }: { variant?: SiteHeaderVariant } = 
                 </span>
               </Link>
             ))}
+
+          {/* PROFILE (2026-12-10): "Dil" last, after the greeting -- where a
+              signed-in person looks for it (phones: the menu's sheet). */}
+          {nav.showLogout && (
+            <form action={logout} className="hidden lg:block">
+              <button type="submit" data-logout-header="" className={LOGOUT_BUTTON_CLASSES}>
+                <IconLogout className="size-4" />
+                <span>Dil</span>
+              </button>
+            </form>
+          )}
 
           <MobileNav
             items={nav.primaryLinks}
@@ -518,14 +534,21 @@ function StoreHeaderRow({
                     <span className="max-w-[12ch] min-w-0 truncate">{headerName}</span>
                   </span>
                 )}
-                <span aria-hidden="true" className="shrink-0">
-                  <IconPerson className="size-5" />
-                </span>
+                {headerName ? (
+                  <span aria-hidden="true" className={HEADER_AVATAR_CLASSES}>
+                    {profileInitials(headerName)}
+                  </span>
+                ) : (
+                  <span aria-hidden="true" className="shrink-0">
+                    <IconPerson className="size-5" />
+                  </span>
+                )}
               </Link>
             )}
             <form action={logout} className={recoveryActive ? "block" : "hidden lg:block"}>
-              <button type="submit" className={QUIET_LINK_ON_DARK_CLASSES}>
-                Dil
+              <button type="submit" data-logout-header="" className={LOGOUT_BUTTON_CLASSES}>
+                <IconLogout className="size-4" />
+                <span>Dil</span>
               </button>
             </form>
           </div>

@@ -83,16 +83,19 @@ describe("FIX1 X3: How it works numbers each step once", () => {
   });
 });
 
-describe("FIX1 X12: header on one row, a quiet Log out, one word for it", () => {
+describe("FIX1 X12: header on one row, Log out easy to find, one word for it", () => {
   const header = read("src/components/site-header.tsx");
 
   it("does not wrap from 1024px up", () => {
     expect(header).toContain("lg:flex-nowrap");
   });
 
-  it("draws Log out as a text link, not the outline button", () => {
-    const logout = header.match(/<button type="submit" className=\{(\w+)\}>\s*Dil\s*</);
-    expect(logout?.[1]).toBe("QUIET_LINK_ON_DARK_CLASSES");
+  // PROFILE (2026-12-10): the owner asked for Log out to stand out, so it
+  // is no longer FIX1's quiet text link: both headers draw a small
+  // vermilion button with the log-out icon -- still the one word "Dil".
+  it("draws Log out as the highlighted log-out button, saying Dil", () => {
+    const logouts = [...header.matchAll(/<button type="submit" data-logout-header="" className=\{(\w+)\}>[\s\S]*?<span>Dil<\/span>/g)];
+    expect(logouts.map((m) => m[1])).toEqual(["LOGOUT_BUTTON_CLASSES", "LOGOUT_BUTTON_CLASSES"]);
   });
 
   it('says "Log out" everywhere, never "Sign out"', () => {

@@ -1350,3 +1350,50 @@ body:has([data-sticky-buy-bar][aria-hidden="false"]) [data-toast-region] {
     backdrop-filter: saturate(1.5) blur(20px);
   }
 }
+
+/* ============================================================
+   PROFILE (2026-12-10)
+   ============================================================
+   The account page greets the signed-in person: the avatar pops in and
+   sends one soft ring out, the places arrive one after another, and the
+   log-out button draws the eye once with the same ring. Its arrow steps
+   out under the pointer (also in the header and the phone menu). */
+
+@keyframes lb-avatar-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  60% {
+    scale: 1.08;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes lb-ring-out {
+  from {
+    box-shadow: 0 0 0 0 rgb(200 50 28 / 0.45);
+  }
+  to {
+    box-shadow: 0 0 0 14px rgb(200 50 28 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-profile-avatar] {
+    animation:
+      lb-avatar-in 0.7s cubic-bezier(0.3, 0.7, 0.4, 1.3) 0.12s backwards,
+      lb-ring-out 1.2s ease-out 0.7s;
+  }
+  [data-logout] {
+    animation: lb-ring-out 1.4s ease-out 1.1s;
+  }
+  :is([data-logout], [data-logout-header], dialog[data-sheet] button) [data-arrow] {
+    transition: translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  :is([data-logout], [data-logout-header], dialog[data-sheet] button):is(:hover, :focus-visible, :active) [data-arrow] {
+    translate: 3px 0;
+  }
+}

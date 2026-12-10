@@ -13,6 +13,18 @@ import { formControlClasses } from "@/lib/form-styles";
 import type { Metadata } from "next";
 import { pageErrorMessage } from "@/lib/page-messages";
 import { MY_NOTICES_PATH, MY_NOTICES_TITLE } from "@/lib/preorder-reader";
+import {
+  IconBag,
+  IconBell,
+  IconBookOpen,
+  IconChart,
+  IconChevronRight,
+  IconHeart,
+  IconLogout,
+  IconReaders,
+  IconReceipt,
+} from "@/components/icons";
+import { profileInitials, profileMemberSince } from "@/lib/profile-card";
 import { LEAVE_NOTE_MAX_LENGTH, LEAVE_REASONS } from "@/lib/account-deletion-reasons";
 
 export const metadata: Metadata = {
@@ -52,6 +64,22 @@ export default async function AccountPage({
 
   const isAuthor = profile?.role === "author";
   const roleLabel = isAuthor ? "Autor" : profile?.role === "reader" ? "Lexues" : null;
+  const name = profile?.display_name?.trim() || user.email?.split("@")[0] || "";
+  const memberSince = profileMemberSince(user.created_at);
+
+  // PROFILE (2026-12-10): the places a signed-in reader (and author) goes
+  // from here, each a row with its icon, a line about it and a chevron.
+  const places = [
+    ...(isAuthor
+      ? [{ href: "/dashboard", label: "Paneli i autorit", note: "Librat, shitjet dhe pagesat tuaja", Icon: IconChart, tint: "bg-foreground text-background" }]
+      : []),
+    { href: "/library", label: "Biblioteka ime", note: "Librat që keni blerë", Icon: IconBookOpen, tint: "bg-accent/10 text-accent" },
+    { href: "/wishlist", label: "Lista e dëshirave", note: "Librat që keni ruajtur për më vonë", Icon: IconHeart, tint: "bg-accent/10 text-accent" },
+    { href: "/shporta", label: "Shporta", note: "Librat që jeni gati të blini", Icon: IconBag, tint: "bg-foreground/[0.06] text-foreground" },
+    { href: "/following", label: "Autorët që ndiqni", note: "Ju njoftojmë kur botojnë libër të ri", Icon: IconReaders, tint: "bg-foreground/[0.06] text-foreground" },
+    { href: "/account/purchases", label: "Blerjet dhe rimbursimet", note: "Blerjet tuaja dhe kërkesat për rimbursim", Icon: IconReceipt, tint: "bg-foreground/[0.06] text-foreground" },
+    { href: MY_NOTICES_PATH, label: MY_NOTICES_TITLE, note: "Librat që prisni të dalin", Icon: IconBell, tint: "bg-foreground/[0.06] text-foreground" },
+  ];
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-5 pb-10 sm:px-6 sm:pt-10">
@@ -60,76 +88,75 @@ export default async function AccountPage({
         description="Menaxhoni llogarinë tuaj në Librum dhe shikoni historikun e saj."
       />
 
-      <SurfaceCard className="mt-8">
-        <h2 className="font-serif text-lg font-normal">Të dhënat</h2>
-        <dl className="mt-3 flex flex-col gap-2 text-sm">
-          {profile?.display_name && (
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted">Emri</dt>
-              <dd className="text-right">{profile.display_name}</dd>
-            </div>
-          )}
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted">Adresa e emailit</dt>
-            <dd className="text-right">{user.email}</dd>
+      {/* PROFILE (2026-12-10): who is signed in, at a glance -- the
+          initials, a welcome, the email, the role and since when. */}
+      <section
+        aria-labelledby="profile-name"
+        data-profile-card=""
+        className="lb-rise mt-8 overflow-hidden rounded-card border border-border bg-surface"
+      >
+        <div className="flex items-center gap-4 p-5 sm:gap-5 sm:p-6">
+          <span
+            aria-hidden="true"
+            data-profile-avatar=""
+            className="relative flex size-16 shrink-0 items-center justify-center rounded-full bg-accent font-serif text-[1.625rem] text-accent-foreground sm:size-[4.5rem] sm:text-[1.875rem]"
+          >
+            {profileInitials(name)}
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm text-muted">Mirë se vini,</p>
+            <h2 id="profile-name" className="truncate font-serif text-2xl leading-tight font-normal text-foreground sm:text-[1.75rem]">
+              {name}
+            </h2>
+            <p className="mt-0.5 truncate text-sm text-muted">
+              <span className="sr-only">Adresa e emailit: </span>
+              {user.email}
+            </p>
+            {(roleLabel || memberSince) && (
+              <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+                {roleLabel && (
+                  <span className="rounded-full bg-accent/10 px-2.5 py-0.5 font-semibold text-accent">
+                    <span className="sr-only">Roli: </span>
+                    {roleLabel}
+                  </span>
+                )}
+                {memberSince && <span className="text-muted">Anëtar që nga {memberSince}</span>}
+              </p>
+            )}
           </div>
-          {roleLabel && (
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted">Roli</dt>
-              <dd className="text-right">{roleLabel}</dd>
-            </div>
-          )}
-        </dl>
-      </SurfaceCard>
-
-      <SurfaceCard className="mt-4">
-        <h2 className="font-serif text-lg font-normal">Blerjet dhe rimbursimet</h2>
-        <p className="mt-1 text-sm text-muted">
-          Shikoni blerjet tuaja dhe menaxhoni kërkesat për rimbursim që lejohen.
-        </p>
-        <Link
-          href="/account/purchases"
-          data-native-row=""
-          className={`mt-3 inline-flex ${buttonClasses("outline", "sm")}`}
-        >
-          Shikoni blerjet dhe rimbursimet
-        </Link>
-      </SurfaceCard>
-
-      <SurfaceCard className="mt-4">
-        {/* MORE NATIVE (2026-12-10): on phones, a settings list -- one row
-            per place, each with its chevron (globals.css). */}
-        <div data-native-list="" className="flex flex-wrap gap-3">
-          {isAuthor && (
-            <Link
-              href="/dashboard"
-              className={`focus-ring inline-flex ${buttonClasses("outline", "sm")}`}
-            >
-              Shkoni te Paneli i autorit
-            </Link>
-          )}
-          {/* BECOME-AUTHOR-1: an author keeps the books they bought, and a
-              reader who became an author is the most likely to have
-              some -- so the Library link stays for authors too. */}
-          <Link
-            href="/library"
-            className={`focus-ring inline-flex ${buttonClasses("outline", "sm")}`}
-          >
-            Shkoni te Biblioteka ime
-          </Link>
-          {/* BD16 P4 (D8): the pre-orders this reader asked to hear about. */}
-          <Link
-            href={MY_NOTICES_PATH}
-            className={`focus-ring inline-flex ${buttonClasses("outline", "sm")}`}
-          >
-            {MY_NOTICES_TITLE}
-          </Link>
         </div>
-      </SurfaceCard>
+      </section>
+
+      <section aria-labelledby="places-title" className="mt-8">
+        <h2 id="places-title" className="mb-2 px-1 text-xs font-semibold tracking-[0.12em] text-muted uppercase">
+          Vendet tuaja
+        </h2>
+        <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+          {places.map((place, i) => (
+            <li key={place.href} className={`lb-rise ${PLACE_DELAYS[Math.min(i, PLACE_DELAYS.length - 1)]}`}>
+              <Link
+                href={place.href}
+                className="group/place focus-ring flex min-h-16 items-center gap-4 px-4 py-3 transition-colors hover:bg-surface-hover active:bg-foreground/[0.05] sm:px-5"
+              >
+                <span aria-hidden="true" className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${place.tint}`}>
+                  <place.Icon className="size-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium text-foreground">{place.label}</span>
+                  <span className="block text-sm text-muted">{place.note}</span>
+                </span>
+                <span aria-hidden="true" className="shrink-0 text-muted transition-transform duration-200 group-hover/place:translate-x-1">
+                  <IconChevronRight className="size-4" />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {profile?.role === "reader" && (
         <div id="become-author">
-          <SurfaceCard className="mt-4">
+          <SurfaceCard className="lb-rise mt-8">
             <h2 className="font-serif text-lg font-normal">Botoni librat tuaj</h2>
             <p className="mt-1 text-sm text-muted">
               Kaloni në llogari autori për të botuar dhe shitur libra elektronikë. Biblioteka
@@ -177,14 +204,30 @@ export default async function AccountPage({
         </div>
       )}
 
-      <form action={logout} className="mt-6">
-        <button type="submit" className="focus-ring rounded-sm text-sm text-muted hover:underline">
-          Dil
-        </button>
-      </form>
+      {/* PROFILE (2026-12-10): log out, plainly -- who is signed in, then
+          a large button that draws the eye once as the page opens
+          (globals.css, data-logout). */}
+      <section
+        aria-label="Dalja nga llogaria"
+        className="lb-rise mt-8 flex flex-col items-stretch gap-3 rounded-card border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+      >
+        <p className="text-sm text-muted">
+          Keni hyrë si <span className="font-medium break-all text-foreground">{user.email}</span>
+        </p>
+        <form action={logout}>
+          <button
+            type="submit"
+            data-logout=""
+            className="group/out focus-ring inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-control border-2 border-accent bg-transparent px-6 font-semibold text-accent transition-colors hover:bg-accent hover:text-accent-foreground sm:w-auto"
+          >
+            <IconLogout className="size-5" />
+            <span>Dil</span>
+          </button>
+        </form>
+      </section>
 
       {/* DEL (del1 a .. del8 c): 30 days to change your mind; reviews stay. */}
-      <section className="mt-10 rounded-card border-l-4 border-red-600 bg-surface p-6">
+      <section className="lb-rise mt-10 rounded-card border-l-4 border-red-600 bg-surface p-6">
         <h2 className="font-serif text-lg font-normal text-red-800">Zonë rreziku</h2>
         <p className="mt-2 text-sm text-foreground/90">
           Fshirja e llogarisë. Llogaria juaj fshihet përgjithmonë 30 ditë pasi ta
@@ -246,3 +289,14 @@ export default async function AccountPage({
     </main>
   );
 }
+
+// The places' rows arrive one after another.
+const PLACE_DELAYS = [
+  "[--lb-delay:80ms]",
+  "[--lb-delay:130ms]",
+  "[--lb-delay:180ms]",
+  "[--lb-delay:230ms]",
+  "[--lb-delay:280ms]",
+  "[--lb-delay:330ms]",
+  "[--lb-delay:380ms]",
+];
