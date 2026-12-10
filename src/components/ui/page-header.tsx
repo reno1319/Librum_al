@@ -35,7 +35,7 @@ export function PageHeader({ eyebrow, title, description, actions, className }: 
         {eyebrow && (
           <p className="mb-2 text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-accent">{eyebrow}</p>
         )}
-        <h1 className="font-serif text-[2rem] leading-[1.05] font-normal tracking-[-0.015em] text-foreground md:text-5xl">
+        <h1 className="lb-rise font-serif text-[2rem] leading-[1.05] font-normal tracking-[-0.015em] text-foreground md:text-5xl">
           {title}
         </h1>
         {description && <p className="mt-2 text-muted">{description}</p>}

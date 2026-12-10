@@ -292,16 +292,16 @@ function HeroSection({ cta, fan }: { cta: HomepageCta | null; fan: FanCover<Cove
   return (
     <section>
       <div className="page-container pt-10 pb-16 sm:pt-14 md:pb-20 lg:pt-[4.5rem] lg:pb-24">
-        <p className={`${LABEL_CLASSES} text-accent`}>Vetëbotim për autorët që shkruajnë shqip</p>
+        <p className={`lb-rise ${LABEL_CLASSES} text-accent`}>Vetëbotim për autorët që shkruajnë shqip</p>
         {/* Sized so "Botoni librin tuaj." stays on one line at every
             width from 375px up. */}
-        <h1 className="mt-6 font-display text-5xl leading-[0.92] font-normal tracking-[-0.035em] sm:text-[5.25rem] md:text-[6.25rem] lg:text-[8.5rem] xl:text-[10rem]">
+        <h1 className="lb-rise mt-6 font-display text-5xl leading-[0.92] font-normal tracking-[-0.035em] [--lb-delay:90ms] sm:text-[5.25rem] md:text-[6.25rem] lg:text-[8.5rem] xl:text-[10rem]">
           Botoni librin tuaj.
           <br />
-          <span className="text-accent italic">Siç e doni ju.</span>
+          <span className="lb-rise inline-block text-accent italic [--lb-delay:240ms]">Siç e doni ju.</span>
         </h1>
 
-        <div className="mt-10 grid gap-12 border-t border-foreground pt-9 md:mt-14 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-end lg:gap-16">
+        <div className="lb-rise mt-10 grid gap-12 border-t border-foreground pt-9 [--lb-delay:360ms] md:mt-14 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-end lg:gap-16">
           <div className="flex flex-col gap-8">
             <p className="max-w-[32em] text-lg leading-relaxed text-pretty text-foreground/80 md:text-[1.3125rem]">
               Platforma e vetëbotimit e ndërtuar për autorët që shkruajnë

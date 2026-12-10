@@ -60,12 +60,14 @@ export function PageBand({
         className={`page-container py-10 lg:py-16 ${aside ? "grid gap-8 md:grid-cols-[1fr_auto] md:items-end md:gap-14" : ""}`}
       >
         <div className="max-w-3xl">
-          <Eyebrow>{eyebrow}</Eyebrow>
-          <h1 className="mt-5 font-serif text-[2.75rem] leading-[1.02] font-normal tracking-[-0.02em] text-balance sm:text-6xl lg:text-7xl">
+          <div className="lb-rise">
+            <Eyebrow>{eyebrow}</Eyebrow>
+          </div>
+          <h1 className="lb-rise mt-5 [--lb-delay:80ms] font-serif text-[2.75rem] leading-[1.02] font-normal tracking-[-0.02em] text-balance sm:text-6xl lg:text-7xl">
             {title}
           </h1>
           {lead && (
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-primary-foreground/80 md:text-lg">{lead}</p>
+            <p className="lb-rise mt-5 max-w-xl text-base leading-relaxed text-primary-foreground/80 [--lb-delay:160ms] md:text-lg">{lead}</p>
           )}
           {children}
         </div>

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { siteOriginOrNull } from "@/lib/seo";
 import { Libre_Franklin, Geist_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
@@ -57,6 +57,16 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Librum", statusBarStyle: "default" },
 };
 
+// APP FEEL (2026-12-10): edge to edge on phones, like an app -- the page
+// may run under the home indicator and the notch (viewport-fit=cover);
+// the tab bar, the buy bar and page-container keep their content clear of
+// them with env(safe-area-inset-*). The browser's bar takes the paper.
+// Pinch zoom stays on.
+export const viewport: Viewport = {
+  themeColor: "#faf8f3",
+  viewportFit: "cover",
+};
+
 // ADMIN-1A.5 FINAL PRE-COMMIT ADMIN LAYOUT CORRECTION: SiteHeader/
 // SiteFooter used to render directly here, unconditionally, for every
 // route in the app -- including /admin/*. They now live one level
@@ -78,6 +88,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="sq"
+      data-scroll-behavior="smooth"
       className={`${libreFranklin.variable} ${geistMono.variable} ${newsreader.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">{children}</body>
