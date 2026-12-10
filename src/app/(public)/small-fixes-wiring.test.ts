@@ -198,10 +198,11 @@ describe("fx1 b + rg3 a: Regjistrohu and Hyr, one word each", () => {
 });
 
 describe("site check-up P6: small accessibility fixes", () => {
-  it("Kushtet's gold section numbers are dark enough on cream (5.0:1, was 4.43)", () => {
+  // EDITORIAL (2026-12-07): the numbers are vermilion now (5.0:1 on paper).
+  it("Kushtet's section numbers are dark enough on paper (5.0:1, was 4.43)", () => {
     const source = read("src/app/(public)/kushtet/page.tsx");
     expect(source).not.toContain("#8a6d12");
-    expect(source).toContain("text-[#806510]");
+    expect(source).toContain("text-accent");
   });
 
   it("Fitimet's sideways-scrolling table box is reachable by keyboard and named", () => {

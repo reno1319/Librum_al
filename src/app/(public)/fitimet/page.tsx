@@ -14,15 +14,14 @@ import { EarningsCalculator } from "@/components/earnings-calculator";
 import { SECTION_HEADING } from "@/components/page-bands";
 import {
   Bullets,
-  CREAM,
+  BAND,
   Dot,
-  GOLD_BUTTON,
+  ACCENT_BUTTON,
   HeroLetter,
   LightClosingBand,
   OUTLINE_BUTTON,
   Photo,
-  PhotoShapes,
-  Wave,
+  SectionRule,
 } from "@/components/author-page-kit";
 import type { Metadata } from "next";
 import { canonicalMetadata } from "@/lib/seo";
@@ -57,9 +56,9 @@ const HOW_IT_WORKS = [
   "Shitjet e rimbursuara, ose kundërshtimet e zgjidhura kundër pagesës, rregullohen në përputhje me to.",
 ];
 
-const BIG_NUMBER = "font-serif text-7xl leading-none text-[#b4572a] sm:text-8xl";
-const TH = "border border-[#e4dccb] px-4 py-3 text-left font-semibold text-primary";
-const TD = "border border-[#e4dccb] px-4 py-3";
+const BIG_NUMBER = "font-serif text-7xl leading-none text-accent sm:text-8xl";
+const TH = "border border-border px-4 py-3 text-left font-semibold text-primary";
+const TD = "border border-border px-4 py-3";
 
 export default async function PricingPage() {
   const cta = await getAuthorPageCta();
@@ -68,7 +67,6 @@ export default async function PricingPage() {
 
   return (
     <main className="flex-1 overflow-x-hidden">
-      <PhotoShapes />
 
       {/* Hero: text left, a big "%" filled with a photo right. */}
       <section className="overflow-hidden bg-white">
@@ -85,7 +83,7 @@ export default async function PricingPage() {
             <div className="mt-8 flex flex-wrap gap-3">
               {signedOut ? (
                 <>
-                  <Link href="/signup?role=author" className={GOLD_BUTTON}>
+                  <Link href="/signup?role=author" className={ACCENT_BUTTON}>
                     Regjistrohu
                   </Link>
                   <Link href="/login" className={OUTLINE_BUTTON}>
@@ -93,7 +91,7 @@ export default async function PricingPage() {
                   </Link>
                 </>
               ) : (
-                <Link href={cta.href} className={GOLD_BUTTON}>
+                <Link href={cta.href} className={ACCENT_BUTTON}>
                   {cta.label}
                 </Link>
               )}
@@ -106,8 +104,8 @@ export default async function PricingPage() {
       </section>
 
       {/* Income list beside a brace photo, on cream. */}
-      <Wave />
-      <section style={{ background: CREAM }}>
+      <SectionRule />
+      <section style={{ background: BAND }}>
         <div className="page-container mx-auto grid max-w-5xl items-center gap-10 py-10 md:grid-cols-2 md:gap-14 md:py-14">
           <Photo src={`${PHOTO_DIR}/income.jpg`} className="aspect-[6/5]" />
           <div>
@@ -130,7 +128,7 @@ export default async function PricingPage() {
           </div>
         </div>
       </section>
-      <Wave flip />
+      <SectionRule />
 
       {/* The two royalty tiers as big numbers. */}
       <section className="bg-white">
@@ -214,7 +212,7 @@ export default async function PricingPage() {
                     </td>
                   ))}
                 </tr>
-                <tr className="bg-[#f3e7c4]">
+                <tr className="bg-accent-tint">
                   <th className={TH} scope="row">
                     Fitimi juaj
                   </th>
@@ -236,8 +234,8 @@ export default async function PricingPage() {
       </section>
 
       {/* How it works, payouts and what Librum's share covers, on cream. */}
-      <Wave />
-      <section style={{ background: CREAM }}>
+      <SectionRule />
+      <section style={{ background: BAND }}>
         <div className="page-container grid gap-10 py-10 md:py-14 lg:grid-cols-3">
           <div>
             <h2 className="font-serif text-2xl font-normal text-primary">Si funksionon</h2>
@@ -271,7 +269,7 @@ export default async function PricingPage() {
           </div>
         </div>
       </section>
-      <Wave flip />
+      <SectionRule />
 
       {cta && <LightClosingBand cta={cta} />}
     </main>

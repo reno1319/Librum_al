@@ -120,7 +120,7 @@ function SlideArrow({
       aria-hidden={hidden || undefined}
       tabIndex={hidden ? -1 : undefined}
       style={top === null ? undefined : { top }}
-      className={`focus-ring absolute top-1/3 z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-border bg-white text-foreground shadow-[0_4px_12px_rgba(0,0,0,0.15)] transition-colors hover:bg-[#f3f1ec] sm:grid ${
+      className={`focus-ring absolute top-1/3 z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-border bg-white text-foreground shadow-[0_4px_12px_rgba(0,0,0,0.15)] transition-colors hover:bg-surface-hover sm:grid ${
         direction === "back" ? "-left-5" : "-right-5"
       } ${hidden ? "invisible" : ""}`}
     >

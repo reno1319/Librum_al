@@ -619,7 +619,7 @@ export function BookDetailsForm({
               return (
                 <label
                   key={genre}
-                  className={`flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm focus-within:shadow-[var(--focus-ring)] sm:min-h-8 ${
+                  className={`flex min-h-11 items-center gap-2 rounded-control border px-3 text-sm focus-within:shadow-[var(--focus-ring)] sm:min-h-8 ${
                     pdFrozen
                       ? on
                         ? "cursor-not-allowed border-border bg-background font-semibold text-muted"

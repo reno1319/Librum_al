@@ -145,7 +145,7 @@ const FAQ_GROUPS: { id: string; heading: string; faqs: Faq[] }[] = [
 
 // Topic links on the green band: the hero's outline-on-dark look.
 const TOPIC_LINK_CLASSES =
-  "focus-ring inline-flex min-h-11 items-center rounded-full border border-primary-foreground/40 px-4 text-sm font-semibold text-primary-foreground transition-colors hover:border-primary-foreground hover:bg-primary-hover";
+  "focus-ring inline-flex min-h-11 items-center rounded-control border border-primary-foreground/40 px-4 text-sm font-semibold text-primary-foreground transition-colors hover:border-primary-foreground hover:bg-primary-hover";
 
 export default async function HelpPage() {
   const cta = await getAuthorPageCta();
@@ -182,7 +182,7 @@ export default async function HelpPage() {
                   >
                     <summary className="focus-ring flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-4 font-semibold text-foreground [&::-webkit-details-marker]:hidden">
                       {faq.q}
-                      <span aria-hidden="true" className="font-serif text-2xl leading-none font-normal text-[#8a6d12]">
+                      <span aria-hidden="true" className="font-serif text-2xl leading-none font-normal text-accent">
                         <span className="group-open:hidden">+</span>
                         <span className="hidden group-open:inline">&ndash;</span>
                       </span>

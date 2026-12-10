@@ -116,7 +116,7 @@ describe("AdminMobileNav (phone Section control)", () => {
   it("G4 batch 3: the same count bubbles in the phone menu, none without a count", () => {
     const html = render("owner", "/admin", { "/admin/books": 2 });
     const books = html.match(/href="\/admin\/books".*?<\/a>/)?.[0] ?? "";
-    expect(books).toContain("bg-[#806510] text-white");
+    expect(books).toContain("bg-accent text-white");
     expect(books).toContain('>2<span class="sr-only"> waiting</span>');
     expect(html.match(/ waiting<\/span>/g)).toHaveLength(1);
   });

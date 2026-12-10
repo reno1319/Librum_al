@@ -92,11 +92,11 @@ const LOCKED_PAGE_HTML = `<!doctype html>
 <title>Librum është në ndërtim</title>
 <style>
   body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    background: #f7f3ea; color: #1c2420; font-family: Georgia, "Times New Roman", serif; }
+    background: #faf8f3; color: #151412; font-family: Georgia, "Times New Roman", serif; }
   main { max-width: 32rem; padding: 2rem 1.5rem; text-align: center; }
-  h1 { margin: 0 0 1rem; font-size: 2.25rem; color: #1e3a32; }
-  p { margin: 0 0 0.75rem; font-size: 1.125rem; line-height: 1.6; color: #4c5751; }
-  a { color: #1e3a32; }
+  h1 { margin: 0 0 1rem; font-size: 2.25rem; font-weight: 400; color: #151412; }
+  p { margin: 0 0 0.75rem; font-size: 1.125rem; line-height: 1.6; color: #5e5a53; }
+  a { color: #c8321c; }
 </style>
 </head>
 <body>

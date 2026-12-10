@@ -7,15 +7,14 @@ import { getAuthorPageCta } from "@/lib/author-page-cta";
 import { SECTION_HEADING, TEXT_LINK_CLASSES } from "@/components/page-bands";
 import {
   Bullets,
-  CREAM,
+  BAND,
   Dot,
-  GOLD_BUTTON,
+  ACCENT_BUTTON,
   HeroLetter,
   LightClosingBand,
   OUTLINE_BUTTON,
   Photo,
-  PhotoShapes,
-  Wave,
+  SectionRule,
 } from "@/components/author-page-kit";
 import type { Metadata } from "next";
 import { canonicalMetadata } from "@/lib/seo";
@@ -108,8 +107,8 @@ function ReaderPicture() {
         <div className="border-t px-4 pb-2 pt-1.5" style={{ background: bar, borderColor: border }}>
           <div className="relative h-3">
             <div className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-[#ddd6c8]" />
-            <div className="absolute left-0 top-1/2 h-[3px] w-[38%] -translate-y-1/2 rounded-full bg-[#c0841a]" />
-            <div className="absolute left-[38%] top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#c0841a] shadow" />
+            <div className="absolute left-0 top-1/2 h-[3px] w-[38%] -translate-y-1/2 rounded-full bg-accent" />
+            <div className="absolute left-[38%] top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent shadow" />
           </div>
           <p className="text-center text-[9px] tabular-nums" style={{ color: muted }}>
             Faqe 92 nga 240 · 38%
@@ -126,7 +125,6 @@ export default async function HowItWorksPage() {
 
   return (
     <main className="flex-1 overflow-x-hidden">
-      <PhotoShapes />
 
       {/* Hero: text left, the big L right, running off the edge. */}
       <section className="overflow-hidden bg-white">
@@ -142,7 +140,7 @@ export default async function HowItWorksPage() {
             <div className="mt-8 flex flex-wrap gap-3">
               {signedOut ? (
                 <>
-                  <Link href="/signup?role=author" className={GOLD_BUTTON}>
+                  <Link href="/signup?role=author" className={ACCENT_BUTTON}>
                     Regjistrohu
                   </Link>
                   <Link href="/login" className={OUTLINE_BUTTON}>
@@ -150,7 +148,7 @@ export default async function HowItWorksPage() {
                   </Link>
                 </>
               ) : (
-                <Link href={cta.href} className={GOLD_BUTTON}>
+                <Link href={cta.href} className={ACCENT_BUTTON}>
                   {cta.label}
                 </Link>
               )}
@@ -163,8 +161,8 @@ export default async function HowItWorksPage() {
       </section>
 
       {/* Four steps on cream, between two waves. */}
-      <Wave />
-      <section style={{ background: CREAM }}>
+      <SectionRule />
+      <section style={{ background: BAND }}>
         <div className="page-container py-10 md:py-14">
           <h2 className={`${SECTION_HEADING} text-center`}>Botoni në katër hapa</h2>
 
@@ -236,7 +234,7 @@ export default async function HowItWorksPage() {
                     </p>
                   </div>
                 </div>
-                <p className="mt-5 rounded-md border border-[#e7dfc9] bg-white px-4 py-3 text-[0.9375rem]">
+                <p className="mt-5 rounded-md border border-border bg-white px-4 py-3 text-[0.9375rem]">
                   Për një libër që kushton {EXAMPLE_PRICE} lekë →{" "}
                   <strong className="text-primary">ju fitoni {EXAMPLE_SHARE}</strong>
                 </p>
@@ -279,7 +277,7 @@ export default async function HowItWorksPage() {
           </div>
         </div>
       </section>
-      <Wave flip />
+      <SectionRule />
 
       {/* Word block: our own reader, as KDP shows its book. */}
       <section className="bg-white">
@@ -297,8 +295,8 @@ export default async function HowItWorksPage() {
       </section>
 
       {/* Free tools beside one photo, on cream. */}
-      <Wave />
-      <section style={{ background: CREAM }}>
+      <SectionRule />
+      <section style={{ background: BAND }}>
         <div className="page-container mx-auto grid max-w-5xl items-center gap-10 py-10 md:grid-cols-[1.1fr_0.9fr] md:gap-14 md:py-14">
           <div>
             <h2 className={SECTION_HEADING}>Mjete falas për librin tuaj</h2>

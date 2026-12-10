@@ -60,7 +60,7 @@ export default async function ClassicAuthorsPage({
         &larr; Public-domain works
       </Link>
       <div>
-        <p className="text-xs font-semibold tracking-[0.14em] text-[#806510] uppercase md:text-[0.8125rem]">Catalog</p>
+        <p className="text-xs font-semibold tracking-[0.14em] text-accent uppercase md:text-[0.8125rem]">Catalog</p>
         <h1 className="mt-1 font-serif text-[2rem] font-bold text-primary md:text-[2.5rem]">Classic authors</h1>
         <p className="mt-1 text-sm text-muted">
           Each classic author gets a page with their years, places and bio. Link their works on Public-domain works.

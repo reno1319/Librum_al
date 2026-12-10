@@ -43,8 +43,8 @@ type ContractNameRow = { pen_name_id: string; librum_author_id: string };
 type ContractShareRow = { librum_author_id: string; share_bps: number; effective_from: string };
 
 const STATE_CHIP: Record<string, string> = {
-  Draft: "bg-[#fbf0d8] text-[#806510]",
-  "In review": "bg-[#fbf0d8] text-[#806510]",
+  Draft: "bg-[#fbf0d8] text-accent",
+  "In review": "bg-[#fbf0d8] text-accent",
   Live: "bg-[#e3efe6] text-[#1f5b3a]",
   "Pre-order": "bg-[#e3efe6] text-[#1f5b3a]",
 };
@@ -140,7 +140,7 @@ export default async function LibrumBooksPage({
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 md:px-10 md:py-9">
       <div>
-        <p className="text-xs font-semibold tracking-[0.14em] text-[#806510] uppercase md:text-[0.8125rem]">Catalog</p>
+        <p className="text-xs font-semibold tracking-[0.14em] text-accent uppercase md:text-[0.8125rem]">Catalog</p>
         <h1 className="mt-1 font-serif text-[2rem] font-bold text-primary md:text-[2.5rem]">Librum&rsquo;s books</h1>
         <p className="mt-1 text-sm text-muted">
           Books Librum publishes for authors who don&rsquo;t self-publish. They belong to the Librum account. You edit

@@ -655,7 +655,7 @@ function ReadingPickSection({ pick, hasPast, ctx }: { pick: ReadingPick; hasPast
         <p className="mt-3 text-right">
           <Link
             href="/librari/cfare-po-lexojme"
-            className="focus-ring rounded-sm text-[1rem] font-semibold text-[#806510] underline-offset-2 hover:underline"
+            className="focus-ring rounded-sm text-[1rem] font-semibold text-accent underline-offset-2 hover:underline"
           >
             Më shumë ›
           </Link>
@@ -720,7 +720,7 @@ function ShelfRow({
         <li className={SHELF_ITEM_CLASSES}>
           <Link
             href={listHref}
-            className="focus-ring group flex min-h-48 w-full items-center justify-center gap-1.5 rounded-[3px] bg-transparent px-4 text-center text-[0.9375rem] font-semibold text-foreground transition-colors hover:bg-[#f3f1ec]"
+            className="focus-ring group flex min-h-48 w-full items-center justify-center gap-1.5 rounded-[3px] bg-transparent px-4 text-center text-[0.9375rem] font-semibold text-foreground transition-colors hover:bg-surface-hover"
           >
             <span className="underline decoration-2 underline-offset-4">Shiko të gjithë listën</span>
             <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0">
@@ -762,7 +762,7 @@ function MoreCategories() {
       <div
         role="group"
         aria-label="Të gjitha kategoritë"
-        className="fixed inset-x-4 top-28 z-40 max-h-[75vh] overflow-y-auto rounded-[10px] border border-[#d9cdb0] bg-[#fffdf8] p-5 shadow-[0_18px_40px_rgba(0,0,0,0.18)] sm:absolute sm:inset-x-auto sm:top-[calc(100%+0.5rem)] sm:right-0 sm:w-[36rem] sm:max-h-none sm:p-6"
+        className="fixed inset-x-4 top-28 z-40 max-h-[75vh] overflow-y-auto rounded-[10px] border border-border bg-surface p-5 shadow-[0_18px_40px_rgba(0,0,0,0.18)] sm:absolute sm:inset-x-auto sm:top-[calc(100%+0.5rem)] sm:right-0 sm:w-[36rem] sm:max-h-none sm:p-6"
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <p className="font-serif text-lg text-foreground">Të gjitha kategoritë</p>
@@ -832,7 +832,7 @@ function ResultsView({
             aria-label={`Hiq ${c.label}`}
             className="focus-ring group -my-1 inline-flex min-h-11 max-w-full min-w-0 items-center rounded-full"
           >
-            <span className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-full bg-primary/10 px-3 text-sm font-semibold text-primary group-hover:bg-primary/15">
+            <span className="inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-control bg-primary/10 px-3 text-sm font-semibold text-primary group-hover:bg-primary/15">
               <span className="min-w-0 truncate">{c.label}</span>
               <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 shrink-0">
                 <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.6" />
@@ -884,7 +884,7 @@ function countLineFor(totalMatched: number): string {
 function ReadingInvite() {
   return (
     <section className="mx-auto mt-14 flex max-w-[40rem] flex-col items-center gap-3 text-center">
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-10 text-[#806510]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-10 text-accent" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />
       </svg>
       <h2 className="font-serif text-[1.75rem] font-normal text-foreground sm:text-[2rem]">Bota e leximit ju pret</h2>
@@ -894,7 +894,7 @@ function ReadingInvite() {
       </p>
       <Link
         href="/signup"
-        className="focus-ring mt-2 inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-6 font-semibold text-accent-foreground transition-colors hover:bg-primary-foreground"
+        className="focus-ring mt-2 inline-flex min-h-11 items-center justify-center rounded-control bg-accent px-6 font-semibold text-accent-foreground transition-colors hover:bg-[#9e2614]"
       >
         Regjistrohu
       </Link>

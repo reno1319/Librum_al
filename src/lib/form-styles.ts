@@ -9,9 +9,9 @@
 // different surrounding markup, so a shared class string solves the
 // actual duplication without adding an abstraction layer none of them
 // uniformly need.
-// V1: the mockup's control border (border-control, #8c8472) and 3px
-// corner (rounded-control); the placeholder colour is global, in
-// globals.css.
+// V1: the control border (border-control) and the controls' small
+// corner (rounded-control), both tokens in globals.css; the placeholder
+// colour is global there too.
 export const formControlClasses =
   "focus-ring rounded-control border border-control bg-surface px-3 py-2 text-sm";
 
@@ -33,4 +33,4 @@ export const fileInputClasses = "focus-ring rounded-sm text-sm";
 // otherwise draws in its own grey, gets the control border and corner.
 // Add a book's cover and manuscript pickers draw their button as a
 // green outline button instead (their PICKER_INPUT_CLASSES).
-export const plainFileInputClasses = `${fileInputClasses} file:mr-3 file:cursor-pointer file:rounded-full file:border file:border-solid file:border-control file:bg-surface file:px-3 file:py-1.5 file:text-sm file:text-foreground hover:file:bg-surface-hover`;
+export const plainFileInputClasses = `${fileInputClasses} file:mr-3 file:cursor-pointer file:rounded-control file:border file:border-solid file:border-control file:bg-surface file:px-3 file:py-1.5 file:text-sm file:text-foreground hover:file:bg-surface-hover`;

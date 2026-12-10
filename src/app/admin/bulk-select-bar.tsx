@@ -75,7 +75,7 @@ export function BulkSelectBar({
           type="checkbox"
           checked={total > 0 && selected === total}
           onChange={(event) => selectAll(event.target.checked)}
-          className="size-5 accent-[#1E3A32]"
+          className="size-5 accent-[#151412]"
         />
         Select all
       </label>
@@ -85,7 +85,7 @@ export function BulkSelectBar({
       <button
         type="submit"
         disabled={ready && selected === 0}
-        className="focus-ring ml-auto min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+        className="focus-ring ml-auto min-h-11 rounded-control bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         {actionLabel} ({selected})
       </button>

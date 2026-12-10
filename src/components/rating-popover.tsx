@@ -101,14 +101,14 @@ export function RatingPopover({
           aria-label="Ndarja e yjeve"
           data-rating-popover=""
           style={{ left: offset.left, width: offset.width }}
-          className="absolute top-full z-30 mt-1 rounded-[8px] border border-[#d9d3c3] bg-surface px-[1.125rem] pt-[1.125rem] pb-3 whitespace-normal shadow-[0_6px_24px_rgba(0,0,0,0.18)]"
+          className="absolute top-full z-30 mt-1 rounded-[8px] border border-border bg-surface px-[1.125rem] pt-[1.125rem] pb-3 whitespace-normal shadow-[0_6px_24px_rgba(0,0,0,0.18)]"
         >
           <button
             ref={closeRef}
             type="button"
             aria-label="Mbyll"
             onClick={() => close(true)}
-            className="focus-ring absolute top-2 right-2.5 flex size-7 cursor-pointer items-center justify-center rounded-[6px] border border-border text-foreground hover:bg-[#efe9dd]"
+            className="focus-ring absolute top-2 right-2.5 flex size-7 cursor-pointer items-center justify-center rounded-[6px] border border-border text-foreground hover:bg-surface-hover"
           >
             <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.6">
               <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" />

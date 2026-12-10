@@ -97,7 +97,7 @@ export default async function ClassicAuthorPage({ params }: { params: Promise<{ 
       <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-6">
         <div
           aria-hidden="true"
-          className="flex size-20 shrink-0 items-center justify-center rounded-full border border-[#e3d9c3] bg-[#f6f1e6] font-serif text-2xl text-[#5a4630] sm:size-28 sm:text-3xl"
+          className="flex size-20 shrink-0 items-center justify-center rounded-full border border-border bg-surface-hover font-serif text-2xl text-muted sm:size-28 sm:text-3xl"
         >
           {getAuthorInitials(author.name)}
         </div>

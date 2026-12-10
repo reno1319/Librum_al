@@ -89,7 +89,7 @@ describe("Book page: Rreth autorit placeholder (I4)", () => {
     expect(placeholder![2]).toBe("JP");
     const classes = placeholder![1].split(" ");
     // P1 (design B): one 96px circle on every screen.
-    for (const c of ["bg-[#d9e2dc]", "size-24", "rounded-full", "font-semibold", "text-foreground/70", "text-2xl"]) {
+    for (const c of ["bg-[#e9e2d6]", "size-24", "rounded-full", "font-semibold", "text-foreground/70", "text-2xl"]) {
       expect(classes).toContain(c);
     }
     expect(section).not.toContain("<img");

@@ -28,7 +28,7 @@ export function EmptyState({ title, description, action, className }: EmptyState
         .filter(Boolean)
         .join(" ")}
     >
-      {title && <p className="font-serif text-lg font-semibold text-foreground">{title}</p>}
+      {title && <p className="font-serif text-xl font-normal text-foreground">{title}</p>}
       {description && <p className="max-w-sm text-sm text-muted">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>

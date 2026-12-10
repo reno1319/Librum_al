@@ -24,4 +24,4 @@ export const EDITOR_HINT_CLASSES = "text-[13px] text-muted";
 
 /** A small outlined button inside a section (Hiq, + Krijo seri të re...). */
 export const EDITOR_SMALL_BUTTON =
-  "focus-ring inline-flex min-h-11 w-fit items-center justify-center rounded-full border border-control bg-surface px-3.5 text-sm font-medium text-foreground hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-8";
+  "focus-ring inline-flex min-h-11 w-fit items-center justify-center rounded-control border border-control bg-surface px-3.5 text-sm font-medium text-foreground hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-8";

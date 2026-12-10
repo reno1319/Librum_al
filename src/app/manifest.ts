@@ -15,8 +15,9 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#f7f3ea",
-    theme_color: "#1e3a32",
+    // EDITORIAL: the paper of the page and of the (paper) header.
+    background_color: "#faf8f3",
+    theme_color: "#faf8f3",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

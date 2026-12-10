@@ -58,7 +58,7 @@ export function BookEditorShell({
         {heading}
       </h1>
       <p className="mt-1.5 flex items-center gap-2 text-sm text-muted">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-hover px-2.5 py-0.5 text-xs font-semibold uppercase tracking-[0.04em] text-foreground">
+        <span className="inline-flex items-center gap-1.5 rounded-control bg-surface-hover px-2.5 py-0.5 text-xs font-semibold uppercase tracking-[0.04em] text-foreground">
           <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full bg-control" />
           {statusLabel}
         </span>
@@ -100,7 +100,7 @@ export function BookEditorShell({
             return (
               <li key={t.key}>
                 {bookId && !current ? (
-                  <Link href={editorPath(bookId, t.key, editorBase)} className={`focus-ring ${classes} hover:bg-[#e7e0d1]`}>
+                  <Link href={editorPath(bookId, t.key, editorBase)} className={`focus-ring ${classes} hover:bg-border`}>
                     {body}
                   </Link>
                 ) : (

@@ -86,7 +86,7 @@ export default async function AdminBlogCategoriesPage({
                       formAction={moveBlogCategoryAction.bind(null, c.value, "up")}
                       disabled={i === 0}
                       aria-label={`Move ${c.label} up`}
-                      className="focus-ring rounded-full border border-border px-2.5 py-1 text-sm disabled:opacity-30"
+                      className="focus-ring rounded-control border border-border px-2.5 py-1 text-sm disabled:opacity-30"
                     >
                       ↑
                     </button>
@@ -94,7 +94,7 @@ export default async function AdminBlogCategoriesPage({
                       formAction={moveBlogCategoryAction.bind(null, c.value, "down")}
                       disabled={i === movable.length - 1}
                       aria-label={`Move ${c.label} down`}
-                      className="focus-ring rounded-full border border-border px-2.5 py-1 text-sm disabled:opacity-30"
+                      className="focus-ring rounded-control border border-border px-2.5 py-1 text-sm disabled:opacity-30"
                     >
                       ↓
                     </button>

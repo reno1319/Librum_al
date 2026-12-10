@@ -181,7 +181,7 @@ export default async function DashboardPage({
       <div className="flex shrink-0 flex-wrap justify-end gap-2">
         <Link
           href="/dashboard/books/new"
-          className={buttonClasses("primary", "md", "min-h-11 rounded-full px-4 font-bold sm:px-5")}
+          className={buttonClasses("primary", "md", "min-h-11 rounded-control px-4 font-bold sm:px-5")}
         >
           + Libër i ri
         </Link>
@@ -223,7 +223,7 @@ export default async function DashboardPage({
             <div className="flex flex-wrap items-center justify-center gap-4">
               <Link
                 href="/dashboard/books/new"
-                className={buttonClasses("primary", "md", "min-h-11 rounded-full px-5 font-bold")}
+                className={buttonClasses("primary", "md", "min-h-11 rounded-control px-5 font-bold")}
               >
                 Libër i ri
               </Link>
@@ -434,7 +434,7 @@ export default async function DashboardPage({
                 aria-label={group.seriesTitle ? `Seria ${group.seriesTitle}` : showGroupHeadings ? "Libra më vete" : undefined}
               >
                 {showGroupHeadings && (
-                  <h3 className="flex flex-wrap items-baseline gap-x-3 border-b border-[#efe9dd] px-4 pt-5 pb-2 font-serif text-lg font-normal text-primary sm:px-5">
+                  <h3 className="flex flex-wrap items-baseline gap-x-3 border-b border-surface-hover px-4 pt-5 pb-2 font-serif text-lg font-normal text-primary sm:px-5">
                     {group.seriesTitle ? (
                       <>
                         <span className="font-sans text-sm font-medium text-muted">Seria</span>
@@ -448,7 +448,7 @@ export default async function DashboardPage({
                     )}
                   </h3>
                 )}
-                <ul className="divide-y divide-[#efe9dd]">
+                <ul className="divide-y divide-surface-hover">
                   {group.books.map((book) => {
                     const coverUrl = book.cover_path
                       ? supabase.storage.from("covers").getPublicUrl(book.cover_path).data.publicUrl
@@ -522,12 +522,12 @@ function ShelfToolbar({ query, idPrefix, className }: { query: ShelfQuery; idPre
           name="q"
           defaultValue={query.q}
           placeholder="Titulli"
-          className="focus-ring min-h-11 min-w-0 rounded-[3px] border border-[#8c8472] bg-surface px-3 text-sm text-foreground"
+          className="focus-ring min-h-11 min-w-0 rounded-[3px] border border-control bg-surface px-3 text-sm text-foreground"
         />
       </label>
       <button
         type="submit"
-        className={buttonClasses("outline", "sm", "col-span-2 min-h-11 rounded-full border-[#c9c0ae] px-4 font-semibold lg:col-span-1")}
+        className={buttonClasses("outline", "sm", "col-span-2 min-h-11 rounded-control border-control px-4 font-semibold lg:col-span-1")}
       >
         Shfaqni
       </button>
@@ -556,7 +556,7 @@ function ShelfSelect({
         id={id}
         name={name}
         defaultValue={value}
-        className="focus-ring min-h-11 min-w-0 rounded-[3px] border border-[#8c8472] bg-surface px-2 text-sm text-foreground"
+        className="focus-ring min-h-11 min-w-0 rounded-[3px] border border-control bg-surface px-2 text-sm text-foreground"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

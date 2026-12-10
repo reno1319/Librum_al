@@ -20,7 +20,7 @@ import { starFills, type RatingSummary, type StoreCardAction } from "@/lib/libra
 // "Shto" goes to log in first. A free book keeps the book page's
 // "Merre falas", and a pre-order "Shiko librin"; both open the book page.
 const SMALL_BUTTON =
-  "focus-ring inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-primary bg-surface px-4 text-sm font-semibold text-primary transition-colors hover:bg-surface-hover";
+  "focus-ring inline-flex min-h-9 shrink-0 items-center justify-center rounded-control border border-primary bg-surface px-4 text-sm font-semibold text-primary transition-colors hover:bg-surface-hover";
 
 export function StoreBookCard({
   book,

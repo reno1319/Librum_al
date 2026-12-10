@@ -70,7 +70,7 @@ export async function SiteTotals() {
   ];
   return (
     <section aria-labelledby="today-totals" className="rounded-card border border-border bg-surface px-4 py-3.5 md:px-6">
-      <h2 id="today-totals" className="text-xs font-semibold tracking-[0.12em] text-[#806510] uppercase">
+      <h2 id="today-totals" className="text-xs font-semibold tracking-[0.12em] text-accent uppercase">
         Site totals
       </h2>
       <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">

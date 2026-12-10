@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-const FIELD = "focus-ring mt-1 w-full rounded-[8px] border border-[#8c8472] bg-surface px-3 py-2.5 text-base";
+const FIELD = "focus-ring mt-1 w-full rounded-[8px] border border-control bg-surface px-3 py-2.5 text-base";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function GiftPage({

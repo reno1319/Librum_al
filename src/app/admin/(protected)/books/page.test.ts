@@ -177,7 +177,7 @@ describe("AdminBooksPage", () => {
       const html = await render(status === "all" ? {} : { status });
       expect(html).toContain(">Live · changes in review</span>");
       expect(html).toContain(">Pre-order · changes in review</span>");
-      expect(html).toContain("bg-[#fbf0d4] text-[#806510]");
+      expect(html).toContain("bg-accent-tint text-accent");
       expect(html).not.toContain(">Live</span>");
     }
     calls.length = 0;

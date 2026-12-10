@@ -88,7 +88,7 @@ export function BookCard({
           {isPreorder(book) && (
             <span
               data-preorder-badge=""
-              className="mt-1 inline-block rounded-[3px] border border-[#806510] bg-[#fbf6e8] px-1.5 text-xs leading-5 font-semibold text-[#5c480b]"
+              className="mt-1 inline-block rounded-[3px] border border-accent bg-accent-tint px-1.5 text-xs leading-5 font-semibold text-[#9a2a16]"
             >
               {preorderReleaseLabel(book.release_date, tiranaToday())}
             </span>

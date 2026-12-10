@@ -25,15 +25,17 @@ export type PageHeaderProps = {
 export function PageHeader({ eyebrow, title, description, actions, className }: PageHeaderProps) {
   return (
     <div
-      className={["flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between", className]
+      // EDITORIAL: a small masthead -- red spaced capitals, a large
+      // regular serif title and an ink rule under the whole header.
+      className={["flex flex-col gap-4 border-b border-foreground pb-6 sm:flex-row sm:items-end sm:justify-between", className]
         .filter(Boolean)
         .join(" ")}
     >
       <div>
         {eyebrow && (
-          <p className="text-xs font-medium uppercase tracking-wide text-muted">{eyebrow}</p>
+          <p className="mb-2 text-[0.8125rem] font-semibold uppercase tracking-[0.14em] text-accent">{eyebrow}</p>
         )}
-        <h1 className="font-serif text-2xl font-normal text-foreground md:text-4xl">
+        <h1 className="font-serif text-[2rem] leading-[1.05] font-normal tracking-[-0.015em] text-foreground md:text-5xl">
           {title}
         </h1>
         {description && <p className="mt-2 text-muted">{description}</p>}
