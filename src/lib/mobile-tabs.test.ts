@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeMobileTab, backFallback, buildMobileTabs, tabBadgeText } from "./mobile-tabs";
+import { activeMobileTab, backFallback, buildMobileTabs, cartGrew, tabBadgeText } from "./mobile-tabs";
 
 // APP FEEL (2026-12-10): the bottom tab bar on phones.
 describe("buildMobileTabs", () => {
@@ -71,8 +71,27 @@ describe("backFallback", () => {
     ["/account/purchases", "/account"],
     ["/ndihme/word", "/ndihme"],
     ["/rreth-nesh", "/"],
+    ["/wishlist", "/account"],
+    ["/following", "/account"],
+    ["/forgot-password", "/login"],
+    ["/signup/check-email", "/signup"],
     [null, null],
   ])("%s -> %s", (path, target) => {
     expect(backFallback(path)).toBe(target);
+  });
+});
+
+// MORE NATIVE (2026-12-10): the "U shtua në shportë" toast.
+describe("cartGrew", () => {
+  it("shows when the count goes up", () => {
+    expect(cartGrew(0, 1)).toBe(true);
+    expect(cartGrew(2, 3)).toBe(true);
+  });
+
+  it("not when it stays, goes down, or the cart tab comes or goes", () => {
+    expect(cartGrew(2, 2)).toBe(false);
+    expect(cartGrew(3, 1)).toBe(false);
+    expect(cartGrew(null, 4)).toBe(false);
+    expect(cartGrew(4, null)).toBe(false);
   });
 });

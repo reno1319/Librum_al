@@ -316,7 +316,7 @@ export function AuthorBookRow({
           {copy.button}
         </Link>
 
-        <DismissableDetails className="sm:relative" closeOnFocusOut>
+        <DismissableDetails className="sm:relative" closeOnFocusOut phoneSheet>
           <summary
             aria-label={`Më shumë veprime për ${book.title}`}
             className="focus-ring flex size-11 cursor-pointer list-none items-center justify-center rounded-full border border-border bg-surface text-base font-bold text-foreground select-none hover:bg-surface-hover [&::-webkit-details-marker]:hidden"

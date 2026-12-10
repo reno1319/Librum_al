@@ -11,8 +11,9 @@ import type { HomepageCta } from "@/lib/homepage";
 // The red call-to-action button: white words on vermilion (5.3:1),
 // darker red on hover (7.7:1). Square, like the editorial home page.
 // PHONE PASS (D1): 48px tall on phones, as before from sm up.
+// MORE NATIVE (2026-12-10): rounded-control, as the other buttons.
 export const ACCENT_CTA_CLASSES =
-  "focus-ring inline-flex min-h-12 items-center justify-center gap-2 bg-accent px-7 py-2.5 text-base font-semibold sm:py-4 text-accent-foreground transition-colors hover:bg-[#9e2614]";
+  "focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-control bg-accent px-7 py-2.5 text-base font-semibold sm:py-4 text-accent-foreground transition-colors hover:bg-[#9e2614]";
 
 // Underlined at rest, thicker underline on hover (C1).
 export const TEXT_LINK_CLASSES =
@@ -89,7 +90,8 @@ export const CLOSING_CTA_NOTE = "Pa tarifë fillestare. Pa abonim mujor.";
 // (resolveHomepageCta / resolveAuthorPageCta).
 export function ClosingCtaBand({ cta }: { cta: HomepageCta }) {
   return (
-    <section className="bg-primary text-primary-foreground">
+    // MORE NATIVE (2026-12-10): a rounded card on phones (globals.css).
+    <section data-cta-band="closing" className="bg-primary text-primary-foreground">
       <div className="page-container flex flex-wrap items-end justify-between gap-x-20 gap-y-10 py-20 md:py-28">
         <h2 className="max-w-[11em] flex-[1_1_30rem] font-serif text-5xl leading-[0.95] font-normal tracking-[-0.03em] text-balance sm:text-7xl lg:text-[6.75rem]">
           {CLOSING_CTA_TITLE}

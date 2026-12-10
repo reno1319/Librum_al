@@ -108,7 +108,7 @@ export default async function BookReviewsPage({
 
   return (
     <main className="page-container flex-1 pt-4 pb-16 sm:pt-5">
-      <Link
+      <Link data-back-link="" data-nav-dir="back"
         href={`/libra/${id}`}
         className="focus-ring rounded-sm text-sm text-muted underline underline-offset-2 hover:decoration-2"
       >

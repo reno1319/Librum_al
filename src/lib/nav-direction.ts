@@ -6,8 +6,9 @@
 // (native skin) picks the slide for the page's view transition. Pure
 // helpers, so they are tested without a DOM.
 
-// "pop" is the back chevron's own (nav-bar.tsx), set around its history step.
-export type NavDirection = "forward" | "back" | "tab" | "none" | "pop";
+// "pop" is the back chevron's own (nav-bar.tsx), set around its history
+// step; "zoom" a tapped cover's, set after the click (cover-flight.tsx).
+export type NavDirection = "forward" | "back" | "tab" | "none" | "pop" | "zoom";
 
 const DIRECTIONS: readonly string[] = ["forward", "back", "tab", "none"];
 

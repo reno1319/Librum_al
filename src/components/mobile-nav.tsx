@@ -69,6 +69,10 @@ export function MobileNav({
   logoutAction,
   recoveryActive = false,
   cartCount = null,
+  moreGroups = [],
+  supportEmail,
+  instagramHref,
+  partnerHref,
 }: {
   items: NavItem[];
   loggedIn: boolean;
@@ -83,6 +87,13 @@ export function MobileNav({
   // CART (item 32, p1 c): the cart line, for a signed-in reader; null
   // hides it.
   cartCount?: number | null;
+  // MORE NATIVE (2026-12-10): phones and tablets hide the site footer, as
+  // an app has none, so its other links live here: help and legal
+  // groups, the support address, Instagram, and the partner line.
+  moreGroups?: { title: string; links: { href: string; label: string }[] }[];
+  supportEmail?: string;
+  instagramHref?: string;
+  partnerHref?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -164,6 +175,7 @@ export function MobileNav({
   const linkClassName =
     "focus-ring flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left text-base text-foreground transition-colors active:bg-foreground/[0.06]";
   const groupClassName = "divide-y divide-border overflow-hidden rounded-card bg-surface shadow-[0_1px_2px_rgb(21_20_18/0.06)]";
+  const sectionClassName = "mb-2 px-4 text-[0.75rem] font-medium tracking-[0.06em] text-muted uppercase";
   const chevron = (
     <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
       <path d="m9 5 7 7-7 7" />
@@ -202,7 +214,7 @@ export function MobileNav({
           }}
         >
           <div ref={sheetRef} data-sheet-panel="">
-            <div onPointerDown={onGrab} onPointerMove={onPull} onPointerUp={onRelease} onPointerCancel={onRelease} className="touch-none pt-2 select-none">
+            <div onPointerDown={onGrab} onPointerMove={onPull} onPointerUp={onRelease} onPointerCancel={onRelease} className="sticky top-0 z-10 touch-none bg-background/95 pt-2 select-none backdrop-blur-md">
               <span aria-hidden="true" className="mx-auto block h-[5px] w-9 rounded-full bg-foreground/20" />
               <div className="flex items-center justify-between px-5 pt-3 pb-2">
                 <p className="text-[1.0625rem] font-semibold text-foreground">Menyja</p>
@@ -285,6 +297,43 @@ export function MobileNav({
                       </button>
                     )}
                   </div>
+
+                  {moreGroups.map((group) => (
+                    <section key={group.title} aria-label={group.title}>
+                      <p className={sectionClassName}>{group.title}</p>
+                      <div className={groupClassName}>
+                        {group.links.map((link) => (
+                          <Link key={link.href} href={link.href} className={linkClassName}>
+                            {link.label}
+                            {chevron}
+                          </Link>
+                        ))}
+                        {group === moreGroups[0] && supportEmail && (
+                          <a href={`mailto:${supportEmail}`} className={linkClassName}>
+                            {supportEmail}
+                            {chevron}
+                          </a>
+                        )}
+                        {group === moreGroups[0] && instagramHref && (
+                          <a href={instagramHref} target="_blank" rel="noopener noreferrer" className={linkClassName}>
+                            Instagram
+                            <span aria-hidden="true" className="text-muted">
+                              ↗
+                            </span>
+                          </a>
+                        )}
+                      </div>
+                    </section>
+                  ))}
+
+                  <p className="flex flex-wrap items-center justify-center gap-x-2 pt-1 text-xs text-muted">
+                    <span>&copy; {new Date().getFullYear()} Librum.</span>
+                    {partnerHref && (
+                      <a href={partnerHref} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+                        Boto me L&amp;K ↗
+                      </a>
+                    )}
+                  </p>
                 </>
               )}
             </div>

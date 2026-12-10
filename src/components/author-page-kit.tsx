@@ -13,10 +13,12 @@ import type { HomepageCta } from "@/lib/homepage";
 export const BAND = "#f1ece2";
 
 // White words on vermilion (5.3:1), darker red on hover (7.7:1).
+// MORE NATIVE (2026-12-10): rounded-control -- the editorial 2px here,
+// the platform's rounded button on phones (globals.css).
 export const ACCENT_BUTTON =
-  "focus-ring inline-flex min-h-12 shrink-0 items-center bg-accent px-7 font-semibold text-accent-foreground transition-colors hover:bg-[#9e2614]";
+  "focus-ring inline-flex min-h-12 shrink-0 items-center rounded-control bg-accent px-7 font-semibold text-accent-foreground transition-colors hover:bg-[#9e2614]";
 export const OUTLINE_BUTTON =
-  "focus-ring inline-flex min-h-12 items-center border border-primary px-7 font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground";
+  "focus-ring inline-flex min-h-12 items-center rounded-control border border-primary px-7 font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground";
 
 /** A decorative photo, square-cornered like a printed plate. */
 export function Photo({ src, className = "" }: { src: string; className?: string }) {
@@ -57,8 +59,9 @@ export function HeroLetter({ char, src, heavy = false }: { char: string; src: st
 }
 
 // The ink rule where one section meets the next.
+// MORE NATIVE (2026-12-10): a hairline on phones (globals.css).
 export function SectionRule() {
-  return <div aria-hidden="true" className="h-px w-full bg-foreground" />;
+  return <div aria-hidden="true" data-section-rule="" className="h-px w-full bg-foreground" />;
 }
 
 // A short red dash before each bullet.
@@ -82,7 +85,8 @@ export function Bullets({ items }: { items: React.ReactNode[] }) {
 // The light closing band, heading and button side by side ("ju", his pick).
 export function LightClosingBand({ cta }: { cta: HomepageCta }) {
   return (
-    <section className="border-t border-foreground bg-surface-hover">
+    // MORE NATIVE (2026-12-10): a rounded card on phones (globals.css).
+    <section data-cta-band="light" className="border-t border-foreground bg-surface-hover">
       <div className="page-container flex flex-col items-center justify-center gap-5 py-10 text-center md:flex-row md:gap-10 md:py-12 md:text-left">
         <div>
           <h2 className="font-serif text-3xl font-normal text-primary sm:text-[2.25rem]">A jeni gati të botoni?</h2>

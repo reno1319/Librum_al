@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { backFallback } from "@/lib/mobile-tabs";
+import { clearCoverFlight } from "@/components/cover-flight";
 
 // NATIVE SKIN (2026-12-10): the two parts that make the header a native
 // app's navigation bar on phones and tablets (under 1024px; hidden from
@@ -27,6 +28,9 @@ function popBack() {
     return;
   }
   const root = document.documentElement;
+  // One name per transition: a cover still named from its flight in
+  // would be lifted out of the page and left behind.
+  clearCoverFlight();
   root.setAttribute("data-nav-dir", "pop");
   doc.startViewTransition(
     () =>
@@ -52,6 +56,9 @@ function popBack() {
  * previous page is ours); opened straight from a link, a search result or
  * another site, it goes up to the section's first screen instead. Either
  * way the page pops off to the right (data-nav-dir, nav-direction.ts).
+ * A page that names its own parent (a [data-back-link], hidden on phones:
+ * "Kthehuni te paneli", "Kthehuni te libri") is gone up to instead of the
+ * section, by following that link.
  * No router hook: history.back() is what the router does, and the header
  * also renders outside one (its tests).
  */
@@ -68,6 +75,12 @@ export function NavBack() {
         if (navigation?.canGoBack) {
           event.preventDefault();
           popBack();
+          return;
+        }
+        const parent = document.querySelector<HTMLAnchorElement>("#main-content [data-back-link]");
+        if (parent && parent.getAttribute("href") !== up) {
+          event.preventDefault();
+          parent.click();
         }
       }}
       className="focus-ring -ml-2.5 flex size-11 shrink-0 items-center justify-center rounded-full text-primary-foreground lg:hidden"

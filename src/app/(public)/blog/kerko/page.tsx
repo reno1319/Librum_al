@@ -57,7 +57,7 @@ export default async function BlogSearchPage({
   return (
     <main className="flex-1 pt-5 sm:pt-10">
       <div className="page-container pb-12">
-        <Link href="/blog" className="text-sm text-muted underline underline-offset-2 hover:decoration-2">
+        <Link data-back-link="" data-nav-dir="back" href="/blog" className="text-sm text-muted underline underline-offset-2 hover:decoration-2">
           &larr; Blog
         </Link>
         <h1 className="mt-4 font-serif text-3xl font-normal text-foreground md:text-4xl">Kërko në blog</h1>

@@ -135,6 +135,7 @@ import {
 } from "@/lib/book-reader-details";
 import { BookDescriptionView } from "@/components/book-description-view";
 import { CoverZoom, ExpandableText, ShareIconButton, TileStrip } from "@/components/book-page-extras";
+import { CoverFlightLanding } from "@/components/cover-flight";
 import { StickyBuyBar } from "@/components/sticky-buy-bar";
 import { SalePriceBox, SalePriceCompact } from "@/components/sale-price";
 import { liveSale, priceTodayAll } from "@/lib/book-sale";
@@ -1393,6 +1394,9 @@ export default async function BookDetailPage({
           ============================================================ */}
       <div className="mt-4 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-4 md:mt-3.5 md:grid-cols-[13rem_minmax(0,1fr)] md:items-start md:gap-x-8 md:gap-y-6 lg:grid-cols-[17.875rem_minmax(0,1fr)_19.625rem] lg:gap-x-0">
         <div data-cover-column="" className="flex w-full shrink-0 flex-col max-md:col-start-1 max-md:row-start-1 md:row-span-2 lg:row-span-1">
+          {/* COVER FLIGHT (2026-12-10): a cover tapped on the last screen
+              lands here (cover-flight.tsx). */}
+          <CoverFlightLanding bookId={book.id} />
           <div className="relative w-full">
             {coverUrl ? (
               <CoverZoom src={coverUrl} alt={`Ballina e librit ${book.title}`}>

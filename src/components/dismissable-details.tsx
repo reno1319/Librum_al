@@ -80,11 +80,18 @@ export function DismissableDetails({
   className,
   closeOnFocusOut = false,
   closeOnLinkClick = false,
+  phoneSheet = false,
   children,
 }: {
   className?: string;
   closeOnFocusOut?: boolean;
   closeOnLinkClick?: boolean;
+  // MORE NATIVE (2026-12-10): on a phone the open panel is a bottom sheet
+  // over a dimmed page (globals.css, data-phone-sheet). The dimmed layer
+  // is its own element after the <details>, so a tap on it is a tap
+  // outside -- attachDismiss closes the sheet -- and never reaches a link
+  // under it.
+  phoneSheet?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
@@ -95,11 +102,12 @@ export function DismissableDetails({
     return attachDismiss(ref.current, document, { closeOnFocusOut });
   }, [open, closeOnFocusOut]);
 
-  return (
+  const details = (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- intended: only listens for clicks on links inside (Enter on a link also fires click); <summary> stays the real control
     <details
       ref={ref}
       className={className}
+      data-phone-sheet={phoneSheet ? "" : undefined}
       onToggle={(e) => setOpen(e.currentTarget.open)}
       onClick={
         closeOnLinkClick
@@ -111,5 +119,12 @@ export function DismissableDetails({
     >
       {children}
     </details>
+  );
+  if (!phoneSheet) return details;
+  return (
+    <>
+      {details}
+      <div data-sheet-backdrop="" aria-hidden="true" />
+    </>
   );
 }

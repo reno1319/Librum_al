@@ -57,6 +57,15 @@ export function activeMobileTab(tabs: MobileTab[], pathname: string | null): num
   );
 }
 
+/**
+ * MORE NATIVE (2026-12-10): whether the cart toast shows -- the count
+ * went up. Not when the cart tab first appears (null before: signing in)
+ * nor when it goes (null after: signing out), nor when it goes down.
+ */
+export function cartGrew(previous: number | null, next: number | null): boolean {
+  return previous !== null && next !== null && next > previous;
+}
+
 /** "3", "99+" or null: the cart bubble's text. */
 export function tabBadgeText(count: number | null | undefined): string | null {
   if (count == null || count <= 0) return null;
@@ -68,6 +77,14 @@ export function tabBadgeText(count: number | null | undefined): string | null {
 // none; every other page has one. It goes back through the app's own
 // history; opened straight from a link, it goes up to the section's root.
 const TAB_ROOTS = new Set(["/", "/librari", "/blog", "/library", "/dashboard", "/shporta", "/account", "/login", "/signup"]);
+
+// Pages that sit under a tab without sharing its path.
+const PARENTS: Record<string, string> = {
+  "/wishlist": "/account",
+  "/following": "/account",
+  "/forgot-password": "/login",
+  "/reset-password": "/login",
+};
 
 const SECTION_ROOTS: [prefix: string, root: string][] = [
   ["/libra/", "/librari"],
@@ -83,11 +100,13 @@ const SECTION_ROOTS: [prefix: string, root: string][] = [
   ["/library/", "/library"],
   ["/shporta/", "/shporta"],
   ["/ndihme/", "/ndihme"],
+  ["/signup/", "/signup"],
 ];
 
 /** Where the back chevron leads without in-app history; null on a tab screen (no chevron). */
 export function backFallback(pathname: string | null): string | null {
   if (!pathname || TAB_ROOTS.has(pathname)) return null;
+  if (PARENTS[pathname]) return PARENTS[pathname];
   for (const [prefix, root] of SECTION_ROOTS) {
     if (pathname.startsWith(prefix)) return root;
   }
