@@ -138,9 +138,11 @@
   margin-inline: auto;
   width: 100%;
   max-width: var(--container-wide);
-  padding-inline: 1rem;
+  /* APP FEEL: never narrower than a landscape phone's notch inset (the
+     layout's viewport-fit=cover lets the page run under it). */
+  padding-inline: max(1rem, env(safe-area-inset-left));
   @media (width >= 40rem) {
-    padding-inline: 1.5rem;
+    padding-inline: max(1.5rem, env(safe-area-inset-left));
   }
 }
 
@@ -266,4 +268,311 @@ body {
   --color-primary: #151412;
   --color-primary-hover: #000000;
   --color-primary-foreground: #faf8f3;
+}
+
+/* ============================================================
+   APP FEEL & MOTION (2026-12-10)
+   ============================================================
+   On a phone the site behaves like an app: a glass header that stays at
+   the top, a bottom tab bar (components/mobile-tab-bar.tsx), screens that
+   rise into place on navigation ((public)/template.tsx), an instant
+   loading skeleton ((public)/loading.tsx) and press feedback on every
+   button. On every screen: content that rises into view as you scroll,
+   menus, answers and dialogs that open with motion, and small lifts under
+   the pointer. All of it is off under reduced motion; nothing loops but
+   the loading sheen (WCAG 2.2.2); where a browser lacks view transitions
+   or scroll-driven animations, pages simply show, as before. */
+
+@keyframes lb-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes lb-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes lb-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.985);
+  }
+}
+@keyframes lb-pop {
+  0% {
+    transform: scale(0.82);
+  }
+  55% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes lb-spin-in {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
+}
+@keyframes lb-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+  }
+}
+@keyframes lb-shimmer {
+  from {
+    background-position: 100% 50%;
+  }
+  to {
+    background-position: 0 50%;
+  }
+}
+@keyframes lb-vt-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes lb-vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(2px);
+  }
+}
+
+/* Entrances, played once when an element appears: lb-rise (with an
+   optional [--lb-delay:…] to stagger), lb-pop for a badge or a tab icon,
+   lb-drop for a panel opening under its button, lb-spin-in for an icon
+   that swaps (☰ to ✕). */
+@utility lb-rise {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: lb-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) var(--lb-delay, 0ms) both;
+  }
+}
+@utility lb-pop {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: lb-pop 0.45s cubic-bezier(0.3, 0.7, 0.4, 1.4) both;
+  }
+}
+@utility lb-drop {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: lb-drop 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+@utility lb-spin-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: lb-spin-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+/* A loading placeholder: soft paper bars with a passing sheen. */
+@utility lb-skeleton {
+  border-radius: 2px;
+  background: linear-gradient(90deg, #ebe5da 25%, #f5f0e8 37%, #ebe5da 63%);
+  background-size: 400% 100%;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: lb-shimmer 1.4s ease-in-out infinite;
+  }
+}
+
+/* Page changes (React <ViewTransition>, (public)/template.tsx): the page
+   you leave fades up and out, the next one rises in; the rest of the
+   document swaps at once. The header and the tab bar keep still, and the
+   page stays clickable while the animation plays. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(.lb-page-exit) {
+  animation: 0.16s ease-in both lb-vt-out;
+}
+::view-transition-new(.lb-page-enter) {
+  animation: 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both lb-vt-in;
+}
+::view-transition-old(.lb-skeleton-exit) {
+  animation: 0.2s ease-out both lb-vt-out;
+}
+[data-site-header] {
+  view-transition-name: site-header;
+}
+[data-mobile-tabbar] {
+  view-transition-name: mobile-tabbar;
+}
+::view-transition-group(site-header),
+::view-transition-group(mobile-tabbar) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header),
+::view-transition-old(mobile-tabbar) {
+  display: none;
+}
+::view-transition-new(site-header),
+::view-transition-new(mobile-tabbar) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Taps feel native: no grey flash on tap, no double-tap zoom wait. */
+@layer base {
+  :where(a, button, summary, label, [role="button"]) {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  :where(button, [role="button"], summary, a[class*="inline-flex"], a[class*="min-h-"]) {
+    transition: scale 0.14s ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Press feedback: buttons and button-like links give a little under the
+     finger (or the mouse), cards a little less. */
+  :where(button, [role="button"], summary, a[class*="inline-flex"], a[class*="min-h-"]):where(:active):where(
+      :not(:disabled, [aria-disabled="true"])
+    ) {
+    scale: 0.97;
+  }
+  :where(a[class*="group/"]):active {
+    scale: 0.985;
+  }
+
+  /* Disclosures and dialogs open with motion: help answers, the
+     dashboard's section menu, the sample reader, confirmations. Status
+     and error messages rise into place. */
+  details[open] > :not(summary) {
+    animation: lb-drop 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  dialog[open] {
+    animation: lb-dialog-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  dialog[open]::backdrop {
+    animation: lb-fade 0.32s ease-out both;
+  }
+  :where(#main-content) :where([role="status"]:not(.sr-only), [role="alert"]) {
+    animation: lb-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  /* Content rises into view as you scroll: sections, articles, figures,
+     tables and every card of a grid. Driven by the scroll itself, so it
+     never plays on its own and never leaves anything hidden: an element
+     is fully in place by the time it is less than half a screen in. */
+  @supports (animation-timeline: view()) {
+    :where(#main-content main) :where(section, article, figure, table, [class*="grid"] > li, [class*="grid"] > a),
+    :where([data-site-footer] .page-container > *) {
+      animation: lb-rise linear both;
+      /* Zero inset: the default would shrink the view by the scroll
+         padding (the sticky header, the tab bar), and the last lines of
+         a page could never finish rising. */
+      animation-timeline: view(block 0px);
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+
+/* Under the pointer (mice and trackpads only): main buttons lift, book
+   covers rise, the header's links draw their underline in. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :where(a, button)[class*="bg-accent"],
+  :where(a, button)[class*="bg-primary"] {
+    transition:
+      color 0.2s,
+      background-color 0.2s,
+      border-color 0.2s,
+      box-shadow 0.25s,
+      translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+      scale 0.14s ease-out;
+  }
+  :where(a, button)[class*="bg-accent"]:hover:not(:disabled, [aria-disabled="true"]),
+  :where(a, button)[class*="bg-primary"]:hover:not(:disabled, [aria-disabled="true"]) {
+    translate: 0 -1px;
+    box-shadow: 0 10px 22px -12px rgb(21 20 18 / 0.5);
+  }
+  :where(#main-content main a) :where(img[class*="aspect-[5/8]"]:not([class*="group-hover"])) {
+    transition: translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  :where(#main-content main a:hover) :where(img[class*="aspect-[5/8]"]:not([class*="group-hover"])) {
+    translate: 0 -4px;
+  }
+  [data-site-header] nav[aria-label="Kryesore"] a:not([aria-current]) {
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 12px;
+    transition:
+      color 0.2s,
+      text-decoration-color 0.2s,
+      text-underline-offset 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  [data-site-header] nav[aria-label="Kryesore"] a:not([aria-current]):hover {
+    text-decoration-color: currentColor;
+    text-underline-offset: 8px;
+  }
+}
+
+/* The phone and tablet app shell (under 1024px, where the tab bar
+   shows). The header stays at the top as frosted paper -- the frost sits
+   on a layer behind it, because a backdrop-filter on the header itself
+   would pin the feedback button inside it to the header. Pages stay clear
+   of the tab bar; the feedback button sits above it; the tab bar slides
+   away while the book page's buy bar shows and while a text field has the
+   keyboard. */
+@media (width < 64rem) {
+  [data-site-header] {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    isolation: isolate;
+    background-color: transparent;
+  }
+  [data-site-header]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: rgb(250 248 243 / 0.86);
+    -webkit-backdrop-filter: saturate(1.5) blur(16px);
+    backdrop-filter: saturate(1.5) blur(16px);
+  }
+  html {
+    scroll-padding-top: 5rem;
+  }
+  html:has([data-mobile-tabbar]) {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+  body:has([data-mobile-tabbar]) {
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+  body:has([data-mobile-tabbar]) [data-feedback-fab] {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+  body:has([data-sticky-buy-bar][aria-hidden="false"]) [data-mobile-tabbar],
+  body:has(
+      :is(
+          input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"], [type="file"], [type="range"]),
+          textarea
+        ):focus
+    )
+    [data-mobile-tabbar] {
+    translate: 0 110%;
+  }
+}
+
+/* Smooth in-page jumps (Help's topics, "Back to top"); Next.js turns it
+   off during route changes (data-scroll-behavior on <html>). */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }

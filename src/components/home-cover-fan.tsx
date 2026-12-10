@@ -30,7 +30,7 @@ export function HomeCoverFan({ covers }: { covers: FanCover<FanBook>[] }) {
       {ordered.map((cover) => {
         const middle = cover.slot === 1;
         return (
-          <li key={cover.book.id}>
+          <li key={cover.book.id} className={`lb-rise ${middle ? "[--lb-delay:420ms]" : "[--lb-delay:560ms]"}`}>
             <Link
               href={`/libra/${cover.book.id}`}
               aria-label={`Shikoni ${cover.book.title} në Librum${cover.sponsored ? ` (${SPONSORED_LABEL.toLowerCase()})` : ""}`}

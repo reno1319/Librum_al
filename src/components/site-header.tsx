@@ -11,6 +11,8 @@ import { accountFirstName } from "@/lib/account-first-name";
 import { LibrumLogo } from "@/components/librum-logo";
 import { StaffBar } from "@/components/staff-bar";
 import { SiteHeaderSwitch } from "@/components/site-header-switch";
+import { MobileTabBar } from "@/components/mobile-tab-bar";
+import { buildMobileTabs } from "@/lib/mobile-tabs";
 import { roleHasPermission } from "@/lib/staff-permissions";
 import { cartCountLabel } from "@/lib/cart";
 import type { StaffRole } from "@/lib/types";
@@ -299,8 +301,9 @@ export async function SiteHeader({ variant }: { variant?: SiteHeaderVariant } = 
               </span>
               {cartCount > 0 && (
                 <span
+                  key={cartCount}
                   aria-hidden="true"
-                  className="absolute top-1 right-0.5 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-accent px-1 text-[0.6875rem] font-bold text-accent-foreground"
+                  className="lb-pop absolute top-1 right-0.5 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-accent px-1 text-[0.6875rem] font-bold text-accent-foreground"
                 >
                   {cartCount > 99 ? "99+" : cartCount}
                 </span>
@@ -354,7 +357,19 @@ export async function SiteHeader({ variant }: { variant?: SiteHeaderVariant } = 
 
   if (variant === "store") return storeHeader;
   if (variant === "default") return normalHeader;
-  return <SiteHeaderSwitch store={storeHeader} normal={normalHeader} />;
+
+  // APP FEEL (2026-12-10): the phone's bottom tab bar, from the same
+  // session data as the header; none mid password reset.
+  const mobileTabs = recoveryActive
+    ? null
+    : buildMobileTabs({ signedIn: !!user, role, cartCount: user ? cartCount : null });
+
+  return (
+    <>
+      <SiteHeaderSwitch store={storeHeader} normal={normalHeader} />
+      {mobileTabs && <MobileTabBar tabs={mobileTabs} />}
+    </>
+  );
 }
 
 // LR1: the shop header row. Logo, the search (it sends ?q= to Libraria),
@@ -434,8 +449,9 @@ function StoreHeaderRow({
               <span>Shporta</span>
               {cartCount > 0 && (
                 <span
+                  key={cartCount}
                   aria-hidden="true"
-                  className="absolute top-0 right-0 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-accent px-1 text-[0.6875rem] font-bold text-accent-foreground"
+                  className="lb-pop absolute top-0 right-0 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-accent px-1 text-[0.6875rem] font-bold text-accent-foreground"
                 >
                   {cartCount > 99 ? "99+" : cartCount}
                 </span>

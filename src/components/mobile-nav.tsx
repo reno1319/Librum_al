@@ -138,14 +138,14 @@ export function MobileNav({
         className="focus-ring flex size-11 items-center justify-center rounded-sm text-primary-foreground"
       >
         <span aria-hidden="true">
-          {open ? <IconClose className="size-6" /> : <IconMenu className="size-6" />}
+          {open ? <IconClose className="lb-spin-in size-6" /> : <IconMenu className="lb-spin-in size-6" />}
         </span>
       </button>
 
       {open && (
         <div
           id={panelId}
-          className="absolute inset-x-0 top-full z-20 border-t border-primary-foreground/15 bg-primary px-4 py-4 shadow-md sm:px-6"
+          className="lb-drop absolute inset-x-0 top-full z-20 border-t border-primary-foreground/15 bg-primary px-4 py-4 shadow-md sm:px-6"
         >
           {recoveryActive ? (
             <div className="flex flex-col">
