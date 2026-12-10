@@ -45,6 +45,22 @@
   --color-reader-tint: #f5eee3;
   --color-violet-tint: #f3eee6;
   --color-accent-tint: #fbeeea;
+
+  /* EDITORIAL (2026-12-07): near-square corners everywhere, like printed
+     matter (phones and tablets round them like a native app: APP SHELL,
+     at the end of this file). Variables, not inline, for that reason.
+     Square -- 2px on controls, cards and the small utilities, 3px on the
+     few large panels. rounded-full stays for real circles (avatars,
+     count bubbles, dots, icon buttons). */
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-full: 999px;
+  /* V1: the two named corners: buttons, fields, chips/filter controls and
+     status tags (rounded-control); cards, panels, bands, alerts, empty
+     states and dialogs (rounded-card). */
+  --radius-control: 2px;
+  --radius-card: 2px;
 }
 
 @theme inline {
@@ -59,19 +75,6 @@
      page needs the standard section rhythm.
      Deliberately small: four radii, two shadows, one spacing token,
      four container widths -- not a full theoretical scale. */
-  /* EDITORIAL (2026-12-07): near-square corners everywhere, like printed
-     matter -- 2px on controls, cards and the small utilities, 3px on the
-     few large panels. rounded-full stays for real circles (avatars,
-     count bubbles, dots, icon buttons). */
-  --radius-sm: 2px;
-  --radius-md: 2px;
-  --radius-lg: 3px;
-  --radius-full: 999px;
-  /* V1: the two named corners: buttons, fields, chips/filter controls and
-     status tags (rounded-control); cards, panels, bands, alerts, empty
-     states and dialogs (rounded-card). */
-  --radius-control: 2px;
-  --radius-card: 2px;
 
   /* Shadows tinted with the ink (#151412), not the old green. */
   --shadow-sm: 0 1px 2px rgb(21 20 18 / 0.06);
@@ -371,7 +374,7 @@ body {
 }
 /* A loading placeholder: soft paper bars with a passing sheen. */
 @utility lb-skeleton {
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(90deg, #ebe5da 25%, #f5f0e8 37%, #ebe5da 63%);
   background-size: 400% 100%;
   @media (prefers-reduced-motion: no-preference) {
@@ -501,10 +504,15 @@ body {
     box-shadow: 0 10px 22px -12px rgb(21 20 18 / 0.5);
   }
   :where(#main-content main a) :where(img[class*="aspect-[5/8]"]:not([class*="group-hover"])) {
-    transition: translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition:
+      translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+      transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   :where(#main-content main a:hover) :where(img[class*="aspect-[5/8]"]:not([class*="group-hover"])) {
     translate: 0 -4px;
+    transform: perspective(60rem) rotateY(-8deg) rotateX(2deg);
+    box-shadow: 16px 20px 32px -20px rgb(21 20 18 / 0.55);
   }
   [data-site-header] nav[aria-label="Kryesore"] a:not([aria-current]) {
     text-decoration-line: underline;
@@ -541,9 +549,9 @@ body {
     position: absolute;
     inset: 0;
     z-index: -1;
-    background-color: rgb(250 248 243 / 0.86);
-    -webkit-backdrop-filter: saturate(1.5) blur(16px);
-    backdrop-filter: saturate(1.5) blur(16px);
+    background-color: rgb(250 248 243 / 0.92);
+    -webkit-backdrop-filter: saturate(1.5) blur(20px);
+    backdrop-filter: saturate(1.5) blur(20px);
   }
   html {
     scroll-padding-top: 5rem;
@@ -574,5 +582,398 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
+  }
+}
+
+/* ============================================================
+   MORE MOTION (2026-12-10)
+   ============================================================
+   Titles emerge from their baseline, the red rules draw themselves in,
+   cards of a grid arrive one after another, focus rings grow into place,
+   links in running text lift their underline, a reading bar fills along
+   the top of an article. As above: off under reduced motion, nothing
+   loops. */
+
+@keyframes lb-emerge {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+    clip-path: inset(100% -6% -30% -6%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(-20% -6% -30% -6%);
+  }
+}
+@keyframes lb-draw {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes lb-grow-x {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+
+/* A title rises out of its own baseline (backwards fill: no clip left
+   behind once it is in place). */
+@utility lb-emerge {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: lb-emerge 1s cubic-bezier(0.2, 0.7, 0.2, 1) var(--lb-delay, 0ms) backwards;
+  }
+}
+/* A rule that draws itself from the left. */
+@utility lb-draw {
+  transform-origin: left center;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: lb-draw 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--lb-delay, 150ms) backwards;
+  }
+}
+
+/* Every reader: checkboxes, radios, sliders and progress bars in the red,
+   and a red-tinted text selection. */
+:where(input[type="checkbox"], input[type="radio"], input[type="range"], progress) {
+  accent-color: var(--color-accent);
+}
+::selection {
+  background-color: rgb(200 50 28 / 0.18);
+}
+/* A cover is a paper-coloured block until its picture arrives. */
+img[class*="aspect-[5/8]"] {
+  background-color: #ebe5da;
+}
+/* The reading bar of an article (blog/[slug]/page.tsx). */
+[data-reading-progress] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .focus-ring {
+    transition: box-shadow 0.18s ease-out;
+  }
+  .lb-nudge-left {
+    transition: translate 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  :active > .lb-nudge-left {
+    translate: -3px 0;
+  }
+  :where(#main-content main) :where(p, li) > a:where(:not([class*="bg-"])) {
+    transition:
+      color 0.2s,
+      text-decoration-color 0.2s,
+      text-underline-offset 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  #main-content main :is(p, li) > a:not([class*="bg-"]):hover {
+    text-underline-offset: 0.3em;
+  }
+
+  @supports (animation-timeline: view()) {
+    /* Cards in a row arrive one after another, not all at once. */
+    :where(#main-content main) :where([class*="grid"] > :is(li, a):nth-child(3n + 2)) {
+      animation-range: entry 4% entry 49%;
+    }
+    :where(#main-content main) :where([class*="grid"] > :is(li, a):nth-child(3n)) {
+      animation-range: entry 8% entry 53%;
+    }
+  }
+  @supports (animation-timeline: scroll()) {
+    [data-reading-progress] {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 60;
+      height: 3px;
+      background-color: var(--color-accent);
+      transform-origin: left center;
+      animation: lb-grow-x linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+
+/* ============================================================
+   NATIVE SKIN (2026-12-10)
+   ============================================================
+   Under 1024px the site is dressed as a native app, from the type to the
+   transitions: the phone's own typeface for text (SF on an iPhone, Roboto
+   on Android), the serif kept for titles as in a native reading app;
+   rounded controls, cards and covers; a navigation bar with a back
+   chevron, a title that appears as the page's big title scrolls under
+   it, and a hairline only once content is beneath it (nav-bar.tsx); a
+   one-row search bar on the shop's pages; the menu as a bottom sheet
+   (mobile-nav.tsx); screens that push in from the right, pop back to the
+   right and cross-fade between tabs (page-transition.tsx). From 1024px
+   up the editorial site is unchanged. */
+
+@keyframes lb-bar-edge {
+  from {
+    box-shadow: 0 0.5px 0 rgb(21 20 18 / 0);
+  }
+  to {
+    box-shadow: 0 0.5px 0 rgb(21 20 18 / 0.24);
+  }
+}
+@keyframes lb-push-over {
+  from {
+    translate: 100% 0;
+  }
+}
+@keyframes lb-push-under {
+  to {
+    translate: -30% 0;
+    filter: brightness(0.92);
+  }
+}
+@keyframes lb-pop-off {
+  to {
+    translate: 100% 0;
+  }
+}
+@keyframes lb-pop-under {
+  from {
+    translate: -30% 0;
+    filter: brightness(0.92);
+  }
+}
+@keyframes lb-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes lb-fade-through {
+  from {
+    opacity: 0;
+    scale: 0.985;
+  }
+}
+@keyframes lb-sheet-up {
+  from {
+    translate: 0 100%;
+  }
+}
+@keyframes lb-sheet-down {
+  to {
+    translate: 0 100%;
+  }
+}
+
+[data-nav-title] {
+  display: none;
+}
+
+/* The menu's bottom sheet: a modal dialog pinned to the bottom (centred
+   and narrower on a tablet), the page dimmed behind it and kept still. */
+dialog[data-sheet] {
+  margin: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 100dvh;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+dialog[data-sheet]::backdrop {
+  background-color: rgb(21 20 18 / 0.4);
+}
+[data-sheet-panel] {
+  max-height: 88dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 1.25rem 1.25rem 0 0;
+  background-color: var(--color-background);
+  box-shadow: 0 -12px 40px rgb(21 20 18 / 0.22);
+  transition: translate 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+html:has(dialog[data-sheet][open]) {
+  overflow: hidden;
+}
+@media (width >= 40rem) {
+  dialog[data-sheet] {
+    max-width: 34rem;
+    margin-inline: auto;
+  }
+}
+
+@media (width < 64rem) {
+  /* Platform type and shapes. The face behind font-sans is swapped where
+     it is defined (next/font's class on <html>), so every use follows. */
+  html:root {
+    --font-libre-franklin: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, sans-serif;
+    --radius-sm: 8px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-control: 12px;
+    --radius-card: 16px;
+  }
+  img[class*="aspect-[5/8]"] {
+    border-radius: 6px;
+  }
+
+  /* The navigation bar: under the status bar of a full-screen app, no
+     ink rule but a hairline once the page scrolls beneath it, chrome
+     that a long press does not select. */
+  [data-site-header] {
+    padding-top: env(safe-area-inset-top);
+    border-bottom-width: 0;
+  }
+  [data-site-header]::before {
+    box-shadow: 0 0.5px 0 rgb(21 20 18 / 0.24);
+  }
+  @supports (animation-timeline: scroll()) {
+    [data-site-header]::before {
+      animation: lb-bar-edge linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 3rem;
+    }
+  }
+  [data-site-header] :is(a, button),
+  [data-mobile-tabbar] a {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  [data-header-logo] {
+    transition: opacity 0.2s ease-out;
+  }
+  [data-nav-title] {
+    display: block;
+    position: absolute;
+    inset-inline: 4.5rem;
+    top: 50%;
+    translate: 0 -30%;
+    opacity: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-align: center;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--color-foreground);
+    pointer-events: none;
+    transition:
+      opacity 0.2s ease-out,
+      translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  [data-nav-title][data-on] {
+    opacity: 1;
+    translate: 0 -50%;
+  }
+  [data-site-header]:has([data-nav-title][data-on]) [data-header-logo] {
+    opacity: 0;
+  }
+  /* The tab bar has the account and sign-in; the bar does not repeat them. */
+  :root:has([data-mobile-tabbar]) [data-site-header] [data-tab-dup] {
+    display: none;
+  }
+}
+
+/* The shop's bar on a phone: back, the search field, the wishlist and
+   the cart in one row (the labels stay for screen readers). */
+@media (width < 48rem) {
+  :root:has([data-mobile-tabbar]) [data-store-row] [data-header-logo] {
+    display: none;
+  }
+  [data-store-row] {
+    flex-wrap: nowrap;
+    column-gap: 0.375rem;
+    padding-block: 0.625rem;
+  }
+  [data-store-row] > form[role="search"] {
+    order: 0;
+    width: auto;
+    min-width: 0;
+    flex: 1 1 0%;
+  }
+  [data-store-row] > div:last-child {
+    column-gap: 0;
+  }
+  [data-store-row] [data-icon-label] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  [data-store-row] input[type="search"] {
+    height: 2.5rem;
+    border-color: transparent;
+    background-color: rgb(21 20 18 / 0.06);
+  }
+  [data-store-row] form[role="search"] button[type="submit"] {
+    height: 2.5rem;
+  }
+}
+
+/* Screens move like a native navigation stack (data-nav-dir on <html>,
+   nav-direction.ts): a link pushes the next screen in from the right over
+   the last one, which slips left and dims; back pops it off to the right;
+   tabs cross-fade; a swipe back the phone has already animated just
+   swaps. */
+@media (width < 64rem) and (prefers-reduced-motion: no-preference) {
+  :root[data-nav-dir="forward"]::view-transition-group(.lb-page-enter),
+  :root[data-nav-dir="back"]::view-transition-group(.lb-page-exit) {
+    z-index: 1;
+  }
+  :root[data-nav-dir="forward"]::view-transition-old(.lb-page-exit) {
+    animation: lb-push-under 0.5s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+  :root[data-nav-dir="forward"]::view-transition-new(.lb-page-enter) {
+    animation: lb-push-over 0.5s cubic-bezier(0.32, 0.72, 0, 1) both;
+    box-shadow: -12px 0 32px -10px rgb(21 20 18 / 0.25);
+  }
+  :root[data-nav-dir="back"]::view-transition-old(.lb-page-exit) {
+    animation: lb-pop-off 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
+    box-shadow: -12px 0 32px -10px rgb(21 20 18 / 0.25);
+  }
+  :root[data-nav-dir="back"]::view-transition-new(.lb-page-enter) {
+    animation: lb-pop-under 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+  :root[data-nav-dir="tab"]::view-transition-old(.lb-page-exit) {
+    animation: lb-fade-out 0.12s ease-in both;
+  }
+  :root[data-nav-dir="tab"]::view-transition-new(.lb-page-enter) {
+    animation: lb-fade-through 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s both;
+  }
+  :root[data-nav-dir="none"]::view-transition-old(.lb-page-exit),
+  :root[data-nav-dir="none"]::view-transition-new(.lb-page-enter) {
+    animation: none;
+  }
+  /* The back chevron's pop (nav-bar.tsx) is a history step, which React
+     does not animate: its transition moves the whole page under the bars,
+     the screen you leave on top, without the cross-fade's blending. */
+  :root[data-nav-dir="pop"]::view-transition-old(root),
+  :root[data-nav-dir="pop"]::view-transition-new(root) {
+    mix-blend-mode: normal;
+  }
+  :root[data-nav-dir="pop"]::view-transition-old(root) {
+    z-index: 1;
+    animation: lb-pop-off 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
+    box-shadow: -12px 0 32px -10px rgb(21 20 18 / 0.25);
+  }
+  :root[data-nav-dir="pop"]::view-transition-new(root) {
+    animation: lb-pop-under 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+
+  /* The sheet slides up and back down; dragged, it follows the finger. */
+  dialog[data-sheet][open] {
+    animation: none;
+  }
+  dialog[data-sheet][open] [data-sheet-panel] {
+    animation: lb-sheet-up 0.46s cubic-bezier(0.32, 0.72, 0, 1) backwards;
+  }
+  dialog[data-sheet][data-closing] [data-sheet-panel] {
+    animation: lb-sheet-down 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  dialog[data-sheet][data-closing]::backdrop {
+    animation: lb-fade-out 0.22s ease-in forwards;
   }
 }

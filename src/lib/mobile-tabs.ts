@@ -62,3 +62,34 @@ export function tabBadgeText(count: number | null | undefined): string | null {
   if (count == null || count <= 0) return null;
   return count > 99 ? "99+" : String(count);
 }
+
+// NATIVE SKIN (2026-12-10): the back chevron in the phone's top bar, as
+// in a native app's navigation stack. The tab screens themselves have
+// none; every other page has one. It goes back through the app's own
+// history; opened straight from a link, it goes up to the section's root.
+const TAB_ROOTS = new Set(["/", "/librari", "/blog", "/library", "/dashboard", "/shporta", "/account", "/login", "/signup"]);
+
+const SECTION_ROOTS: [prefix: string, root: string][] = [
+  ["/libra/", "/librari"],
+  ["/librari/", "/librari"],
+  ["/paketa/", "/librari"],
+  ["/seri/", "/librari"],
+  ["/autore/", "/librari"],
+  ["/klasiket/", "/librari"],
+  ["/lbn/", "/librari"],
+  ["/blog/", "/blog"],
+  ["/dashboard/", "/dashboard"],
+  ["/account/", "/account"],
+  ["/library/", "/library"],
+  ["/shporta/", "/shporta"],
+  ["/ndihme/", "/ndihme"],
+];
+
+/** Where the back chevron leads without in-app history; null on a tab screen (no chevron). */
+export function backFallback(pathname: string | null): string | null {
+  if (!pathname || TAB_ROOTS.has(pathname)) return null;
+  for (const [prefix, root] of SECTION_ROOTS) {
+    if (pathname.startsWith(prefix)) return root;
+  }
+  return "/";
+}

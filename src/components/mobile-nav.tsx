@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconMenu, IconClose } from "@/components/icons";
@@ -52,10 +52,16 @@ export function watchInstallPrompt(win: InstallWindow, onChange: (event: Install
   };
 }
 
-// Mobile hamburger + collapsible panel. Isolated as its own client
-// component (state: open/closed) so SiteHeader stays a server component.
-// The logout server action is passed down as a prop rather than
-// duplicated — same action the desktop header uses.
+// Mobile hamburger + menu. Isolated as its own client component (state:
+// open/closed) so SiteHeader stays a server component. The logout server
+// action is passed down as a prop rather than duplicated — same action the
+// desktop header uses.
+// NATIVE SKIN (2026-12-10): the menu is a native bottom sheet -- a modal
+// <dialog> that slides up over the dimmed page, with a grabber, grouped
+// rows with chevrons, and four ways to put it away: pull it down, tap the
+// dimmed page, Escape or ✕. Being modal, it keeps focus inside and the
+// page inert behind it while open (so attachOutsideTap, for the old
+// drop-down panel, is no longer needed here).
 export function MobileNav({
   items,
   loggedIn,
@@ -79,12 +85,35 @@ export function MobileNav({
   cartCount?: number | null;
 }) {
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const pathname = usePathname();
   const panelId = useId();
-  const rootRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ startY: number; dy: number } | null>(null);
+  const closeTimer = useRef<number | undefined>(undefined);
   const [installOffer, setInstallOffer] = useState<InstallPromptEvent | null>(null);
 
   useEffect(() => watchInstallPrompt(window, setInstallOffer), []);
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+
+  // Opens the sheet as a modal dialog the moment it is in the page.
+  const showSheet = useCallback((dialog: HTMLDialogElement | null) => {
+    if (dialog && !dialog.open) dialog.showModal();
+  }, []);
+
+  // Slides the sheet down, then removes it (at once under reduced motion).
+  function close() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setOpen(false);
+      return;
+    }
+    setClosing(true);
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => {
+      setOpen(false);
+      setClosing(false);
+    }, 220);
+  }
 
   async function install() {
     const offer = installOffer;
@@ -102,40 +131,54 @@ export function MobileNav({
   if (pathname !== lastPathname) {
     setLastPathname(pathname);
     setOpen(false);
+    setClosing(false);
   }
 
-  useEffect(() => {
-    if (!open) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("keydown", onKeyDown);
-    const detachOutsideTap = rootRef.current
-      ? attachOutsideTap(rootRef.current, document, () => setOpen(false))
-      : () => {};
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      detachOutsideTap();
-    };
-  }, [open]);
+  // Pulling the grabber: the sheet follows the finger down; let go past
+  // 80px and it closes, short of that it springs back.
+  function onGrab(event: React.PointerEvent<HTMLDivElement>) {
+    if ((event.target as Element).closest("button, a")) return;
+    drag.current = { startY: event.clientY, dy: 0 };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function onPull(event: React.PointerEvent<HTMLDivElement>) {
+    const pull = drag.current;
+    const sheet = sheetRef.current;
+    if (!pull || !sheet) return;
+    pull.dy = Math.max(0, event.clientY - pull.startY);
+    sheet.style.transition = "none";
+    sheet.style.translate = `0 ${pull.dy}px`;
+  }
+  function onRelease() {
+    const pull = drag.current;
+    const sheet = sheetRef.current;
+    drag.current = null;
+    if (!pull || !sheet) return;
+    sheet.style.transition = "";
+    if (pull.dy > 80) close();
+    else sheet.style.translate = "";
+  }
 
-  // REDESIGN STEP 2: the open panel continues the header's dark green
-  // bar, so links are cream (11.1:1 on green). Menu items, not inline
-  // text links, so they underline on hover only.
-  // PHONE PASS r2 (audit N2): each link and button is a 44px tap
-  // target; the lists lose their gap, so the spacing stays about the same.
+  // PHONE PASS r2 (audit N2): each link and button is a 44px tap target.
+  // NATIVE SKIN: a row of a grouped list -- the label, then a chevron.
   const linkClassName =
-    "focus-ring flex min-h-11 items-center rounded-sm text-base font-medium text-primary-foreground hover:underline";
+    "focus-ring flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left text-base text-foreground transition-colors active:bg-foreground/[0.06]";
+  const groupClassName = "divide-y divide-border overflow-hidden rounded-card bg-surface shadow-[0_1px_2px_rgb(21_20_18/0.06)]";
+  const chevron = (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m9 5 7 7-7 7" />
+    </svg>
+  );
 
   return (
-    <div ref={rootRef} className="lg:hidden">
+    <div className="lg:hidden">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={open ? "Mbyllni menynë" : "Hapni menynë"}
         onClick={() => setOpen((v) => !v)}
-        className="focus-ring flex size-11 items-center justify-center rounded-sm text-primary-foreground"
+        className="focus-ring flex size-11 items-center justify-center rounded-full text-primary-foreground"
       >
         <span aria-hidden="true">
           {open ? <IconClose className="lb-spin-in size-6" /> : <IconMenu className="lb-spin-in size-6" />}
@@ -143,66 +186,110 @@ export function MobileNav({
       </button>
 
       {open && (
-        <div
+        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- intended: a tap on the dimmed page outside the sheet closes it, as in a native app; keyboards have Escape and ✕
+        <dialog
+          ref={showSheet}
           id={panelId}
-          className="lb-drop absolute inset-x-0 top-full z-20 border-t border-primary-foreground/15 bg-primary px-4 py-4 shadow-md sm:px-6"
+          aria-label="Menyja"
+          data-sheet=""
+          data-closing={closing ? "" : undefined}
+          onCancel={(event) => {
+            event.preventDefault();
+            close();
+          }}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) close();
+          }}
         >
-          {recoveryActive ? (
-            <div className="flex flex-col">
-              <span className="text-sm text-primary-foreground/80">Rikthimi i fjalëkalimit</span>
-              <form action={logoutAction}>
-                <button type="submit" className={linkClassName}>
-                  Dil
+          <div ref={sheetRef} data-sheet-panel="">
+            <div onPointerDown={onGrab} onPointerMove={onPull} onPointerUp={onRelease} onPointerCancel={onRelease} className="touch-none pt-2 select-none">
+              <span aria-hidden="true" className="mx-auto block h-[5px] w-9 rounded-full bg-foreground/20" />
+              <div className="flex items-center justify-between px-5 pt-3 pb-2">
+                <p className="text-[1.0625rem] font-semibold text-foreground">Menyja</p>
+                <button
+                  type="button"
+                  onClick={close}
+                  aria-label="Mbyllni menynë"
+                  className="focus-ring flex size-11 items-center justify-center rounded-full text-foreground"
+                >
+                  <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-foreground/[0.07]">
+                    <IconClose className="size-4" />
+                  </span>
                 </button>
-              </form>
-            </div>
-          ) : (
-            <>
-              <nav aria-label="Menyja" className="flex flex-col">
-                {items.map((item) => (
-                  <Link key={item.href} href={item.href} className={linkClassName}>
-                    {item.label}
-                  </Link>
-                ))}
-              </nav>
-
-              <div className="mt-4 flex flex-col border-t border-primary-foreground/15 pt-4">
-                {loggedIn ? (
-                  <>
-                    {cartCount !== null && (
-                      <Link href="/shporta" className={linkClassName}>
-                        {cartCount > 0 ? `Shporta (${cartCount})` : "Shporta"}
-                      </Link>
-                    )}
-                    <Link href={accountHref} className={linkClassName}>
-                      Llogaria
-                    </Link>
-                    <form action={logoutAction}>
-                      <button type="submit" className={linkClassName}>
-                        Dil
-                      </button>
-                    </form>
-                  </>
-                ) : (
-                  <>
-                    <Link href="/login" className={linkClassName}>
-                      Hyr
-                    </Link>
-                    {/* FIX1 (X2): Author chosen, as on Earnings. */}
-                    <Link href="/signup?role=author" className={linkClassName}>
-                      Regjistrohu
-                    </Link>
-                  </>
-                )}
-                {installOffer && (
-                  <button type="button" onClick={install} className={linkClassName}>
-                    Instalo Librum
-                  </button>
-                )}
               </div>
-            </>
-          )}
-        </div>
+            </div>
+
+            <div className="flex flex-col gap-6 px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+              {recoveryActive ? (
+                <div className={groupClassName}>
+                  <p className="px-4 py-3 text-sm text-muted">Rikthimi i fjalëkalimit</p>
+                  <form action={logoutAction}>
+                    <button type="submit" className={`${linkClassName} text-accent`}>
+                      Dil
+                    </button>
+                  </form>
+                </div>
+              ) : (
+                <>
+                  <nav aria-label="Menyja" className={groupClassName}>
+                    {items.map((item) => (
+                      <Link key={item.href} href={item.href} className={linkClassName}>
+                        {item.label}
+                        {chevron}
+                      </Link>
+                    ))}
+                  </nav>
+
+                  <div className={groupClassName}>
+                    {loggedIn ? (
+                      <>
+                        {cartCount !== null && (
+                          <Link href="/shporta" className={linkClassName}>
+                            Shporta
+                            <span className="flex items-center gap-2">
+                              {cartCount > 0 && (
+                                <span className="min-w-6 rounded-full bg-accent px-2 py-0.5 text-center text-xs font-bold text-accent-foreground">
+                                  {cartCount > 99 ? "99+" : cartCount}
+                                </span>
+                              )}
+                              {chevron}
+                            </span>
+                          </Link>
+                        )}
+                        <Link href={accountHref} className={linkClassName}>
+                          Llogaria
+                          {chevron}
+                        </Link>
+                        <form action={logoutAction}>
+                          <button type="submit" className={`${linkClassName} text-accent`}>
+                            Dil
+                          </button>
+                        </form>
+                      </>
+                    ) : (
+                      <>
+                        <Link href="/login" className={linkClassName}>
+                          Hyr
+                          {chevron}
+                        </Link>
+                        {/* FIX1 (X2): Author chosen, as on Earnings. */}
+                        <Link href="/signup?role=author" className={linkClassName}>
+                          Regjistrohu
+                          {chevron}
+                        </Link>
+                      </>
+                    )}
+                    {installOffer && (
+                      <button type="button" onClick={install} className={linkClassName}>
+                        Instalo Librum
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </dialog>
       )}
     </div>
   );

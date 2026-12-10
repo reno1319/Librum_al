@@ -255,6 +255,9 @@ export default async function BlogArticlePage({
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-5 pb-12 sm:px-6 sm:pt-10">
       <ArticleJsonLd post={post} url={url} coverUrl={coverUrl} />
+      {/* MORE MOTION (2026-12-10): a red bar along the top fills as the
+          article is read (globals.css; scroll-driven, no script). */}
+      <div data-reading-progress="" aria-hidden="true" />
 
       <Link href="/blog" className="text-sm text-muted underline underline-offset-2 hover:decoration-2">
         &larr; Blog
