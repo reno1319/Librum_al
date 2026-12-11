@@ -1397,3 +1397,90 @@ body:has([data-sticky-buy-bar][aria-hidden="false"]) [data-toast-region] {
     translate: 3px 0;
   }
 }
+
+/* ============================================================
+   BOOK PAGE (2026-12-11)
+   ============================================================
+   The hero band takes the cover's own colours: the cover itself, blurred
+   and faint, under a paper veil that is thickest where the words are.
+   Worked out for black, navy, red, green and yellow covers: muted text
+   stays above 5.2:1 and the dark red label above 6:1 at the top of the
+   band. */
+[data-hero-backdrop] {
+  position: absolute;
+  inset: -15%;
+  z-index: -2;
+  background-position: center;
+  background-size: cover;
+  filter: blur(60px) saturate(1.4);
+  opacity: 0.2;
+}
+[data-book-hero]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    to bottom,
+    rgb(250 248 243 / 0.55),
+    rgb(250 248 243 / 0.82) 60%,
+    var(--color-background)
+  );
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The cover settles in as the page opens (not when it flew in: the
+     flight already carried it there). */
+  :root:not([data-nav-dir="zoom"]) [data-cover-frame] {
+    animation: lb-cover-settle 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  [data-hero-title] > * {
+    animation: lb-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  [data-hero-title] > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+  [data-hero-title] > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+  [data-hero-title] > :nth-child(n + 4) {
+    animation-delay: 180ms;
+  }
+  [data-hero-buy] {
+    animation: lb-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s backwards;
+  }
+  /* The cover lifts toward you under the pointer. */
+  @media (hover: hover) {
+    [data-cover-frame] img {
+      transition:
+        transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+        filter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    [data-cover-frame]:hover img {
+      transform: perspective(70rem) rotateY(-6deg) translateY(-4px);
+    }
+  }
+}
+@keyframes lb-cover-settle {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+}
+
+/* The first section under the section bar needs no rule of its own. */
+[data-section-bar] + section,
+[data-section-bar] + div {
+  border-top-width: 0;
+  margin-top: 2.5rem;
+  padding-top: 0;
+}
+
+/* Tablets pin the site's bar at the top too: the book page's section bar
+   sticks just under it instead of behind it. */
+@media (width < 64rem) {
+  [data-section-bar] {
+    top: calc(4.25rem + env(safe-area-inset-top));
+  }
+}

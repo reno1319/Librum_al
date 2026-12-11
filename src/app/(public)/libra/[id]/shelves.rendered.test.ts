@@ -147,17 +147,22 @@ describe("item 13: the section bar", () => {
     const bar = between(html, 'data-section-bar=""', "</nav>");
     expect(html).toMatch(/<nav aria-label="Pjesët e faqes" data-section-bar="" class="sticky top-0 [^"]*max-md:hidden"/);
     const links = [...bar.matchAll(/<a [^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map((m) => `${m[1]} ${m[2]}`);
+    // BOOK PAGE (2026-12-11): the new page order, and the details too.
     expect(links).toEqual([
       "# ↑ Lart",
       "#rreth-librit Rreth librit",
-      "#te-ngjashem Të ngjashëm",
-      "#rreth-autorit Rreth autorit",
       "#vleresimet Vlerësimet",
+      "#rreth-autorit Rreth autorit",
+      "#te-ngjashem Të ngjashëm",
+      "#te-dhenat Të dhënat",
     ]);
     expect(bar).toContain("Test Book");
     expect(bar).not.toContain("lekë");
-    // Every target exists on the page.
-    for (const id of ["rreth-librit", "te-ngjashem", "rreth-autorit", "vleresimet"]) {
+    // Every target exists on the page, in the bar's order.
+    const ids = ["rreth-librit", "vleresimet", "rreth-autorit", "te-ngjashem", "te-dhenat"];
+    const positions = ids.map((id) => html.indexOf(`id="${id}"`));
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    for (const id of ids) {
       expect(html).toContain(`id="${id}"`);
     }
   });
