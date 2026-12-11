@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isNewOnLibrum, NEW_BOOK_DAYS, sameBookIds, shelfPage, shelfPageText } from "./book-page-shelf";
+import { activeSection } from "@/components/book-page-section-bar";
 
 const NOW = new Date("2026-11-28T12:00:00Z");
 const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString();
@@ -39,5 +40,17 @@ describe('"Faqja X nga Y" (item 23)', () => {
     expect(shelfPage(0, 1000, 900)).toEqual({ page: 1, total: 1 });
     expect(shelfPage(0, 0, 0)).toEqual({ page: 1, total: 1 });
     expect(shelfPageText({ page: 1, total: 3 })).toBe("Faqja 1 nga 3");
+  });
+});
+
+describe("the section bar's current part (item 13)", () => {
+  it("the last part whose top passed under the bar; none above the first", () => {
+    const tops = [
+      { id: "a", top: 300 },
+      { id: "b", top: 900 },
+    ];
+    expect(activeSection(tops, 64)).toBeNull();
+    expect(activeSection([{ id: "a", top: 60 }, { id: "b", top: 700 }], 64)).toBe("a");
+    expect(activeSection([{ id: "a", top: -500 }, { id: "b", top: 40 }], 64)).toBe("b");
   });
 });

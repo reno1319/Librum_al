@@ -132,9 +132,7 @@ describe("the book page", () => {
     const page = read("app/(public)/libra/[id]/page.tsx");
     expect(page.match(/return notFoundOrPickedEdition\(\);/g)).toHaveLength(2);
     expect(page).toContain("if (picked) redirect(`/libra/${picked}`);");
-    // BOOK TABS (2026-12-11): the author's part is a tab, there only with a pen name.
-    expect(page).toMatch(/\{book\.pen && \(\s*<section id="rreth-autorit"/);
-    expect(page).toMatch(/\.\.\.\(book\.pen\s*\?\s*\[\s*\{\s*key: "author" as const/);
+    expect(page).toContain("{book.pen && (\n      <section id=\"rreth-autorit\"");
     expect(page).toContain("{showsPreparedBy(book) && authorName && (");
     // No `.eq("pen_name_id", null)` for an edition without a pen name.
     expect(page).toContain("book.pen_name_id\n      ? supabase");
