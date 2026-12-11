@@ -688,8 +688,11 @@ describe("BookDetailPage: P1 design B", () => {
     for (const marker of order) expect(at(marker)).toBeGreaterThan(0);
     expect(order.map(at)).toEqual([...order.map(at)].sort((a, b) => a - b));
     expect(html).toMatch(/<aside aria-label="Çmimi dhe marrja e librit" data-hero-buy="" class="w-full md:col-start-2 md:row-start-2 lg:sticky /);
-    expect(html).toContain('<h2 id="rreth-autorit-titulli" class="font-serif text-[1.75rem] leading-tight font-normal text-foreground md:text-[2.125rem]">Rreth autorit</h2>');
-    expect(html).toContain('<h2 class="font-serif text-[1.75rem] leading-tight font-normal text-foreground md:text-[2.125rem]">Vlerësimet</h2>');
+    // BOOK TABS (2026-12-11): the parts under the hero are tabs, which
+    // name them; each part's own heading is for screen readers.
+    expect(html).toContain('<h2 id="rreth-autorit-titulli" class="sr-only">Rreth autorit</h2>');
+    expect(html).toContain('<h2 class="sr-only">Vlerësimet</h2>');
+    expect(html.indexOf('data-hero-about=""')).toBeLessThan(html.indexOf('role="tablist"'));
   });
 
   it("an ordinary book: the pen name, linked to its page, then (Autor)", async () => {

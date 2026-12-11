@@ -56,7 +56,9 @@ import {
   togetherTotalLabel,
 } from "@/lib/bought-together";
 import { BookPageCard } from "@/components/book-page-card";
-import { BookPageSectionBar } from "@/components/book-page-section-bar";
+import { BookTabs } from "@/components/book-tabs";
+import { openingBookTab, type BookTabKey } from "@/lib/book-tabs";
+import { descriptionPlainText } from "@/lib/book-description";
 import { AdultTag } from "@/components/adult-tag";
 import { isNewOnLibrum, sameBookIds, SHELF_ROW_LIMIT } from "@/lib/book-page-shelf";
 import { fetchRatings } from "@/lib/libraria-picks-read";
@@ -1197,10 +1199,21 @@ export default async function BookDetailPage({
             ? <Link href={purchaseState === "anonymous-paid" && linkCode ? `/login?next=${encodeURIComponent(discountLinkPath(book.id, linkCode))}` : `/login?next=/libra/${book.id}`} className={STICKY_BTN}>{purchaseState === "anonymous-free" ? "Merre falas" : "Blej librin"}</Link>
             : null;
 
+  // BOOK TABS (2026-12-11): which tabs this book has, in their order.
+  const hasAboutTab = !!book.description || !!(seriesInfo && seriesEntries.length > 1);
+  const hasSimilarTab = !!togetherBook || shelfRows.length > 0;
+  const bookTabKeys: BookTabKey[] = [
+    ...(hasAboutTab ? (["about"] as const) : []),
+    "reviews",
+    ...(book.pen ? (["author"] as const) : []),
+    ...(hasSimilarTab ? (["similar"] as const) : []),
+    "details",
+  ];
+  const plainDescriptionText = book.description ? descriptionPlainText(book.description) : "";
+
   return (
-    // P1 (design B): a white page, on this page only. fs1 a (Amazon
-    // page): one sans font on the whole book page, shelves and cards
-    // included; the site header and footer are outside this and keep theirs.
+    // BOOK PAGE (2026-12-11): paper like the rest of the site, the site's
+    // serif for titles; the site header and footer are outside this.
     <div
       data-book-page=""
       className="flex flex-1 flex-col bg-background max-md:pb-20 [&_[data-card-genre]]:text-[0.8125rem] [&_[data-card-genre]]:tracking-[0.04em]"
@@ -1859,25 +1872,21 @@ export default async function BookDetailPage({
           </div>
 
           <div data-hero-about="" className="min-w-0 md:col-span-2 md:row-start-4 lg:col-span-1 lg:col-start-2 lg:row-start-3">
-            {/* MARKDOWN-1: the rich description, parsed -- never rendered
-                as HTML. Folded after four lines with "Lexo më shumë" (the
-                whole text without JavaScript). On a computer the fold grows
-                by whole lines until "Lexo më shumë" is level with the
-                cover's bottom (ba1 b, 2026-12-02). */}
-            {book.description && (
-              <section aria-labelledby="rreth-librit">
-                <h2 id="rreth-librit" className="scroll-mt-20 text-xs font-semibold tracking-[0.16em] text-muted uppercase">
-                  Rreth librit
-                </h2>
-                <ExpandableText
-                  lines={5}
-                  growToBottomOf="[data-book-cover]"
-                  growMedia="(min-width: 1024px)"
-                  className="mt-3 max-w-[42.5rem] text-[0.9375rem] leading-7 text-foreground md:text-base"
-                >
-                  <BookDescriptionView stored={book.description} />
-                </ExpandableText>
-              </section>
+            {/* BOOK TABS (2026-12-11): the description's opening lines; the
+                whole of it (MARKDOWN-1, parsed, never raw HTML) is the
+                "Rreth librit" tab, which "Lexo më shumë" opens. */}
+            {plainDescriptionText && (
+              <div data-hero-teaser="">
+                <p className="line-clamp-4 text-[0.9375rem] leading-7 text-foreground md:text-base">{plainDescriptionText}</p>
+                {plainDescriptionText.length > 240 && (
+                  <a
+                    href="#rreth-librit"
+                    className="focus-ring mt-1 inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-foreground underline underline-offset-4 hover:decoration-2 md:min-h-8"
+                  >
+                    Lexo më shumë
+                  </a>
+                )}
+              </div>
             )}
 
             {/* Item 22: report a problem, under the description, for
@@ -1906,662 +1915,726 @@ export default async function BookDetailPage({
         </div>
       </section>
 
-      <div className="page-container">
-      {/* Item 13: the section bar (computer and tablet), right under the
-          top of the page; it then stays at the top of the screen. */}
-      <BookPageSectionBar
+      {/* ============================================================
+          BOOK TABS (2026-12-11): under the hero, tabs -- "Rreth librit"
+          (the whole description and the series), "Vlerësimet", "Rreth
+          autorit", "Të ngjashëm" (what is bought with it, then the shelf),
+          "Të dhënat"
+          (src/components/book-tabs.tsx). The reviews open first when the
+          reader came to review. Every panel is in the page; one shows.
+          ============================================================ */}
+      <BookTabs
         title={book.title}
         coverUrl={coverUrl}
-        links={[
-          ...(book.description ? [{ id: "rreth-librit", label: "Rreth librit" }] : []),
-          { id: "vleresimet", label: "Vlerësimet" },
-          ...(book.pen ? [{ id: "rreth-autorit", label: "Rreth autorit" }] : []),
-          ...(shelfRows.length > 0 ? [{ id: "te-ngjashem", label: "Të ngjashëm" }] : []),
-          { id: "te-dhenat", label: "Të dhënat" },
-        ]}
-      />
+        price={sale ? <SalePriceCompact sale={sale} percent={false} /> : formattedPrice}
+        opening={openingBookTab(bookTabKeys, !!(savedNotice || reviewFormOpen || rateStars))}
+        tabs={[
+          ...(hasAboutTab
+            ? [
+                {
+                  key: "about" as const,
+                  label: "Rreth librit",
+                  panel: (
+                    <div data-about-panel="" className="flex flex-col gap-14">
+                      {book.description && (
+                        <section aria-labelledby="rreth-librit">
+                          <h2 id="rreth-librit" className="sr-only">
+                            Rreth librit
+                          </h2>
+                          <div
+                            data-book-description=""
+                            className="max-w-[46rem] text-base leading-8 text-foreground md:text-[1.0625rem]"
+                          >
+                            <BookDescriptionView stored={book.description} />
+                          </div>
+                        </section>
+                      )}
+                      {/* ============================================================
+                          Series entries -- LIBRUM 2.0 PRODUCT-3: now also the home for
+                          "View series ->" (the one clear link to the new /seri/[id]
+                          page from this section) and a Previous/Next continuity block,
+                          both derived from the exact same seriesEntries/orderSeriesBooks
+                          order this list itself already renders in -- never a second,
+                          differently-ordered query.
+                          ============================================================ */}
+                      {seriesInfo && seriesEntries.length > 1 && (
+                        <section data-series="">
+                          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                            <h2 className={SECTION_HEADING}>{seriesInfo.title}</h2>
+                            <Link
+                              href={`/seri/${seriesInfo.id}`}
+                              className="focus-ring shrink-0 rounded-sm text-sm font-medium text-primary underline underline-offset-2 hover:decoration-2"
+                            >
+                              Shikoni serinë &rarr;
+                            </Link>
+                          </div>
 
-      {/* BOOK PAGE (2026-12-11): below the hero, in reading order -- what
-          goes with it, what readers say, who wrote it, the series, more
-          books, then every detail for reference. */}
-      {/* ============================================================
-          Item 10 (P5, bp9 b, bp10 b, fb2 b): "Blihen shpesh bashkë" --
-          this book + the best real pair (3+ readers bought both), else
-          the first same-genre book; the two prices added up. The add
-          button shows only once card payment is open.
-          ============================================================ */}
-      {togetherBook && (
-        <section
-          data-bought-together=""
-          aria-labelledby="blihen-bashke"
-          className={PAGE_SECTION_CLASSES}
-        >
-          <h2 id="blihen-bashke" className={SECTION_HEADING}>
-            {BOUGHT_TOGETHER_HEADING}
-          </h2>
-          <div className="mt-6 flex flex-wrap items-start gap-x-4 gap-y-5 rounded-card border border-border bg-surface p-5 md:gap-x-6 md:p-6">
-            <TogetherItem
-              href={null}
-              title={book.title}
-              coverUrl={coverUrl}
-              authorName={resolveBookByline(book)}
-              label={THIS_BOOK_LABEL}
-              price={formattedPriceToday}
-            />
-            <span aria-hidden="true" className="self-center pb-10 text-[1.75rem] leading-none text-muted">
-              +
-            </span>
-            <TogetherItem
-              href={`/libra/${togetherBook.id}`}
-              title={togetherBook.title}
-              coverUrl={
-                togetherBook.cover_path
-                  ? supabase.storage.from("covers").getPublicUrl(togetherBook.cover_path).data.publicUrl
-                  : null
-              }
-              authorName={resolveBookByline(togetherBook)}
-              label={togetherBook.title}
-              price={formatCatalogPriceLabel(priceTodayAll(togetherBook))}
-            />
-            {(() => {
-              const total = togetherTotalLabel(priceTodayAll(book), priceTodayAll(togetherBook));
-              const addBoth = showAddBoth({ paidCheckoutAvailable, purchaseState, books: [book, togetherBook] });
-              if (!total && !addBoth) return null;
-              return (
-                <div data-together-total="" className="flex w-full flex-col gap-2.5 md:ml-6 md:w-auto md:min-w-[16.25rem]">
-                  {total && (
-                    <p className="text-sm text-foreground">
-                      Gjithsej: <b className="text-xl">{total}</b>
+                          {/* Previous/Next -- published-only (seriesEntries is already
+                              published-only), never wraps last -> first or first ->
+                              last. Absent entirely for a single-book series (this whole
+                              section already requires seriesEntries.length > 1) and
+                              renders nothing on whichever side has no neighbor. */}
+                          {(previousInSeries || nextInSeries) && (
+                            <div className="mt-6 flex flex-col gap-4 rounded-card border border-border bg-surface p-5 sm:flex-row sm:items-start sm:justify-between md:p-6">
+                              {previousInSeries ? (
+                                <Link
+                                  href={`/libra/${previousInSeries.id}`}
+                                  className="focus-ring group flex flex-col rounded-sm"
+                                >
+                                  <span className="text-xs text-muted">&larr; I mëparshmi në seri</span>
+                                  <span className="font-serif text-lg text-primary underline underline-offset-2 group-hover:decoration-2">
+                                    {previousInSeries.series_position != null
+                                      ? `Libri ${previousInSeries.series_position} — `
+                                      : ""}
+                                    {previousInSeries.title}
+                                  </span>
+                                </Link>
+                              ) : (
+                                <span />
+                              )}
+                              {nextInSeries ? (
+                                <Link
+                                  href={`/libra/${nextInSeries.id}`}
+                                  className="focus-ring group flex flex-col rounded-sm sm:items-end sm:text-right"
+                                >
+                                  <span className="text-xs text-muted">I radhës në seri &rarr;</span>
+                                  <span className="font-serif text-lg text-primary underline underline-offset-2 group-hover:decoration-2">
+                                    {nextInSeries.series_position != null
+                                      ? `Libri ${nextInSeries.series_position} — `
+                                      : ""}
+                                    {nextInSeries.title}
+                                  </span>
+                                </Link>
+                              ) : (
+                                <span />
+                              )}
+                            </div>
+                          )}
+
+                          <ol className="mt-4 flex flex-col gap-2">
+                            {seriesEntries.map((entry) => (
+                              <li key={entry.id}>
+                                {entry.id === book.id ? (
+                                  <span className="font-medium">
+                                    {entry.series_position != null && `${entry.series_position}. `}
+                                    {entry.title}{" "}
+                                    <span className="text-xs text-muted">(ky libër)</span>
+                                  </span>
+                                ) : (
+                                  <Link href={`/libra/${entry.id}`} className={INLINE_LINK_CLASSES}>
+                                    {entry.series_position != null && `${entry.series_position}. `}
+                                    {entry.title}
+                                  </Link>
+                                )}
+                              </li>
+                            ))}
+                          </ol>
+                        </section>
+                      )}
+
+                    </div>
+                  ),
+                },
+              ]
+            : []),
+          {
+            key: "reviews" as const,
+            label: "Vlerësimet",
+            count: reviewCount,
+            panel: (
+              <>
+                {/* ============================================================
+                    Reviews
+                    ============================================================ */}
+                {/* BD13: id="vleresimet" is where the end page's review link
+                    (BD4b) and the after-save redirect land.
+                    Amazon book page P3 (design r7): left, the average, the 5 -> 1
+                    rows (15, 26), "Si funksionojnë vlerësimet" (25) and "Vlerësoni
+                    këtë libër" (16); right, the newest 3 (18, 19) and "Shiko të
+                    gjitha vlerësimet (N)" (bp4 a). Stacked on phones. */}
+                <section id="vleresimet">
+                  <h2 className="sr-only">Vlerësimet</h2>
+
+                  {savedNotice && (
+                    <p
+                      role="status"
+                      className="mt-4 max-w-[42.5rem] rounded-[3px] bg-green-50 px-3 py-2 text-sm text-green-700"
+                    >
+                      {savedNotice}
                     </p>
                   )}
-                  {addBoth &&
-                    (user ? (
-                      <form action={addBothToCart.bind(null, book.id, togetherBook.id)}>
-                        <button type="submit" data-add-both="" className={ADD_BOTH_BTN}>
-                          {ADD_BOTH_LABEL}
-                        </button>
-                      </form>
-                    ) : (
-                      <Link href={`/login?next=/libra/${book.id}`} data-add-both="" className={ADD_BOTH_BTN}>
-                        {ADD_BOTH_LABEL}
-                      </Link>
-                    ))}
-                </div>
-              );
-            })()}
-          </div>
-        </section>
-      )}
 
-      {/* ============================================================
-          Reviews
-          ============================================================ */}
-      {/* BD13: id="vleresimet" is where the end page's review link
-          (BD4b) and the after-save redirect land.
-          Amazon book page P3 (design r7): left, the average, the 5 -> 1
-          rows (15, 26), "Si funksionojnë vlerësimet" (25) and "Vlerësoni
-          këtë libër" (16); right, the newest 3 (18, 19) and "Shiko të
-          gjitha vlerësimet (N)" (bp4 a). Stacked on phones. */}
-      <section id="vleresimet" className={`${PAGE_SECTION_CLASSES} scroll-mt-24`}>
-        <h2 className={SECTION_HEADING}>Vlerësimet</h2>
-
-        {savedNotice && (
-          <p
-            role="status"
-            className="mt-4 max-w-[42.5rem] rounded-[3px] bg-green-50 px-3 py-2 text-sm text-green-700"
-          >
-            {savedNotice}
-          </p>
-        )}
-
-        <div className="mt-6 grid gap-8 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-x-14">
-          <div data-review-summary="" className="self-start rounded-card border border-border bg-surface p-5 md:p-6">
-            {reviewCount > 0 && (
-              <>
-                <p className="flex items-center gap-2.5 text-xl leading-7">
-                  <span className="text-[1.375rem]"><StarRating rating={averageRating} /></span>
-                  <b className="font-bold text-foreground">{`${ratingText} nga 5`}</b>
-                </p>
-                <p className="mt-1 text-sm text-muted">{reviewCountLabel(reviewCount)}</p>
-                <ReviewHistogram bookId={book.id} summary={reviewSummary} className="mt-3.5" />
-              </>
-            )}
-            <details className="group mt-3.5 text-sm">
-              <summary className="focus-ring inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded-sm text-primary underline underline-offset-2 hover:decoration-2 [&::-webkit-details-marker]:hidden">
-                Si funksionojnë vlerësimet
-                <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <path d="M2.5 4.5 6 8l3.5-3.5" />
-                </svg>
-              </summary>
-              <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[0.8125rem] leading-5 text-muted">
-                {HOW_REVIEWS_WORK_LINES.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </details>
-            {reviewCount > 0 && (
-              <p className="mt-1.5 text-[0.8125rem] leading-5 text-muted">
-                Klikoni një rresht yjesh për të parë vetëm ato vlerësime.
-              </p>
-            )}
-
-            {/* Item 16 (bp3 a): "Shkruani një vlerësim" for everyone but
-                the book's author (who cannot review their own book).
-                Owner: opens the form (rv1 a). Signed in without the
-                book: the one-line rule. Signed out: log in first. */}
-            {!isAuthor && (
-              <div data-review-write="" className="mt-5 border-t border-border pt-4">
-                <h3 className="text-lg leading-6 font-bold text-foreground">Vlerësoni këtë libër</h3>
-                <p className="mt-1 text-sm text-muted">Tregojuni lexuesve të tjerë si ju duk.</p>
-                {owned && myReviewNotice && (
-                  <div
-                    className={`mt-3 rounded-[3px] px-3 py-2 text-sm ${
-                      myReviewNotice.tone === "warning" ? "bg-amber-50 text-amber-800" : "bg-blue-50 text-blue-800"
-                    }`}
-                  >
-                    {myReviewNotice.lines.map((line) => (
-                      <p key={line}>{line}</p>
-                    ))}
-                  </div>
-                )}
-                {!user ? (
-                  <Link
-                    href={`/login?next=/libra/${book.id}`}
-                    className={`${REVIEW_PILL_CLASSES} mt-3 w-full`}
-                  >
-                    Shkruani një vlerësim
-                  </Link>
-                ) : (
-                  <details className="mt-3" open={owned ? reviewFormOpen : undefined}>
-                    <summary className={`${REVIEW_PILL_CLASSES} w-full cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
-                      {owned && myReview ? "Përditësoni vlerësimin tuaj" : "Shkruani një vlerësim"}
-                    </summary>
-                    {owned ? (
-                      <form
-                        action={submitReview.bind(null, book.id)}
-                        className="mt-3 flex flex-col gap-3 rounded-[8px] border border-border p-4"
-                      >
-                        <p className="text-sm font-medium">
-                          {myReview ? "Përditësoni vlerësimin tuaj" : "Lini një vlerësim"}
-                        </p>
-                        {myReviewName ? (
-                          <p className="text-sm text-muted">
-                            Shfaqeni si: <span className="font-medium text-foreground">{myReviewName}</span>
+                  <div className="grid gap-8 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-x-14">
+                    <div data-review-summary="" className="self-start rounded-card border border-border bg-surface p-5 md:p-6">
+                      {reviewCount > 0 && (
+                        <>
+                          <p className="flex items-center gap-2.5 text-xl leading-7">
+                            <span className="text-[1.375rem]"><StarRating rating={averageRating} /></span>
+                            <b className="font-bold text-foreground">{`${ratingText} nga 5`}</b>
                           </p>
-                        ) : (
-                          <label className="flex flex-col gap-1 text-sm">
-                            Emri që shfaqet
-                            <input
-                              type="text"
-                              name="review_name"
-                              required
-                              minLength={2}
-                              maxLength={REVIEW_NAME_MAX}
-                              autoComplete="nickname"
-                              className="focus-ring rounded-[3px] border border-control bg-surface px-3 py-2"
-                            />
-                            <span className="text-xs text-muted">{REVIEW_NAME_HELP}</span>
-                          </label>
-                        )}
-                        <label className="flex flex-col gap-1 text-sm">
-                          Yjet
-                          <select
-                            name="rating"
-                            required
-                            defaultValue={initialReviewStars(myReview?.rating, rateStars)}
-                            className="focus-ring rounded-[3px] border border-control bg-surface px-3 py-2"
-                          >
-                            <option value="" disabled>
-                              Zgjidhni yjet
-                            </option>
-                            <option value="5">★★★★★</option>
-                            <option value="4">★★★★☆</option>
-                            <option value="3">★★★☆☆</option>
-                            <option value="2">★★☆☆☆</option>
-                            <option value="1">★☆☆☆☆</option>
-                          </select>
-                        </label>
-                        {/* P6 (item 17, bp11 a, rt1 a): optional, up to 80
-                            characters; stars + a title alone is fine. */}
-                        <label className="flex flex-col gap-1 text-sm">
-                          Titulli (opsional)
-                          <input
-                            type="text"
-                            name="title"
-                            maxLength={REVIEW_TITLE_MAX}
-                            defaultValue={myReview?.title ?? ""}
-                            className="focus-ring rounded-[3px] border border-control bg-surface px-3 py-2"
-                          />
-                        </label>
-                        <label className="flex flex-col gap-1 text-sm">
-                          Komenti (opsional)
-                          <textarea
-                            name="body"
-                            rows={3}
-                            maxLength={REVIEW_BODY_MAX}
-                            defaultValue={myReview?.body ?? ""}
-                            className="focus-ring rounded-[3px] border border-control bg-surface px-3 py-2"
-                          />
-                        </label>
-                        {myReview?.status === "approved" && (
-                          <p className="text-xs text-muted">{REVIEW_EDIT_WARNING}</p>
-                        )}
-                        <button
-                          type="submit"
-                          className={buttonClasses("primary", "md", "w-fit rounded-full")}
-                        >
-                          {myReview ? "Përditësoni vlerësimin" : "Dërgoni vlerësimin"}
-                        </button>
-                        <p className="text-xs text-muted">{REVIEW_RULES_NOTE}</p>
-                      </form>
-                    ) : (
-                      <p data-review-owners-only="" className="mt-2 text-sm text-foreground">
-                        {REVIEW_OWNERS_ONLY_NOTE}
-                      </p>
-                    )}
-                  </details>
-                )}
-              </div>
-            )}
-          </div>
+                          <p className="mt-1 text-sm text-muted">{reviewCountLabel(reviewCount)}</p>
+                          <ReviewHistogram bookId={book.id} summary={reviewSummary} className="mt-3.5" />
+                        </>
+                      )}
+                      <details className="group mt-3.5 text-sm">
+                        <summary className="focus-ring inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded-sm text-primary underline underline-offset-2 hover:decoration-2 [&::-webkit-details-marker]:hidden">
+                          Si funksionojnë vlerësimet
+                          <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.5">
+                            <path d="M2.5 4.5 6 8l3.5-3.5" />
+                          </svg>
+                        </summary>
+                        <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[0.8125rem] leading-5 text-muted">
+                          {HOW_REVIEWS_WORK_LINES.map((line) => (
+                            <li key={line}>{line}</li>
+                          ))}
+                        </ul>
+                      </details>
+                      {reviewCount > 0 && (
+                        <p className="mt-1.5 text-[0.8125rem] leading-5 text-muted">
+                          Klikoni një rresht yjesh për të parë vetëm ato vlerësime.
+                        </p>
+                      )}
 
-          <div data-review-list="">
-            {allReviews.length === 0 ? (
-              <p className="text-[0.9375rem] text-muted">
-                {owned ? "Ende pa vlerësime." : "Ende pa vlerësime. Vlerësimi i parë mund të jetë i juaji, pasi ta lexoni librin."}
-              </p>
-            ) : (
-              <>
-                <p className="mb-3.5 text-sm text-muted">
-                  {`Më të rejat · ${Math.min(BOOK_PAGE_REVIEW_COUNT, reviewCount)} nga ${reviewCount}`}
-                </p>
-                <ul className="flex flex-col">
-                  {allReviews.slice(0, BOOK_PAGE_REVIEW_COUNT).map((review) => (
-                    <ReviewListItem key={review.id} review={review} />
-                  ))}
-                </ul>
-                {reviewCount > BOOK_PAGE_REVIEW_COUNT && (
-                  <Link
-                    href={reviewsPageHref(book.id)}
-                    className={`${REVIEW_PILL_CLASSES} mt-2 px-6`}
-                  >
-                    {`Shiko të gjitha vlerësimet (${reviewCount})`}
-                  </Link>
-                )}
+                      {/* Item 16 (bp3 a): "Shkruani një vlerësim" for everyone but
+                          the book's author (who cannot review their own book).
+                          Owner: opens the form (rv1 a). Signed in without the
+                          book: the one-line rule. Signed out: log in first. */}
+                      {!isAuthor && (
+                        <div data-review-write="" className="mt-5 border-t border-border pt-4">
+                          <h3 className="text-lg leading-6 font-bold text-foreground">Vlerësoni këtë libër</h3>
+                          <p className="mt-1 text-sm text-muted">Tregojuni lexuesve të tjerë si ju duk.</p>
+                          {owned && myReviewNotice && (
+                            <div
+                              className={`mt-3 rounded-[3px] px-3 py-2 text-sm ${
+                                myReviewNotice.tone === "warning" ? "bg-amber-50 text-amber-800" : "bg-blue-50 text-blue-800"
+                              }`}
+                            >
+                              {myReviewNotice.lines.map((line) => (
+                                <p key={line}>{line}</p>
+                              ))}
+                            </div>
+                          )}
+                          {!user ? (
+                            <Link
+                              href={`/login?next=/libra/${book.id}`}
+                              className={`${REVIEW_PILL_CLASSES} mt-3 w-full`}
+                            >
+                              Shkruani një vlerësim
+                            </Link>
+                          ) : (
+                            <details className="mt-3" open={owned ? reviewFormOpen : undefined}>
+                              <summary className={`${REVIEW_PILL_CLASSES} w-full cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+                                {owned && myReview ? "Përditësoni vlerësimin tuaj" : "Shkruani një vlerësim"}
+                              </summary>
+                              {owned ? (
+                                <form
+                                  action={submitReview.bind(null, book.id)}
+                                  className="mt-3 flex flex-col gap-3 rounded-[8px] border border-border p-4"
+                                >
+                                  <p className="text-sm font-medium">
+                                    {myReview ? "Përditësoni vlerësimin tuaj" : "Lini një vlerësim"}
+                                  </p>
+                                  {myReviewName ? (
+                                    <p className="text-sm text-muted">
+                                      Shfaqeni si: <span className="font-medium text-foreground">{myReviewName}</span>
+                                    </p>
+                                  ) : (
+                                    <label className="flex flex-col gap-1 text-sm">
+                                      Emri që shfaqet
+                                      <input
+                                        type="text"
+                                        name="review_name"
+                                        required
+                                        minLength={2}
+                                        maxLength={REVIEW_NAME_MAX}
+                                        autoComplete="nickname"
+                                        className="focus-ring rounded-[3px] border border-control bg-surface px-3 py-2"
+                                      />
+                                      <span className="text-xs text-muted">{REVIEW_NAME_HELP}</span>
+                                    </label>
+                                  )}
+                                  <label className="flex flex-col gap-1 text-sm">
+                                    Yjet
+                                    <select
+                                      name="rating"
+                                      required
+                                      defaultValue={initialReviewStars(myReview?.rating, rateStars)}
+                                      className="focus-ring rounded-[3px] border border-control bg-surface px-3 py-2"
+                                    >
+                                      <option value="" disabled>
+                                        Zgjidhni yjet
+                                      </option>
+                                      <option value="5">★★★★★</option>
+                                      <option value="4">★★★★☆</option>
+                                      <option value="3">★★★☆☆</option>
+                                      <option value="2">★★☆☆☆</option>
+                                      <option value="1">★☆☆☆☆</option>
+                                    </select>
+                                  </label>
+                                  {/* P6 (item 17, bp11 a, rt1 a): optional, up to 80
+                                      characters; stars + a title alone is fine. */}
+                                  <label className="flex flex-col gap-1 text-sm">
+                                    Titulli (opsional)
+                                    <input
+                                      type="text"
+                                      name="title"
+                                      maxLength={REVIEW_TITLE_MAX}
+                                      defaultValue={myReview?.title ?? ""}
+                                      className="focus-ring rounded-[3px] border border-control bg-surface px-3 py-2"
+                                    />
+                                  </label>
+                                  <label className="flex flex-col gap-1 text-sm">
+                                    Komenti (opsional)
+                                    <textarea
+                                      name="body"
+                                      rows={3}
+                                      maxLength={REVIEW_BODY_MAX}
+                                      defaultValue={myReview?.body ?? ""}
+                                      className="focus-ring rounded-[3px] border border-control bg-surface px-3 py-2"
+                                    />
+                                  </label>
+                                  {myReview?.status === "approved" && (
+                                    <p className="text-xs text-muted">{REVIEW_EDIT_WARNING}</p>
+                                  )}
+                                  <button
+                                    type="submit"
+                                    className={buttonClasses("primary", "md", "w-fit rounded-full")}
+                                  >
+                                    {myReview ? "Përditësoni vlerësimin" : "Dërgoni vlerësimin"}
+                                  </button>
+                                  <p className="text-xs text-muted">{REVIEW_RULES_NOTE}</p>
+                                </form>
+                              ) : (
+                                <p data-review-owners-only="" className="mt-2 text-sm text-foreground">
+                                  {REVIEW_OWNERS_ONLY_NOTE}
+                                </p>
+                              )}
+                            </details>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div data-review-list="">
+                      {allReviews.length === 0 ? (
+                        <p className="text-[0.9375rem] text-muted">
+                          {owned ? "Ende pa vlerësime." : "Ende pa vlerësime. Vlerësimi i parë mund të jetë i juaji, pasi ta lexoni librin."}
+                        </p>
+                      ) : (
+                        <>
+                          <p className="mb-3.5 text-sm text-muted">
+                            {`Më të rejat · ${Math.min(BOOK_PAGE_REVIEW_COUNT, reviewCount)} nga ${reviewCount}`}
+                          </p>
+                          <ul className="flex flex-col">
+                            {allReviews.slice(0, BOOK_PAGE_REVIEW_COUNT).map((review) => (
+                              <ReviewListItem key={review.id} review={review} />
+                            ))}
+                          </ul>
+                          {reviewCount > BOOK_PAGE_REVIEW_COUNT && (
+                            <Link
+                              href={reviewsPageHref(book.id)}
+                              className={`${REVIEW_PILL_CLASSES} mt-2 px-6`}
+                            >
+                              {`Shiko të gjitha vlerësimet (${reviewCount})`}
+                            </Link>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </section>
+
               </>
-            )}
-          </div>
-        </div>
-      </section>
+            ),
+          },
+          ...(book.pen
+            ? [
+                {
+                  key: "author" as const,
+                  label: "Rreth autorit",
+                  panel: (
+                    <>
+                      {/* ============================================================
+                          About the Author -- P1 (design B): no big card. The photo,
+                          name, how many of its books are in Librum, Follow, the
+                          author's own links as icons, the bio (folded). Amazon page
+                          (md1 a): no "Më shumë nga" shelf any more. Phones: the photo
+                          left, name / count / Ndiq right, the bio full width.
+                          ============================================================ */}
+                      {/* BD15 P7: not on a public-domain edition without the editor
+                          mention -- the page has no pen name for it. */}
+                      {book.pen && (
+                      <section id="rreth-autorit" aria-labelledby="rreth-autorit-titulli">
+                        <h2 id="rreth-autorit-titulli" className="sr-only">Rreth autorit</h2>
+                        <div className="flex flex-col gap-5 rounded-card border border-border bg-surface p-5 sm:flex-row sm:items-start sm:gap-8 md:p-8 lg:gap-12">
+                          <div data-author-column="" className="grid shrink-0 grid-cols-[6rem_minmax(0,1fr)] items-center justify-items-start gap-x-4 gap-y-1.5 sm:flex sm:w-48 sm:flex-col sm:items-start sm:gap-2 lg:w-[17.875rem]">
+                            {authorAvatarUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={authorAvatarUrl}
+                                alt=""
+                                className="row-span-4 size-24 shrink-0 rounded-full object-cover lg:size-[8.125rem]"
+                              />
+                            ) : (
+                              // iPhone step (I4): the author's initials, as on the author's
+                              // own page, instead of an empty circle. aria-hidden: the name
+                              // is the very next element.
+                              <div
+                                aria-hidden="true"
+                                className="row-span-4 flex size-24 shrink-0 items-center justify-center rounded-full bg-[#e9e2d6] text-2xl font-semibold text-foreground/70 lg:size-[8.125rem] lg:text-4xl"
+                              >
+                                {getAuthorInitials(authorName ?? "")}
+                              </div>
+                            )}
+                            {penNamePath ? (
+                              <Link href={penNamePath} className="focus-ring rounded-sm text-base font-semibold text-primary hover:underline">
+                                {authorName}
+                              </Link>
+                            ) : (
+                              <p className="text-base font-semibold text-foreground">{authorName}</p>
+                            )}
+                            {/* P1: only the books readers can already find under this pen
+                                name (the same listed, priced rows as "More by"). */}
+                            {typeof penBookCount === "number" && penBookCount > 0 && (
+                              <p className="text-[0.8125rem] text-muted">
+                                {penBookCount} {penBookCount === 1 ? "libër" : "libra"} në Librum
+                              </p>
+                            )}
+                            {!isAuthor &&
+                              penNamePath &&
+                              (user ? (
+                                <form
+                                  action={(isFollowingAuthor ? unfollowAuthorFromBook : followAuthorFromBook).bind(
+                                    null,
+                                    book.pen_name_id!,
+                                    book.id,
+                                  )}
+                                >
+                                  <button
+                                    type="submit"
+                                    className={isFollowingAuthor ? FOLLOWING_PILL_CLASSES : FOLLOW_PILL_CLASSES}
+                                  >
+                                    {isFollowingAuthor ? "Po e ndjek" : "Ndiq"}
+                                  </button>
+                                </form>
+                              ) : (
+                                // The author page's own "Log in to follow" link, unchanged:
+                                // after logging in the reader follows from that page.
+                                <Link href={`/login?next=${penNamePath}`} className={FOLLOWING_PILL_CLASSES}>
+                                  Hyr për ta ndjekur
+                                </Link>
+                              ))}
+                            {penNameLinks.length > 0 && (
+                              <ul className="flex flex-wrap justify-start gap-1 sm:mt-1">
+                                {penNameLinks.map((link) => (
+                                  <li key={link}>
+                                    <a
+                                      href={link}
+                                      rel="nofollow ugc noopener noreferrer"
+                                      target="_blank"
+                                      aria-label={penNameLinkName(link)}
+                                      title={penNameLinkLabel(link)}
+                                      className="focus-ring flex size-10 items-center justify-center rounded-full text-primary hover:bg-surface-hover"
+                                    >
+                                      <PenNameLinkIcon link={link} />
+                                    </a>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            {/* Items 14 + 27: why follow, and (signed in) where the
+                                followed authors are. Not for the author. */}
+                            {!isAuthor && penNamePath && (
+                              <p data-follow-why="" className="mb-3 text-sm text-muted">
+                                Ndiqni autorin dhe ju dërgojmë email kur del një libër i ri.
+                                {user && (
+                                  <>
+                                    {" "}
+                                    <Link
+                                      href="/following"
+                                      className="focus-ring rounded-sm text-primary underline underline-offset-2 hover:decoration-2"
+                                    >
+                                      Shikoni autorët që ndiqni
+                                    </Link>
+                                  </>
+                                )}
+                              </p>
+                            )}
+                            {book.pen?.bio && (
+                              <ExpandableText lines={3} className="max-w-[42.5rem] text-sm leading-5 text-foreground">
+                                <p className="whitespace-pre-line">{book.pen.bio}</p>
+                              </ExpandableText>
+                            )}
+                            {penNamePath && (
+                              <Link
+                                href={penNamePath}
+                                className="focus-ring mt-2 inline-block rounded-sm text-sm font-medium text-primary underline underline-offset-2 hover:decoration-2"
+                              >
+                                Shikoni profilin e autorit &rsaquo;
+                              </Link>
+                            )}
+                            {/* 3a: "More by" = only books under this book's pen name. */}
+                          </div>
+                        </div>
+                      </section>
+                      )}
 
-      {/* ============================================================
-          About the Author -- P1 (design B): no big card. The photo,
-          name, how many of its books are in Librum, Follow, the
-          author's own links as icons, the bio (folded). Amazon page
-          (md1 a): no "Më shumë nga" shelf any more. Phones: the photo
-          left, name / count / Ndiq right, the bio full width.
-          ============================================================ */}
-      {/* BD15 P7: not on a public-domain edition without the editor
-          mention -- the page has no pen name for it. */}
-      {book.pen && (
-      <section id="rreth-autorit" aria-labelledby="rreth-autorit-titulli" className={`${PAGE_SECTION_CLASSES} scroll-mt-20`}>
-        <h2 id="rreth-autorit-titulli" className={SECTION_HEADING}>Rreth autorit</h2>
-        <div className="mt-6 flex flex-col gap-5 rounded-card border border-border bg-surface p-5 sm:flex-row sm:items-start sm:gap-8 md:p-8 lg:gap-12">
-          <div data-author-column="" className="grid shrink-0 grid-cols-[6rem_minmax(0,1fr)] items-center justify-items-start gap-x-4 gap-y-1.5 sm:flex sm:w-48 sm:flex-col sm:items-start sm:gap-2 lg:w-[17.875rem]">
-            {authorAvatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={authorAvatarUrl}
-                alt=""
-                className="row-span-4 size-24 shrink-0 rounded-full object-cover lg:size-[8.125rem]"
-              />
-            ) : (
-              // iPhone step (I4): the author's initials, as on the author's
-              // own page, instead of an empty circle. aria-hidden: the name
-              // is the very next element.
-              <div
-                aria-hidden="true"
-                className="row-span-4 flex size-24 shrink-0 items-center justify-center rounded-full bg-[#e9e2d6] text-2xl font-semibold text-foreground/70 lg:size-[8.125rem] lg:text-4xl"
-              >
-                {getAuthorInitials(authorName ?? "")}
-              </div>
-            )}
-            {penNamePath ? (
-              <Link href={penNamePath} className="focus-ring rounded-sm text-base font-semibold text-primary hover:underline">
-                {authorName}
-              </Link>
-            ) : (
-              <p className="text-base font-semibold text-foreground">{authorName}</p>
-            )}
-            {/* P1: only the books readers can already find under this pen
-                name (the same listed, priced rows as "More by"). */}
-            {typeof penBookCount === "number" && penBookCount > 0 && (
-              <p className="text-[0.8125rem] text-muted">
-                {penBookCount} {penBookCount === 1 ? "libër" : "libra"} në Librum
-              </p>
-            )}
-            {!isAuthor &&
-              penNamePath &&
-              (user ? (
-                <form
-                  action={(isFollowingAuthor ? unfollowAuthorFromBook : followAuthorFromBook).bind(
-                    null,
-                    book.pen_name_id!,
-                    book.id,
-                  )}
-                >
-                  <button
-                    type="submit"
-                    className={isFollowingAuthor ? FOLLOWING_PILL_CLASSES : FOLLOW_PILL_CLASSES}
-                  >
-                    {isFollowingAuthor ? "Po e ndjek" : "Ndiq"}
-                  </button>
-                </form>
-              ) : (
-                // The author page's own "Log in to follow" link, unchanged:
-                // after logging in the reader follows from that page.
-                <Link href={`/login?next=${penNamePath}`} className={FOLLOWING_PILL_CLASSES}>
-                  Hyr për ta ndjekur
-                </Link>
-              ))}
-            {penNameLinks.length > 0 && (
-              <ul className="flex flex-wrap justify-start gap-1 sm:mt-1">
-                {penNameLinks.map((link) => (
-                  <li key={link}>
-                    <a
-                      href={link}
-                      rel="nofollow ugc noopener noreferrer"
-                      target="_blank"
-                      aria-label={penNameLinkName(link)}
-                      title={penNameLinkLabel(link)}
-                      className="focus-ring flex size-10 items-center justify-center rounded-full text-primary hover:bg-surface-hover"
-                    >
-                      <PenNameLinkIcon link={link} />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            {/* Items 14 + 27: why follow, and (signed in) where the
-                followed authors are. Not for the author. */}
-            {!isAuthor && penNamePath && (
-              <p data-follow-why="" className="mb-3 text-sm text-muted">
-                Ndiqni autorin dhe ju dërgojmë email kur del një libër i ri.
-                {user && (
-                  <>
-                    {" "}
-                    <Link
-                      href="/following"
-                      className="focus-ring rounded-sm text-primary underline underline-offset-2 hover:decoration-2"
-                    >
-                      Shikoni autorët që ndiqni
-                    </Link>
-                  </>
-                )}
-              </p>
-            )}
-            {book.pen?.bio && (
-              <ExpandableText lines={3} className="max-w-[42.5rem] text-sm leading-5 text-foreground">
-                <p className="whitespace-pre-line">{book.pen.bio}</p>
-              </ExpandableText>
-            )}
-            {penNamePath && (
-              <Link
-                href={penNamePath}
-                className="focus-ring mt-2 inline-block rounded-sm text-sm font-medium text-primary underline underline-offset-2 hover:decoration-2"
-              >
-                Shikoni profilin e autorit &rsaquo;
-              </Link>
-            )}
-            {/* 3a: "More by" = only books under this book's pen name. */}
-          </div>
-        </div>
-      </section>
-      )}
+                    </>
+                  ),
+                },
+              ]
+            : []),
+          ...(hasSimilarTab
+            ? [
+                {
+                  key: "similar" as const,
+                  label: "Të ngjashëm",
+                  panel: (
+                    <div data-similar-panel="" className="flex flex-col gap-14">
+                      {/* ============================================================
+                          Item 10 (P5, bp9 b, bp10 b, fb2 b): "Blihen shpesh bashkë" --
+                          this book + the best real pair (3+ readers bought both), else
+                          the first same-genre book; the two prices added up. The add
+                          button shows only once card payment is open.
+                          ============================================================ */}
+                      {togetherBook && (
+                        <section
+                          data-bought-together=""
+                          aria-labelledby="blihen-bashke"
+                        >
+                          <h2 id="blihen-bashke" className={SECTION_HEADING}>
+                            {BOUGHT_TOGETHER_HEADING}
+                          </h2>
+                          <div className="mt-5 flex flex-col gap-6 rounded-card border border-border bg-surface p-5 sm:flex-row sm:items-center md:gap-10 md:p-7 lg:max-w-[48rem]">
+                            <div className="flex items-start gap-3 sm:gap-5">
+                            <TogetherItem
+                              href={null}
+                              title={book.title}
+                              coverUrl={coverUrl}
+                              authorName={resolveBookByline(book)}
+                              label={THIS_BOOK_LABEL}
+                              price={formattedPriceToday}
+                            />
+                            <span aria-hidden="true" className="self-center pb-10 text-[1.75rem] leading-none text-muted">
+                              +
+                            </span>
+                            <TogetherItem
+                              href={`/libra/${togetherBook.id}`}
+                              title={togetherBook.title}
+                              coverUrl={
+                                togetherBook.cover_path
+                                  ? supabase.storage.from("covers").getPublicUrl(togetherBook.cover_path).data.publicUrl
+                                  : null
+                              }
+                              authorName={resolveBookByline(togetherBook)}
+                              label={togetherBook.title}
+                              price={formatCatalogPriceLabel(priceTodayAll(togetherBook))}
+                            />
+                            </div>
+                            {(() => {
+                              const total = togetherTotalLabel(priceTodayAll(book), priceTodayAll(togetherBook));
+                              const addBoth = showAddBoth({ paidCheckoutAvailable, purchaseState, books: [book, togetherBook] });
+                              if (!total && !addBoth) return null;
+                              return (
+                                <div data-together-total="" className="flex w-full flex-col gap-3 border-t border-border pt-5 sm:ml-auto sm:w-auto sm:min-w-[16rem] sm:border-t-0 sm:border-l sm:pt-0 sm:pl-10">
+                                  {total && (
+                                    <p className="text-sm text-muted">
+                                      Gjithsej: <b className="mt-1 block text-[1.75rem] leading-tight font-semibold text-foreground">{total}</b>
+                                    </p>
+                                  )}
+                                  {addBoth &&
+                                    (user ? (
+                                      <form action={addBothToCart.bind(null, book.id, togetherBook.id)}>
+                                        <button type="submit" data-add-both="" className={ADD_BOTH_BTN}>
+                                          {ADD_BOTH_LABEL}
+                                        </button>
+                                      </form>
+                                    ) : (
+                                      <Link href={`/login?next=/libra/${book.id}`} data-add-both="" className={ADD_BOTH_BTN}>
+                                        {ADD_BOTH_LABEL}
+                                      </Link>
+                                    ))}
+                                </div>
+                              );
+                            })()}
+                          </div>
+                        </section>
+                      )}
 
-      {/* ============================================================
-          Series entries -- LIBRUM 2.0 PRODUCT-3: now also the home for
-          "View series ->" (the one clear link to the new /seri/[id]
-          page from this section) and a Previous/Next continuity block,
-          both derived from the exact same seriesEntries/orderSeriesBooks
-          order this list itself already renders in -- never a second,
-          differently-ordered query.
-          ============================================================ */}
-      {seriesInfo && seriesEntries.length > 1 && (
-        <section className={PAGE_SECTION_CLASSES}>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 className={SECTION_HEADING}>{seriesInfo.title}</h2>
-            <Link
-              href={`/seri/${seriesInfo.id}`}
-              className="focus-ring shrink-0 rounded-sm text-sm font-medium text-primary underline underline-offset-2 hover:decoration-2"
-            >
-              Shikoni serinë &rarr;
-            </Link>
-          </div>
+                      {/* ============================================================
+                          Item 11 (+ 12, 20, 23, 24): the shelf of other books, with a
+                          chip per list, cards with stars and "I ri". It replaces the old
+                          "Mund t'ju pëlqejnë edhe" row at the bottom of the page.
+                          ============================================================ */}
+                      {shelfRows.length > 0 && (
+                        <div>
+                          <BookPageShelf
+                            id="te-ngjashem"
+                            heading={ALSO_BOUGHT_HEADING}
+                            headingClassName={SECTION_HEADING}
+                            tabs={shelfRows.map((row) => ({
+                              label: row.label,
+                              href: row.href,
+                              leading:
+                                row.kind === "author" ? (
+                                  authorAvatarUrl ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img src={authorAvatarUrl} alt="" className="size-6 shrink-0 rounded-full object-cover" />
+                                  ) : (
+                                    <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#e9e2d6] text-[0.625rem] font-semibold text-foreground/70">
+                                      {getAuthorInitials(book.pen?.name ?? "")}
+                                    </span>
+                                  )
+                                ) : undefined,
+                              items: row.books.map((shelfBook) => ({
+                                key: shelfBook.id,
+                                node: (
+                                  <BookPageCard
+                                    book={shelfBook}
+                                    coverUrl={
+                                      shelfBook.cover_path
+                                        ? supabase.storage.from("covers").getPublicUrl(shelfBook.cover_path).data.publicUrl
+                                        : null
+                                    }
+                                    authorName={resolveBookByline(shelfBook)}
+                                    rating={shelfRatings.get(shelfBook.id) ?? null}
+                                    isNew={isNewOnLibrum(shelfBook, shelfNow)}
+                                  />
+                                ),
+                              })),
+                            }))}
+                          />
+                        </div>
+                      )}
 
-          {/* Previous/Next -- published-only (seriesEntries is already
-              published-only), never wraps last -> first or first ->
-              last. Absent entirely for a single-book series (this whole
-              section already requires seriesEntries.length > 1) and
-              renders nothing on whichever side has no neighbor. */}
-          {(previousInSeries || nextInSeries) && (
-            <div className="mt-6 flex flex-col gap-4 rounded-card border border-border bg-surface p-5 sm:flex-row sm:items-start sm:justify-between md:p-6">
-              {previousInSeries ? (
-                <Link
-                  href={`/libra/${previousInSeries.id}`}
-                  className="focus-ring group flex flex-col rounded-sm"
-                >
-                  <span className="text-xs text-muted">&larr; I mëparshmi në seri</span>
-                  <span className="font-serif text-lg text-primary underline underline-offset-2 group-hover:decoration-2">
-                    {previousInSeries.series_position != null
-                      ? `Libri ${previousInSeries.series_position} — `
-                      : ""}
-                    {previousInSeries.title}
-                  </span>
-                </Link>
-              ) : (
-                <span />
-              )}
-              {nextInSeries ? (
-                <Link
-                  href={`/libra/${nextInSeries.id}`}
-                  className="focus-ring group flex flex-col rounded-sm sm:items-end sm:text-right"
-                >
-                  <span className="text-xs text-muted">I radhës në seri &rarr;</span>
-                  <span className="font-serif text-lg text-primary underline underline-offset-2 group-hover:decoration-2">
-                    {nextInSeries.series_position != null
-                      ? `Libri ${nextInSeries.series_position} — `
-                      : ""}
-                    {nextInSeries.title}
-                  </span>
-                </Link>
-              ) : (
-                <span />
-              )}
-            </div>
-          )}
-
-          <ol className="mt-4 flex flex-col gap-2">
-            {seriesEntries.map((entry) => (
-              <li key={entry.id}>
-                {entry.id === book.id ? (
-                  <span className="font-medium">
-                    {entry.series_position != null && `${entry.series_position}. `}
-                    {entry.title}{" "}
-                    <span className="text-xs text-muted">(ky libër)</span>
-                  </span>
-                ) : (
-                  <Link href={`/libra/${entry.id}`} className={INLINE_LINK_CLASSES}>
-                    {entry.series_position != null && `${entry.series_position}. `}
-                    {entry.title}
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      {/* ============================================================
-          Item 11 (+ 12, 20, 23, 24): the shelf of other books, with a
-          chip per list, cards with stars and "I ri". It replaces the old
-          "Mund t'ju pëlqejnë edhe" row at the bottom of the page.
-          ============================================================ */}
-      {shelfRows.length > 0 && (
-        <div className={PAGE_SECTION_CLASSES}>
-          <BookPageShelf
-            id="te-ngjashem"
-            heading={ALSO_BOUGHT_HEADING}
-            headingClassName={SECTION_HEADING}
-            tabs={shelfRows.map((row) => ({
-              label: row.label,
-              href: row.href,
-              leading:
-                row.kind === "author" ? (
-                  authorAvatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={authorAvatarUrl} alt="" className="size-6 shrink-0 rounded-full object-cover" />
-                  ) : (
-                    <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#e9e2d6] text-[0.625rem] font-semibold text-foreground/70">
-                      {getAuthorInitials(book.pen?.name ?? "")}
-                    </span>
-                  )
-                ) : undefined,
-              items: row.books.map((shelfBook) => ({
-                key: shelfBook.id,
-                node: (
-                  <BookPageCard
-                    book={shelfBook}
-                    coverUrl={
-                      shelfBook.cover_path
-                        ? supabase.storage.from("covers").getPublicUrl(shelfBook.cover_path).data.publicUrl
-                        : null
-                    }
-                    authorName={resolveBookByline(shelfBook)}
-                    rating={shelfRatings.get(shelfBook.id) ?? null}
-                    isNew={isNewOnLibrum(shelfBook, shelfNow)}
-                  />
-                ),
-              })),
-            }))}
-          />
-        </div>
-      )}
-
-      {/* ============================================================
-          Book Details (item 6): all the facts as "Label: value" lines,
-          full width, lower on the page. Every row but Formati renders
-          only when the book carries a real value.
-          ============================================================ */}
-      <section id="te-dhenat" aria-labelledby="te-dhenat-titulli" className={`${PAGE_SECTION_CLASSES} scroll-mt-24`}>
-        <h2 id="te-dhenat-titulli" className={SECTION_HEADING}>Të dhënat e librit</h2>
-        <dl data-detail-rows="" className="mt-6 grid gap-x-12 rounded-card border border-border bg-surface px-5 py-2 text-sm md:grid-cols-2 md:px-6">
-          {bookTypeOf(book) && (
-            <DetailRow label={BOOK_TYPE_LABEL}>{bookTypeOf(book)}</DetailRow>
-          )}
-          {/* BD15 P8 (P7 3a): every category, each a link to the same
-              category in Libraria; then 18+ or the reading age. */}
-          {bookCategories(book).length > 0 && (
-            <DetailRow label={categoriesLabel(bookCategories(book).length)}>
-              {bookCategories(book).map((category, index) => (
-                <Fragment key={category}>
-                  {index > 0 && ", "}
-                  <Link
-                    href={buildBookstoreHref({}, { genre: category })}
-                    className={DETAIL_LINK_CLASSES}
-                  >
-                    {category}
-                  </Link>
-                </Fragment>
-              ))}
-            </DetailRow>
-          )}
-          {book.is_adult && (
-            <DetailRow label={ADULT_DETAIL_LABEL}>{ADULT_DETAIL_VALUE}</DetailRow>
-          )}
-          {readingAgeValue(book) && (
-            <DetailRow label={READING_AGE_LABEL}>{readingAgeValue(book)}</DetailRow>
-          )}
-          {seriesInfo && (
-            <DetailRow label="Seria">
-              {book.series_position ? `Libri ${book.series_position} i serisë ` : ""}
-              <Link href={`/seri/${seriesInfo.id}`} className={DETAIL_LINK_CLASSES}>
-                {seriesInfo.title}
-              </Link>
-            </DetailRow>
-          )}
-          {book.publisher && (
-            <DetailRow label="Botuesi">{book.publisher}</DetailRow>
-          )}
-          {editionValue(book) && (
-            <DetailRow label={EDITION_LABEL}>{editionValue(book)}</DetailRow>
-          )}
-          {book.original_title?.trim() && (
-            <DetailRow label={ORIGINAL_TITLE_LABEL}>{book.original_title}</DetailRow>
-          )}
-          {book.original_publication_date && (
-            <DetailRow label="Botuar për herë të parë">
-              {/* BD15 P6 (D2 a): a classic edition shows only the year
-                  (the stored day and month are not real). */}
-              {book.pd_work_id
-                ? book.original_publication_date.slice(0, 4)
-                : formatDateOnly(book.original_publication_date)}
-            </DetailRow>
-          )}
-          {publishedOnLibrum && (
-            <DetailRow label="Botuar në Librum">{publishedOnLibrum}</DetailRow>
-          )}
-          {releaseLabel && (
-            <DetailRow label="Parapublikim">{releaseLabel}</DetailRow>
-          )}
-          {book.language && (
-            <DetailRow label="Gjuha">{getLanguageLabel(book.language)}</DetailRow>
-          )}
-          {pagesText && (
-            <DetailRow label={PAGE_ESTIMATE_LABEL}>{pagesText}</DetailRow>
-          )}
-          <DetailRow label="Formati">
-            <Acronym>EPUB</Acronym>, pa <Acronym>DRM</Acronym>
-          </DetailRow>
-          {book.isbn && (
-            <DetailRow label="ISBN">{book.isbn}</DetailRow>
-          )}
-          {/* LBN (lbnq8 a): every book's Librum Book Number. */}
-          {book.lbn && (
-            <DetailRow label="LBN">{book.lbn}</DetailRow>
-          )}
-          {/* Amazon page P4 (item 7): "Nr. 14 në Librari · Nr. 1 në
-              Romancë", each place a link to that list in Libraria. */}
-          {rankLine.length > 0 && (
-            <DetailRow label={RANK_DETAIL_LABEL}>
-              <span data-rank-line="">
-                {rankLine.map((part, index) => (
-                  <Fragment key={part.category ?? ""}>
-                    {index > 0 && " · "}
-                    {rankNumberText(part.rank)} në{" "}
-                    <Link href={part.href} className={INLINE_LINK_CLASSES}>
-                      {part.label}
-                    </Link>
-                  </Fragment>
-                ))}
-              </span>
-            </DetailRow>
-          )}
-          {reviewCount > 0 && (
-            <DetailRow label="Vlerësimet">
-              <a href="#vleresimet" className="focus-ring inline-flex items-center gap-2 rounded-sm">
-                <StarRating rating={averageRating} />
-                <span>
-                  {ratingText} <span className="underline underline-offset-2">({reviewCount})</span>
-                </span>
-              </a>
-            </DetailRow>
-          )}
-        </dl>
-      </section>
-      </div>
+                    </div>
+                  ),
+                },
+              ]
+            : []),
+          {
+            key: "details" as const,
+            label: "Të dhënat",
+            panel: (
+              <>
+                {/* ============================================================
+                    Book Details (item 6): all the facts as "Label: value" lines,
+                    full width, lower on the page. Every row but Formati renders
+                    only when the book carries a real value.
+                    ============================================================ */}
+                <section id="te-dhenat" aria-labelledby="te-dhenat-titulli">
+                  <h2 id="te-dhenat-titulli" className="sr-only">Të dhënat e librit</h2>
+                  <dl data-detail-rows="" className="grid gap-x-12 rounded-card border border-border bg-surface px-5 py-2 text-sm md:grid-cols-2 md:px-6">
+                    {bookTypeOf(book) && (
+                      <DetailRow label={BOOK_TYPE_LABEL}>{bookTypeOf(book)}</DetailRow>
+                    )}
+                    {/* BD15 P8 (P7 3a): every category, each a link to the same
+                        category in Libraria; then 18+ or the reading age. */}
+                    {bookCategories(book).length > 0 && (
+                      <DetailRow label={categoriesLabel(bookCategories(book).length)}>
+                        {bookCategories(book).map((category, index) => (
+                          <Fragment key={category}>
+                            {index > 0 && ", "}
+                            <Link
+                              href={buildBookstoreHref({}, { genre: category })}
+                              className={DETAIL_LINK_CLASSES}
+                            >
+                              {category}
+                            </Link>
+                          </Fragment>
+                        ))}
+                      </DetailRow>
+                    )}
+                    {book.is_adult && (
+                      <DetailRow label={ADULT_DETAIL_LABEL}>{ADULT_DETAIL_VALUE}</DetailRow>
+                    )}
+                    {readingAgeValue(book) && (
+                      <DetailRow label={READING_AGE_LABEL}>{readingAgeValue(book)}</DetailRow>
+                    )}
+                    {seriesInfo && (
+                      <DetailRow label="Seria">
+                        {book.series_position ? `Libri ${book.series_position} i serisë ` : ""}
+                        <Link href={`/seri/${seriesInfo.id}`} className={DETAIL_LINK_CLASSES}>
+                          {seriesInfo.title}
+                        </Link>
+                      </DetailRow>
+                    )}
+                    {book.publisher && (
+                      <DetailRow label="Botuesi">{book.publisher}</DetailRow>
+                    )}
+                    {editionValue(book) && (
+                      <DetailRow label={EDITION_LABEL}>{editionValue(book)}</DetailRow>
+                    )}
+                    {book.original_title?.trim() && (
+                      <DetailRow label={ORIGINAL_TITLE_LABEL}>{book.original_title}</DetailRow>
+                    )}
+                    {book.original_publication_date && (
+                      <DetailRow label="Botuar për herë të parë">
+                        {/* BD15 P6 (D2 a): a classic edition shows only the year
+                            (the stored day and month are not real). */}
+                        {book.pd_work_id
+                          ? book.original_publication_date.slice(0, 4)
+                          : formatDateOnly(book.original_publication_date)}
+                      </DetailRow>
+                    )}
+                    {publishedOnLibrum && (
+                      <DetailRow label="Botuar në Librum">{publishedOnLibrum}</DetailRow>
+                    )}
+                    {releaseLabel && (
+                      <DetailRow label="Parapublikim">{releaseLabel}</DetailRow>
+                    )}
+                    {book.language && (
+                      <DetailRow label="Gjuha">{getLanguageLabel(book.language)}</DetailRow>
+                    )}
+                    {pagesText && (
+                      <DetailRow label={PAGE_ESTIMATE_LABEL}>{pagesText}</DetailRow>
+                    )}
+                    <DetailRow label="Formati">
+                      <Acronym>EPUB</Acronym>, pa <Acronym>DRM</Acronym>
+                    </DetailRow>
+                    {book.isbn && (
+                      <DetailRow label="ISBN">{book.isbn}</DetailRow>
+                    )}
+                    {/* LBN (lbnq8 a): every book's Librum Book Number. */}
+                    {book.lbn && (
+                      <DetailRow label="LBN">{book.lbn}</DetailRow>
+                    )}
+                    {/* Amazon page P4 (item 7): "Nr. 14 në Librari · Nr. 1 në
+                        Romancë", each place a link to that list in Libraria. */}
+                    {rankLine.length > 0 && (
+                      <DetailRow label={RANK_DETAIL_LABEL}>
+                        <span data-rank-line="">
+                          {rankLine.map((part, index) => (
+                            <Fragment key={part.category ?? ""}>
+                              {index > 0 && " · "}
+                              {rankNumberText(part.rank)} në{" "}
+                              <Link href={part.href} className={INLINE_LINK_CLASSES}>
+                                {part.label}
+                              </Link>
+                            </Fragment>
+                          ))}
+                        </span>
+                      </DetailRow>
+                    )}
+                    {reviewCount > 0 && (
+                      <DetailRow label="Vlerësimet">
+                        <a href="#vleresimet" className="focus-ring inline-flex items-center gap-2 rounded-sm">
+                          <StarRating rating={averageRating} />
+                          <span>
+                            {ratingText} <span className="underline underline-offset-2">({reviewCount})</span>
+                          </span>
+                        </a>
+                      </DetailRow>
+                    )}
+                  </dl>
+                </section>
+              </>
+            ),
+          },
+        ]}
+      />
     </main>
     {stickyAction && (
       <StickyBuyBar targetId="blerja" title={book.title} price={sale ? <SalePriceCompact sale={sale} percent={false} /> : formattedPrice}>
@@ -2577,9 +2650,11 @@ export default async function BookDetailPage({
 // inside sentences underlined at rest (C1).
 // DR1 fix 4: the serif section heading, as the dashboard h2.
 // fs1 a (Amazon sizes): headings 21px bold, one sans font.
-// BOOK PAGE (2026-12-11): the site's serif again, larger -- the page reads
-// as part of the editorial site, not a generic shop.
-const SECTION_HEADING = "font-serif text-[1.75rem] leading-tight font-normal text-foreground md:text-[2.125rem]";
+// BOOK PAGE (2026-12-11): the site's serif again -- the page reads as part
+// of the editorial site, not a generic shop. BOOK TABS: the headings inside
+// a tab (what is bought with it, the series, the shelf); the tab names the
+// rest.
+const SECTION_HEADING = "font-serif text-[1.5rem] leading-tight font-normal text-foreground md:text-[1.75rem]";
 const ADD_BOTH_BTN =
   "focus-ring inline-flex min-h-12 w-full items-center justify-center rounded-control bg-accent px-6 text-base font-semibold text-accent-foreground transition-[filter] hover:brightness-95 md:w-auto";
 
@@ -2641,7 +2716,6 @@ function TogetherItem({
     </div>
   );
 }
-const PAGE_SECTION_CLASSES = "mt-12 border-t border-border pt-8 md:mt-16 md:pt-12";
 // Item 11 heading (bp16 a, Renato 11-28): today's honest heading
 // until patch 5 brings real "readers also bought" data.
 const DETAIL_LINK_CLASSES =
