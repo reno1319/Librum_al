@@ -309,8 +309,7 @@ export function TileStrip({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    // BOOK PAGE (2026-12-11): room for the arrow only when there is more to see.
-    <div className={`relative ${more ? "md:pr-10" : ""}`}>
+    <div className="relative md:pr-10">
       <dl
         ref={listRef}
         data-detail-tiles=""

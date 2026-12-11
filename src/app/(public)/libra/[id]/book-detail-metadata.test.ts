@@ -30,15 +30,13 @@ describe("Book Detail: Subtitle near the Title", () => {
   // Amazon page (fs1 a, 11-28): one sans font, so the subtitle is a plain
   // muted line -- still visually secondary: muted and smaller, never the
   // h1's own display size.
-  // BOOK PAGE (2026-12-11): the page has the site's serif again, so the
-  // subtitle is the title's serif in muted italic, far smaller -- still
-  // secondary, never bold, never the h1's size.
   it("is visually secondary (muted, smaller, not the h1's own treatment)", () => {
     const subtitleLine = source.match(/\{book\.subtitle && \([\s\S]*?\)\)?\}/)![0];
     expect(subtitleLine).toContain("text-muted");
-    expect(subtitleLine).toMatch(/\btext-lg\b/);
+    expect(subtitleLine).toContain("text-base");
+    expect(subtitleLine).not.toContain("font-serif");
     expect(subtitleLine).not.toContain("text-primary");
-    expect(subtitleLine).not.toMatch(/text-(4xl|5xl)|text-\[2\.125rem\]|font-(semibold|bold)/);
+    expect(subtitleLine).not.toMatch(/text-(4xl|5xl)|font-(semibold|bold)/);
   });
 });
 
@@ -194,7 +192,7 @@ describe("Book Detail: format wording", () => {
   // Amazon page: the type, plain, right under the title.
   it("the eyebrow is the type only, and only when there is one", () => {
     expect(source).toContain(
-      '{bookTypeOf(book) && (\n              <p data-book-type="" className="mt-2 text-sm text-muted">{bookTypeOf(book)}</p>',
+      '{bookTypeOf(book) && (\n            <p data-book-type="" className="mt-0.5 text-base text-muted">{bookTypeOf(book)}</p>',
     );
     expect(source).not.toContain("bookEyebrow");
   });

@@ -111,7 +111,7 @@ describe("item 7: the Renditja line", () => {
     const html = await render();
     // P5 adds a second admin call (books_bought_together); this checks the rank call.
     expect(rpcCalls.filter((c) => c.name === "book_sales_ranks")).toEqual([{ name: "book_sales_ranks", args: { p_book_id: BOOK_ID } }]);
-    expect(html).toContain('<dt class="shrink-0 text-muted">Renditja:</dt>');
+    expect(html).toContain('<dt class="font-semibold text-foreground">Renditja:</dt>');
     const line = rankLine(html)!;
     expect(line.replace(/<[^>]+>/g, "")).toBe("Nr. 14 në Librari · Nr. 1 në Romancë · Nr. 3 në Histori");
     const hrefs = [...line.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);

@@ -141,38 +141,25 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-// BOOK TABS (2026-12-11): item 13's section bar became tabs -- one panel
-// shows at a time, the others are in the page, hidden.
-describe("item 13, as tabs: the parts under the hero", () => {
-  const tabsOf = (html: string) =>
-    [...html.matchAll(/<button type="button" role="tab" id="tab-([a-z]+)" aria-selected="(true|false)" aria-controls="panel-\1"[^>]*>([\s\S]*?)<\/button>/g)].map(
-      (m) => ({ key: m[1], selected: m[2] === "true", label: m[3].replace(/<[^>]+>/g, "") }),
-    );
-
-  it("a tab for each part there is, in page order, the first chosen; the panels follow, the others hidden", async () => {
+describe("item 13: the section bar", () => {
+  it("links to each part that exists, in page order, with the small title; computer and tablet only", async () => {
     const html = await render();
-    expect(html).toContain('role="tablist" aria-label="Pjesët e faqes së librit"');
-    const tabs = tabsOf(html);
-    expect(tabs.map((t) => `${t.key} ${t.label}`)).toEqual([
-      "about Rreth librit",
-      "reviews Vlerësimet",
-      "author Rreth autorit",
-      "similar Të ngjashëm",
-      "details Të dhënat",
+    const bar = between(html, 'data-section-bar=""', "</nav>");
+    expect(html).toMatch(/<nav aria-label="Pjesët e faqes" data-section-bar="" class="sticky top-0 [^"]*max-md:hidden"/);
+    const links = [...bar.matchAll(/<a [^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map((m) => `${m[1]} ${m[2]}`);
+    expect(links).toEqual([
+      "# ↑ Lart",
+      "#rreth-librit Rreth librit",
+      "#te-ngjashem Të ngjashëm",
+      "#rreth-autorit Rreth autorit",
+      "#vleresimet Vlerësimet",
     ]);
-    expect(tabs.map((t) => t.selected)).toEqual([true, false, false, false, false]);
-    expect(html).toMatch(/<div role="tabpanel" id="panel-about" aria-labelledby="tab-about" data-book-tab-panel="about" tabindex="0"/);
-    expect(html).toMatch(/<div role="tabpanel" id="panel-reviews" aria-labelledby="tab-reviews" data-book-tab-panel="reviews" hidden=""/);
-    // The bar's book: its small cover and title, and the price.
-    const bar = between(html, 'data-book-tabbar=""', 'role="tabpanel"');
     expect(bar).toContain("Test Book");
-    // Every link target is in its panel, in the tabs' order.
-    const ids = ["rreth-librit", "vleresimet", "rreth-autorit", "te-ngjashem", "te-dhenat"];
-    const positions = ids.map((id) => html.indexOf(`id="${id}"`));
-    for (const at of positions) expect(at).toBeGreaterThan(0);
-    expect(positions).toEqual([...positions].sort((a, b) => a - b));
-    expect(html.indexOf('id="vleresimet"')).toBeGreaterThan(html.indexOf('id="panel-reviews"'));
-    expect(html.indexOf('id="te-dhenat"')).toBeGreaterThan(html.indexOf('id="panel-details"'));
+    expect(bar).not.toContain("lekë");
+    // Every target exists on the page.
+    for (const id of ["rreth-librit", "te-ngjashem", "rreth-autorit", "vleresimet"]) {
+      expect(html).toContain(`id="${id}"`);
+    }
   });
 
   it("leaves out a part the page does not have", async () => {
@@ -180,13 +167,11 @@ describe("item 13, as tabs: the parts under the hero", () => {
       book: { ...BOOK, description: null },
       similar: [], byAuthor: [], romane: [], history: [],
     });
-    const labels = tabsOf(html).map((t) => t.label);
-    expect(labels).not.toContain("Rreth librit");
-    expect(labels).not.toContain("Të ngjashëm");
-    expect(labels).toContain("Rreth autorit");
-    expect(labels).toContain("Vlerësimet");
-    // With no "Rreth librit", the reviews open first.
-    expect(tabsOf(html)[0]).toMatchObject({ key: "reviews", selected: true });
+    const bar = between(html, 'data-section-bar=""', "</nav>");
+    expect(bar).not.toContain("Rreth librit");
+    expect(bar).not.toContain("Të ngjashëm");
+    expect(bar).toContain("Rreth autorit");
+    expect(bar).toContain("Vlerësimet");
   });
 });
 

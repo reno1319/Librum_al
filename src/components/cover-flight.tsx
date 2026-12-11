@@ -126,47 +126,35 @@ export function CoverFlightLanding({ bookId }: { bookId: string }) {
 }
 
 /**
- * The book page's loading body, on the page's own hero grid
- * (libra/[id]/page.tsx, BOOK PAGE 2026-12-11): the breadcrumb line, the
- * cover column, the title, the buy card and the facts -- the same columns
- * and the same space above them, so a flying cover lands where the page's
- * own cover will be. Its cover slot is CoverFlightHint.
+ * The book page's loading body, on the page's own grid (libra/[id]/page.tsx,
+ * "Main Book Hero"): the cover column, the title beside it, the buy box,
+ * then the description and a shelf. Its cover slot is CoverFlightHint.
  */
 export function BookPageSkeleton() {
   return (
     <>
-      <div className="page-container pt-4 sm:pt-5">
-        <div className="-my-2 flex h-11 items-center max-lg:hidden">
-          <Bone className="h-3.5 w-56" />
+      <Bone className="h-3.5 w-56 max-lg:hidden" />
+      <div className="mt-4 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-4 md:mt-3.5 md:grid-cols-[13rem_minmax(0,1fr)] md:items-start md:gap-x-8 md:gap-y-6 lg:grid-cols-[17.875rem_minmax(0,1fr)_19.625rem] lg:gap-x-0">
+        <div className="flex w-full flex-col max-md:col-start-1 max-md:row-start-1 md:row-span-2 lg:row-span-1">
+          <CoverFlightHint className="w-full rounded-[3px] max-h-[12rem] md:max-h-[20.8rem] lg:max-h-[28.6rem]" />
         </div>
-      </div>
-      <div className="page-container grid grid-cols-1 gap-y-7 pt-6 pb-10 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-x-10 md:gap-y-8 md:pt-10 md:pb-14 lg:grid-cols-[19rem_minmax(0,1fr)_21rem] lg:grid-rows-[auto_auto_1fr] lg:gap-x-14 lg:pt-14 lg:pb-16">
-        <div className="mx-auto flex w-[min(15rem,62vw)] flex-col md:row-span-2 md:mx-0 md:w-full lg:row-span-3">
-          <CoverFlightHint className="w-full rounded-[4px] max-h-[24rem] md:max-h-[24rem] lg:max-h-[30.4rem]" />
-        </div>
-        <div className="flex flex-col items-center gap-3 md:col-start-2 md:row-start-1 md:items-start">
-          <Bone className="h-9 w-[80%] md:h-12" />
+        <div className="flex flex-col justify-center gap-3 max-md:col-start-2 max-md:row-start-1 lg:px-10">
+          <Bone className="h-7 w-[85%] md:h-9" />
           <Bone className="h-4 w-1/2" />
+          <BoneText lines={4} className="mt-6 max-md:hidden" />
         </div>
-        <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 md:col-start-2 md:row-start-2 md:p-6 lg:col-start-3 lg:row-span-3 lg:row-start-1 lg:self-start">
-          <Bone className="h-9 w-32" />
-          <Bone className="h-12 w-full" />
-          <Bone className="h-12 w-full" />
+        <div className="col-span-2 flex flex-col gap-3 rounded-card border border-border bg-surface p-5 md:col-span-1 md:col-start-2 lg:col-start-3">
+          <Bone className="h-8 w-28" />
+          <Bone className="h-11 w-full" />
+          <Bone className="h-11 w-full" />
         </div>
-        <div className="flex gap-3 rounded-card border border-border bg-surface p-4 md:col-span-2 md:row-start-3 lg:col-span-1 lg:col-start-2 lg:row-start-2">
-          <Bone className="h-16 flex-1" />
-          <Bone className="h-16 flex-1" />
-          <Bone className="h-16 flex-1" />
-        </div>
-        <BoneText lines={4} className="md:col-span-2 md:row-start-4 lg:col-span-1 lg:col-start-2 lg:row-start-3" />
       </div>
-      <div className="page-container">
-        <Bone className="mt-6 h-8 w-64" />
-        <div className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-4 lg:grid-cols-6">
-          {Array.from({ length: 6 }, (_, i) => (
-            <BoneBook key={i} className={i >= 2 && i < 4 ? "hidden sm:block" : i >= 4 ? "hidden lg:block" : undefined} />
-          ))}
-        </div>
+      <BoneText lines={4} className="mt-10 md:hidden" />
+      <Bone className="mt-14 h-7 w-56" />
+      <div className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-4 lg:grid-cols-6">
+        {Array.from({ length: 6 }, (_, i) => (
+          <BoneBook key={i} className={i >= 2 && i < 4 ? "hidden sm:block" : i >= 4 ? "hidden lg:block" : undefined} />
+        ))}
       </div>
     </>
   );
@@ -175,7 +163,7 @@ export function BookPageSkeleton() {
 /** The book page's loading screen, as libra/[id]/loading.tsx shows it. */
 export function BookPageLoading() {
   return (
-    <LoadingScreen className="pb-16">
+    <LoadingScreen className="page-container pt-4 pb-16 sm:pt-5">
       <BookPageSkeleton />
     </LoadingScreen>
   );

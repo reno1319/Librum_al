@@ -628,10 +628,8 @@ describe("BookDetailPage: P1 design B", () => {
   }
   const text = (html: string) => html.replace(/<[^>]+>/g, "");
 
-  // BOOK PAGE (2026-12-11): paper, as the rest of the site, with a hero
-  // band tinted by the cover.
-  it("draws the page on paper", async () => {
-    expect(await render({})).toMatch(/^<div data-book-page="" class="flex flex-1 flex-col bg-background max-md:pb-20 [^"]*"><main/);
+  it("draws the page on white", async () => {
+    expect(await render({})).toMatch(/^<div class="flex flex-1 flex-col bg-surface max-md:pb-20 [^"]*"><main/);
   });
 
   it("tiles: pages and reading time from the counted words (minutes under an hour), Formati always", async () => {
@@ -674,25 +672,15 @@ describe("BookDetailPage: P1 design B", () => {
   // by visual order only. Amazon page (fs1 a): sans 21px bold headings.
   // Patch A: on phones a 7.5rem cover sits beside the title (row 1), the
   // box is row 2 and the rest row 3.
-  // BOOK PAGE (2026-12-11): one column on phones, in this order -- the
-  // cover, the title, the one price box, the facts, the description; the
-  // cover beside them from a tablet up, the price box a third column on a
-  // computer.
-  it("phone order: the cover, the title, the one price box, the facts, then the description", async () => {
-    const html = await render({ book: { ...BOOK_ROW, description: "Një përshkrim." } });
+  it("phone order: cover beside the title, then the one price box, then the description", async () => {
+    const html = await render({});
     expect(html.match(/id="blerja"/g)).toHaveLength(1);
-    expect(html).toContain("grid grid-cols-1 ");
-    expect(html).toMatch(/md:grid-cols-\[15rem_minmax\(0,1fr\)\][^"]* lg:grid-cols-\[19rem_minmax\(0,1fr\)_21rem\]/);
-    const at = (marker: string) => html.indexOf(marker);
-    const order = ['data-cover-column=""', 'data-hero-title=""', 'id="blerja"', 'data-hero-facts=""', 'data-hero-about=""'];
-    for (const marker of order) expect(at(marker)).toBeGreaterThan(0);
-    expect(order.map(at)).toEqual([...order.map(at)].sort((a, b) => a - b));
-    expect(html).toMatch(/<aside aria-label="Çmimi dhe marrja e librit" data-hero-buy="" class="w-full md:col-start-2 md:row-start-2 lg:sticky /);
-    // BOOK TABS (2026-12-11): the parts under the hero are tabs, which
-    // name them; each part's own heading is for screen readers.
-    expect(html).toContain('<h2 id="rreth-autorit-titulli" class="sr-only">Rreth autorit</h2>');
-    expect(html).toContain('<h2 class="sr-only">Vlerësimet</h2>');
-    expect(html.indexOf('data-hero-about=""')).toBeLessThan(html.indexOf('role="tablist"'));
+    expect(html).toContain('grid grid-cols-[7.5rem_minmax(0,1fr)]');
+    expect(html).toContain('<div class="min-w-0 max-md:contents lg:pr-5 lg:pl-[3.125rem]"><div class="max-md:col-start-2 max-md:row-start-1 max-md:self-center"><h1');
+    expect(html).toMatch(/<div class="max-md:col-span-2 max-md:row-start-3"><hr class="my-3.5 /);
+    expect(html).toMatch(/<aside aria-label="Çmimi dhe marrja e librit" class="w-full max-md:col-span-2 max-md:row-start-2 md:col-start-2 lg:col-start-3 lg:row-start-1">/);
+    expect(html).toContain('<h2 id="rreth-autorit-titulli" class="text-xl leading-7 font-bold text-foreground md:text-[1.3125rem]">Rreth autorit</h2>');
+    expect(html).toContain('<h2 class="text-xl leading-7 font-bold text-foreground md:text-[1.3125rem]">Vlerësimet</h2>');
   });
 
   it("an ordinary book: the pen name, linked to its page, then (Autor)", async () => {
@@ -709,8 +697,8 @@ describe("BookDetailPage: P1 design B", () => {
     expect(box).toMatch(/<button type="submit" class="[^"]*rounded-control bg-accent [^"]*text-accent-foreground[^"]*">Blej librin<\/button>/);
     expect(box).not.toContain("Lexo një pjesë");
     expect(box).not.toContain("Ruaje për më vonë");
-    const cover = html.slice(html.indexOf('data-cover-column=""'), html.indexOf('data-hero-title=""'));
-    expect(cover).toMatch(/<button type="button" class="[^"]*rounded-full border border-foreground[^"]*">Lexo një pjesë<\/button>/);
+    const cover = html.slice(html.indexOf('data-cover-column=""'), html.indexOf("max-md:contents"));
+    expect(cover).toMatch(/<button type="button" class="[^"]*rounded-control border border-foreground[^"]*">Lexo një pjesë<\/button>/);
     expect(cover).toMatch(/<button type="submit" aria-label="Ruaje për më vonë" aria-pressed="false"/);
     expect(cover).toContain('aria-label="Ndajeni librin"');
     // SOCIAL (soc2): logos only -- WhatsApp, Facebook, X, LinkedIn, then
@@ -754,14 +742,8 @@ describe("BookDetailPage: P1 design B", () => {
     const html = await render({ book: { ...BOOK_ROW, cover_path: "c/x.png" } });
     const img = html.match(/<img[^>]*data-book-cover=""[^>]*>/)?.[0] ?? "";
     expect(img).toMatch(/class="h-auto w-full object-contain /);
-    // BOOK PAGE (2026-12-11): on phones the cover column is at most 15rem
-    // wide (centred); from a tablet up it is the hero grid's first column.
-    const grid = html.match(/class="[^"]*md:grid-cols-\[15rem[^"]*"/)?.[0] ?? "";
-    const coverColumn = html.match(/<div data-cover-column="" class="([^"]*)"/)?.[1] ?? "";
-    const col = (prefix: string) =>
-      prefix === ""
-        ? Number(coverColumn.match(/(?:^| )w-\[min\(([\d.]+)rem,/)?.[1])
-        : Number(grid.match(new RegExp(`(?:^|[ "])${prefix}grid-cols-\\[([\\d.]+)rem_`))?.[1]);
+    const grid = html.match(/class="[^"]*grid-cols-\[7\.5rem[^"]*"/)?.[0] ?? "";
+    const col = (prefix: string) => Number(grid.match(new RegExp(`(?:^|[ "])${prefix}grid-cols-\\[([\\d.]+)rem_`))?.[1]);
     const cap = (prefix: string) => Number(img.match(new RegExp(`(?:^|[ "])${prefix}max-h-\\[([\\d.]+)rem\\]`))?.[1]);
     for (const prefix of ["", "md:", "lg:"]) {
       expect(col(prefix)).toBeGreaterThan(0);
@@ -916,6 +898,6 @@ describe("BookDetailPage: patch A buy box and sticky bar", () => {
 
   it("the page leaves room for the bar on phones and sizes card genre labels on this page only", async () => {
     const html = await render({ user: { id: "reader" } });
-    expect(html).toMatch(/^<div data-book-page="" class="flex flex-1 flex-col bg-background max-md:pb-20 \[&amp;_\[data-card-genre\]\]:text-\[0.8125rem\]/);
+    expect(html).toMatch(/^<div class="flex flex-1 flex-col bg-surface max-md:pb-20 \[&amp;_.font-serif\]:font-sans \[&amp;_\[data-card-genre\]\]:text-\[0.8125rem\]/);
   });
 });
