@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { CoverPlaceholder } from "@/components/cover-placeholder";
 import { SLIDE_ROTATE_MS } from "@/lib/libraria-banner";
 
@@ -36,7 +36,7 @@ export type BannerSlide = {
 
 const SWIPE_PX = 40;
 
-export function LibrariaBanner({ slides }: { slides: BannerSlide[] }) {
+export function LibrariaBanner({ slides, heading }: { slides: BannerSlide[]; heading?: ReactNode }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [stopped, setStopped] = useState(false);
@@ -70,11 +70,16 @@ export function LibrariaBanner({ slides }: { slides: BannerSlide[] }) {
 
   if (count === 0) return null;
 
+  // LIBRARIA REDESIGN (12-22, "Version B – card carousel"): the slides
+  // are rounded cards in the shelves' column; the next one peeks in at
+  // the right. The heading, a 01 / 04 counter and the arrows sit above
+  // them; a progress line sits below.
+  const pad = (n: number) => String(n).padStart(2, "0");
   return (
     <section
       aria-roledescription="carousel"
       aria-label="Të veçuara në Librum"
-      className="relative mx-auto max-w-[150rem]"
+      className="relative overflow-x-clip"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -82,8 +87,21 @@ export function LibrariaBanner({ slides }: { slides: BannerSlide[] }) {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false);
       }}
     >
+      <div className="page-container flex items-end justify-between gap-4">
+        {heading}
+        {count > 1 && (
+          <div className="flex shrink-0 items-center gap-2.5 pb-1">
+            <span className="mr-2 hidden text-[0.8125rem] text-muted tabular-nums sm:inline" aria-hidden="true">
+              {pad(index + 1)} / {pad(count)}
+            </span>
+            <Arrow direction="back" onClick={() => go(index - 1)} />
+            <Arrow direction="forward" onClick={() => go(index + 1)} />
+          </div>
+        )}
+      </div>
+
       <div
-        className="touch-pan-y overflow-hidden"
+        className="page-container mt-6 touch-pan-y"
         onPointerDown={(e) => {
           startX.current = e.clientX;
           swiped.current = false;
@@ -107,8 +125,11 @@ export function LibrariaBanner({ slides }: { slides: BannerSlide[] }) {
         {/* Site check-up P6 (11-27): plain boxes, not a list. Each slide
             is a named group, and list items may not take another role. */}
         <div
-          className={`flex ${reduceMotion ? "" : "transition-transform duration-500 ease-out"}`}
-          style={{ transform: `translateX(-${index * 100}%)` }}
+          className={`flex gap-5 [--slide-w:90%] sm:[--slide-w:78%] ${reduceMotion ? "" : "transition-transform duration-500 ease-out"}`}
+          style={{
+            transform:
+              count > 1 ? `translateX(calc(${index} * -1 * (var(--slide-w) + 1.25rem)))` : undefined,
+          }}
         >
           {slides.map((slide, i) => (
             <div
@@ -118,7 +139,7 @@ export function LibrariaBanner({ slides }: { slides: BannerSlide[] }) {
               aria-label={`${i + 1} nga ${count}`}
               aria-hidden={i !== index}
               inert={i !== index}
-              className="w-full shrink-0"
+              className={count > 1 ? "w-[var(--slide-w)] shrink-0" : "w-full shrink-0"}
             >
               <Slide slide={slide} eager={i === 0} />
             </div>
@@ -127,13 +148,8 @@ export function LibrariaBanner({ slides }: { slides: BannerSlide[] }) {
       </div>
 
       {count > 1 && (
-        <>
-          {/* The arrows sit at the shelves' edges, not the screen's. */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-[400px] max-w-[75rem] lg:h-[480px] xl:h-[520px]">
-            <Arrow direction="back" onClick={() => go(index - 1)} />
-            <Arrow direction="forward" onClick={() => go(index + 1)} />
-          </div>
-          <div className="mt-3 flex justify-center gap-1">
+        <div className="page-container mt-5">
+          <div className="flex h-[3px] gap-1 overflow-hidden rounded-full bg-border/60">
             {slides.map((slide, i) => (
               <button
                 key={slide.id}
@@ -141,17 +157,13 @@ export function LibrariaBanner({ slides }: { slides: BannerSlide[] }) {
                 onClick={() => go(i)}
                 aria-label={`Shko te slajdi ${i + 1}`}
                 aria-current={i === index ? "true" : undefined}
-                className="focus-ring grid size-6 place-items-center rounded-full"
-              >
-                <span
-                  className={`block h-1 transition-all motion-reduce:transition-none ${
-                    i === index ? "w-6 bg-accent" : "w-2 bg-border"
-                  }`}
-                />
-              </button>
+                className={`focus-ring h-full flex-1 transition-colors motion-reduce:transition-none ${
+                  i === index ? "bg-accent" : "bg-transparent hover:bg-border"
+                }`}
+              />
             ))}
           </div>
-        </>
+        </div>
       )}
     </section>
   );
@@ -162,7 +174,7 @@ function Slide({ slide, eager }: { slide: BannerSlide; eager: boolean }) {
     <Link
       href={slide.href}
       draggable={false}
-      className="focus-ring group relative flex h-[420px] items-end overflow-hidden bg-primary sm:h-[400px] sm:items-center lg:h-[480px] xl:h-[520px]"
+      className="focus-ring group relative flex h-[420px] items-end overflow-hidden rounded-[20px] bg-primary sm:h-[360px] sm:items-center lg:h-[400px]"
     >
       <picture>
         {slide.phonePictureUrl && <source media="(max-width: 639px)" srcSet={slide.phonePictureUrl} />}
@@ -181,8 +193,8 @@ function Slide({ slide, eager }: { slide: BannerSlide; eager: boolean }) {
         aria-hidden="true"
         className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent sm:bg-gradient-to-r sm:from-black/75 sm:via-black/40"
       />
-      <div className="relative mx-auto flex w-full max-w-[75rem] items-end gap-4 p-4 sm:items-center sm:gap-7 sm:px-[5.5rem] sm:py-8">
-        <div className="w-[90px] shrink-0 sm:w-[160px] lg:w-[210px]">
+      <div className="relative flex w-full flex-col-reverse items-start justify-between gap-5 p-6 sm:flex-row sm:items-center sm:gap-8 sm:px-12 sm:py-10">
+        <div className="w-[90px] shrink-0 sm:order-2 sm:w-[150px] lg:w-[190px]">
           {slide.coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -203,11 +215,11 @@ function Slide({ slide, eager }: { slide: BannerSlide; eager: boolean }) {
         </div>
         <div lang="sq" className="min-w-0 max-w-xl text-white">
           {slide.tag && (
-            <span className="inline-block rounded-control bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-foreground">
+            <span className="inline-block text-xs font-semibold tracking-[0.14em] text-white/80 uppercase">
               {slide.tag}
             </span>
           )}
-          <p className="mt-3 line-clamp-2 font-serif text-[2rem] leading-[1.02] tracking-[-0.02em] sm:text-[3rem] lg:text-[4rem]">{slide.title}</p>
+          <p className="mt-3 line-clamp-2 font-serif text-[2rem] leading-[1.02] tracking-[-0.02em] sm:text-[2.75rem] lg:text-[3rem]">{slide.title}</p>
           {slide.author && <p className="mt-1 text-sm text-white/85">nga {slide.author}</p>}
           <p className="mt-3 line-clamp-2 text-sm text-white/90 sm:text-lg">{slide.description}</p>
           <span className="mt-5 inline-flex min-h-11 items-center rounded-full bg-white px-6 text-sm font-semibold text-primary group-hover:bg-accent group-hover:text-accent-foreground">
@@ -225,8 +237,10 @@ function Arrow({ direction, onClick }: { direction: "back" | "forward"; onClick:
       type="button"
       onClick={onClick}
       aria-label={direction === "back" ? "Slajdi i mëparshëm" : "Slajdi tjetër"}
-      className={`focus-ring pointer-events-auto absolute top-1/2 hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-primary shadow-md transition-colors hover:bg-white sm:grid ${
-        direction === "back" ? "left-9" : "right-9"
+      className={`focus-ring grid size-11 place-items-center rounded-full transition-colors ${
+        direction === "back"
+          ? "border border-border bg-surface text-foreground hover:border-foreground"
+          : "bg-primary text-primary-foreground hover:bg-primary-hover"
       }`}
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

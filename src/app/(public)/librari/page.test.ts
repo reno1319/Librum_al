@@ -226,9 +226,9 @@ describe("BookstorePage: LR1 shop front", () => {
   const linkRe = (href: string, text: string, extra = "") =>
     new RegExp(`<a\\b(?=[^>]*href="${esc(href)}")${extra ? `(?=[^>]*${extra})` : ""}[^>]*>${esc(text)}<`);
 
-  it("the shelves view: hidden Libraria heading, no strip, every book up to 14, and none of the old page", async () => {
+  it("the shelves view: a visible Libraria. heading (redesign 12-22), no strip, every book up to 14, and none of the old page", async () => {
     const html = await render();
-    expect(html).toContain('<h1 class="sr-only">Libraria</h1>');
+    expect(html).toMatch(/<h1 class="[^"]*font-serif[^"]*">Libraria<span aria-hidden="true" class="text-accent">\.<\/span><\/h1>/);
     // lr3-6 a: the old "Zgjedhja e Librum" / "I ri në Librum" strip is gone.
     for (const gone of ["I ri në Librum", "Zgjedhja e Librum"]) expect(html, gone).not.toContain(gone);
     expect(titles(section(html, "Më të rinjtë në Librum"))).toEqual(
@@ -583,23 +583,24 @@ describe("BookstorePage: LR1 shop front", () => {
     expect(await render()).not.toContain('aria-roledescription="carousel"');
   });
 
-  it("wb1 d: the banner runs edge to edge above the shelves' column, 520 tall from 1280 (480 from 1024, 400 from 640; redesign 12-22), square corners", async () => {
+  it("redesign 12-22 (Version B): the banner is a card carousel in the shelves' column, under the Libraria heading", async () => {
     slideRows = [slideRow(1, "book-03"), slideRow(2, "book-08")];
     const html = await render();
+    const heading = html.indexOf(">Libraria<");
     const banner = html.indexOf('aria-roledescription="carousel"');
-    const column = html.indexOf('class="page-container');
     expect(banner).toBeGreaterThan(-1);
-    // The banner comes before (outside) the shelves' column.
-    expect(banner).toBeLessThan(column);
-    expect(html).toMatch(/class="[^"]*group relative[^"]*sm:h-\[400px\][^"]*lg:h-\[480px\] xl:h-\[520px\]/);
-    expect(html).not.toContain("rounded-[12px]");
-    // Cover, words and arrows stay in the shelves' 75rem column.
-    expect(html).toMatch(/class="relative mx-auto flex w-full max-w-\[75rem\]/);
-    expect(html).toMatch(/class="pointer-events-none absolute inset-x-0 top-0 mx-auto [^"]*max-w-\[75rem\]/);
+    // The heading sits inside the carousel's top row, beside the arrows.
+    expect(heading).toBeGreaterThan(banner);
+    expect(html.indexOf('aria-label="Slajdi tjetër"')).toBeGreaterThan(heading);
+    // Rounded cards; the next one peeks in.
+    expect(html).toMatch(/class="[^"]*group relative[^"]*rounded-\[20px\]/);
+    expect(html).toContain("[--slide-w:90%] sm:[--slide-w:78%]");
   });
 
-  it("with no banner the shelves keep their top space", async () => {
-    expect(await render()).toContain('class="page-container pb-10 md:pb-12 pt-5 sm:pt-6"');
+  it("with no banner the Libraria heading still shows, above the shelves", async () => {
+    const html = await render();
+    expect(html).not.toContain('aria-roledescription="carousel"');
+    expect(html.indexOf(">Libraria<")).toBeLessThan(html.indexOf('class="page-container pb-10 md:pb-12"'));
   });
 
   it("the banner: the view's slides in order, each with the book's own title, author, cover and link (lr3-1 a)", async () => {
