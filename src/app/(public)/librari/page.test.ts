@@ -583,7 +583,7 @@ describe("BookstorePage: LR1 shop front", () => {
     expect(await render()).not.toContain('aria-roledescription="carousel"');
   });
 
-  it("wb1 d: the banner runs edge to edge above the shelves' column, 420 tall from 1280 (380 from 1024, 300 from 640 as before), square corners", async () => {
+  it("wb1 d: the banner runs edge to edge above the shelves' column, 520 tall from 1280 (480 from 1024, 400 from 640; redesign 12-22), square corners", async () => {
     slideRows = [slideRow(1, "book-03"), slideRow(2, "book-08")];
     const html = await render();
     const banner = html.indexOf('aria-roledescription="carousel"');
@@ -591,7 +591,7 @@ describe("BookstorePage: LR1 shop front", () => {
     expect(banner).toBeGreaterThan(-1);
     // The banner comes before (outside) the shelves' column.
     expect(banner).toBeLessThan(column);
-    expect(html).toMatch(/class="[^"]*group relative[^"]*sm:h-\[300px\][^"]*lg:h-\[380px\] xl:h-\[420px\]/);
+    expect(html).toMatch(/class="[^"]*group relative[^"]*sm:h-\[400px\][^"]*lg:h-\[480px\] xl:h-\[520px\]/);
     expect(html).not.toContain("rounded-[12px]");
     // Cover, words and arrows stay in the shelves' 75rem column.
     expect(html).toMatch(/class="relative mx-auto flex w-full max-w-\[75rem\]/);
