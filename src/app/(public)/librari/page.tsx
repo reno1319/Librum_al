@@ -13,7 +13,7 @@ import { resolveMaintenanceMode } from "@/lib/maintenance-mode";
 import { MaintenanceNotice } from "@/components/maintenance-notice";
 import { LibrariaBanner, type BannerSlide } from "@/components/libraria-banner";
 import { MAX_SHOWING_SLIDES } from "@/lib/libraria-banner";
-import { LibrariaPickBox } from "@/components/libraria-pick";
+import { LibrariaPickCard } from "@/components/libraria-pick";
 import {
   fetchCartBookIds,
   fetchOwnedOrOwnBookIds,
@@ -563,14 +563,19 @@ export default async function BookstorePage({
 
   return (
     <main className="flex-1 bg-surface">
-      <h1 className="sr-only">Libraria</h1>
-      {/* LR1 patch 3: no slides saved or showing = no banner. */}
-      {slides.length > 0 && (
-        <div className="pt-5 sm:pt-6">
-          <LibrariaBanner slides={slides} />
+      {/* LIBRARIA REDESIGN (12-22, "Version B"): a visible "Libraria."
+          heading; with slides it sits above the card carousel, beside
+          its counter and arrows. LR1 patch 3: no slides = no carousel. */}
+      {slides.length > 0 ? (
+        <div className="pt-8 sm:pt-10">
+          <LibrariaBanner slides={slides} heading={<LibrariaHeading />} />
+        </div>
+      ) : (
+        <div className="page-container pt-8 sm:pt-10">
+          <LibrariaHeading />
         </div>
       )}
-      <div className={`page-container pb-10 md:pb-12 ${slides.length > 0 ? "" : "pt-5 sm:pt-6"}`}>
+      <div className="page-container pb-10 md:pb-12">
 
         {newest === null ? (
           <EmptyState
@@ -590,7 +595,7 @@ export default async function BookstorePage({
             }
           />
         ) : (
-          <ShelfSection title={SHELVES["te-rinjte"].title} first={slides.length === 0}>
+          <ShelfSection title={SHELVES["te-rinjte"].title} first hiddenTitle>
             <CategoryShelfTabs
               tabs={[
                 {
@@ -614,14 +619,23 @@ export default async function BookstorePage({
 
         {/* LR1 patch 2 (lr1-1 c): the books their authors ticked, newest
             first; hidden while there are none. */}
-        {onlyOnLibrum && onlyOnLibrum.length > 0 && (
-          <Shelf shelfKey="vetem-ne-librum" books={onlyOnLibrum} ctx={ctx} />
+        {/* LIBRARIA REDESIGN: "Vetëm në Librum" (dark card) and "Çfarë po
+            lexojmë" (cream card) side by side from lg up. */}
+        {((onlyOnLibrum && onlyOnLibrum.length > 0) || pick) && (
+          <div
+            className={`mt-14 grid gap-6 sm:mt-20 ${
+              onlyOnLibrum && onlyOnLibrum.length > 0 && pick ? "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" : ""
+            }`}
+          >
+            {onlyOnLibrum && onlyOnLibrum.length > 0 && (
+              <Shelf shelfKey="vetem-ne-librum" books={onlyOnLibrum} ctx={ctx} />
+            )}
+            {pick && <ReadingPickSection pick={pick} hasPast={picks.length > 1} ctx={ctx} />}
+          </div>
         )}
 
         {/* LR1 patch 4: the newest pick whose book Libraria lists
             (lr4-1 a, lr4-3 a); none = no section. */}
-        {pick && <ReadingPickSection pick={pick} hasPast={picks.length > 1} ctx={ctx} />}
-
         {nonFiction && nonFiction.length > 0 && <Shelf shelfKey="jo-artistike" books={nonFiction} ctx={ctx} />}
 
         {bundles.length > 0 && <BundlesSection bundles={bundles} supabase={supabase} />}
@@ -637,11 +651,10 @@ export default async function BookstorePage({
 function ReadingPickSection({ pick, hasPast, ctx }: { pick: ReadingPick; hasPast: boolean; ctx: CardContext }) {
   const { book } = pick;
   return (
-    <section className="mt-14 rounded-[20px] bg-reader-tint px-5 py-8 sm:mt-20 sm:px-10 sm:py-10">
-      <p className={EYEBROW}>Zgjedhja e ekipit</p>
-      <h2 className={SECTION_HEADING}>Çfarë po lexojmë</h2>
-      <div className="mt-5">
-        <LibrariaPickBox
+    <section className="flex flex-col rounded-[20px] bg-reader-tint px-6 py-8 sm:px-9 sm:py-10">
+      <h2 className={EYEBROW}>Çfarë po lexojmë</h2>
+      <div className="mt-3 flex-1">
+        <LibrariaPickCard
           pick={{
             book,
             coverUrl: coverUrlFor(ctx.supabase, book.cover_path),
@@ -656,10 +669,10 @@ function ReadingPickSection({ pick, hasPast, ctx }: { pick: ReadingPick; hasPast
         />
       </div>
       {hasPast && (
-        <p className="mt-3 text-right">
+        <p className="mt-5">
           <Link
             href="/librari/cfare-po-lexojme"
-            className="focus-ring rounded-sm text-[1rem] font-semibold text-accent underline-offset-2 hover:underline"
+            className="focus-ring rounded-sm text-sm font-semibold text-foreground underline underline-offset-4 hover:decoration-2"
           >
             Më shumë ›
           </Link>
@@ -680,6 +693,28 @@ function Shelf({ shelfKey, books, ctx }: { shelfKey: ShelfKey; books: BookWithAu
   );
 }
 
+// The dark "Vetëm në Librum" card: the theme's colours turned around
+// inside it, so the shared book cards read light on ink.
+const DARK_CARD_COLORS = {
+  "--color-surface": "#151412",
+  "--color-surface-hover": "#262420",
+  "--color-foreground": "#faf8f3",
+  "--color-muted": "#a8a296",
+  "--color-muted-foreground": "#a8a296",
+  "--color-border": "#3a3833",
+  "--color-primary": "#faf8f3",
+  "--color-primary-hover": "#f1ece2",
+  "--color-primary-foreground": "#151412",
+} as React.CSSProperties;
+
+function LibrariaHeading() {
+  return (
+    <h1 className="font-serif text-[2.75rem] leading-none font-normal tracking-[-0.02em] text-foreground sm:text-[3.75rem]">
+      Libraria<span aria-hidden="true" className="text-accent">.</span>
+    </h1>
+  );
+}
+
 const SHELF_EYEBROWS: Record<string, string> = {
   "Më të rinjtë në Librum": "Të sapoardhura",
   "Libra që i gjeni vetëm në Librum": "Ekskluzive",
@@ -691,22 +726,24 @@ function ShelfSection({
   title,
   first = false,
   boxed = false,
+  hiddenTitle = false,
   children,
 }: {
   title: string;
   first?: boolean;
   boxed?: boolean;
+  hiddenTitle?: boolean;
   children: React.ReactNode;
 }) {
   const eyebrow = SHELF_EYEBROWS[title];
+  // The boxed shelf sits in the row with the pick, which sets its margin.
   return (
     <section
-      className={`${first ? "mt-8" : "mt-14 sm:mt-20"} ${
-        boxed ? "rounded-[20px] bg-author-tint px-5 py-8 sm:px-10 sm:py-10" : "pb-2"
-      }`}
+      style={boxed ? DARK_CARD_COLORS : undefined}
+      className={`${boxed ? "min-w-0 rounded-[20px] bg-surface px-5 py-8 sm:px-10 sm:py-10" : first ? "mt-10 sm:mt-14" : "mt-14 sm:mt-20"}`}
     >
-      {eyebrow && <p className={EYEBROW}>{eyebrow}</p>}
-      <h2 className={SECTION_HEADING}>{title}</h2>
+      {eyebrow && !hiddenTitle && <p className={`${EYEBROW} ${boxed ? "text-[#e9a493]!" : ""}`}>{eyebrow}</p>}
+      <h2 className={hiddenTitle ? "sr-only" : SECTION_HEADING}>{title}</h2>
       {children}
     </section>
   );
@@ -943,7 +980,6 @@ function BundlesSection({
   return (
     <section className="mt-14 sm:mt-20">
       <div>
-        <p className={EYEBROW}>Kursejeni më shumë</p>
         <h2 className={SECTION_HEADING}>Paketat</h2>
         <p className="mt-1 text-sm text-muted">Disa libra në një koleksion.</p>
       </div>

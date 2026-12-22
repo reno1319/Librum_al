@@ -18,9 +18,11 @@ export type CategoryTab = { label: string; href: string; row: ReactNode };
 
 // EDITORIAL (2026-12-07): outlined square tabs on the paper; the
 // selected one filled with ink.
+// LIBRARIA REDESIGN (12-22, "Version B"): underlined tabs on one rule
+// instead of pills; the chosen one is ink with a red underline.
 const PILL =
-  "focus-ring inline-flex min-h-11 items-center rounded-control border border-border bg-surface px-5 text-[0.9375rem] whitespace-nowrap text-foreground transition-colors hover:border-foreground";
-const SELECTED = "bg-primary! text-primary-foreground! border-primary!";
+  "focus-ring -mb-px inline-flex min-h-11 items-center border-b-2 border-transparent text-[0.9375rem] whitespace-nowrap text-muted transition-colors hover:text-foreground";
+const SELECTED = "border-accent! font-semibold text-foreground!";
 
 type ClickLike = Pick<MouseEvent, "defaultPrevented" | "button" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey">;
 
@@ -74,7 +76,7 @@ export function CategoryShelfTabsView({
   const current = tabs[selected] ?? tabs[0];
   return (
     <>
-      <div className="-mx-4 mt-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:relative sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+      <div className="-mx-4 mt-4 flex items-center gap-7 overflow-x-auto border-b border-border px-4 sm:relative sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         {tabs.map((tab, i) => {
           const on = i === selected;
           return (

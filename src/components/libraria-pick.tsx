@@ -115,3 +115,86 @@ export function LibrariaPickBox({ pick, headingLevel = 3 }: { pick: PickBoxData;
     </article>
   );
 }
+
+// LIBRARIA REDESIGN (12-22, "Version B"): the same pick as a narrow cream
+// card, for the column beside "Libra që i gjeni vetëm në Librum": the
+// quote on top, then the cover with the title, author, stars, note,
+// price and the card's own button.
+export function LibrariaPickCard({ pick }: { pick: PickBoxData }) {
+  const { book, coverUrl, authorName } = pick;
+  const href = `/libra/${book.id}`;
+  return (
+    <article className="flex h-full flex-col gap-6">
+      <figure>
+        <blockquote className="font-serif text-[1.5rem] leading-snug text-foreground italic sm:text-[1.625rem]">
+          “{pick.quote}”
+        </blockquote>
+        <figcaption className="mt-2 text-sm text-muted">
+          — {pick.quoteFrom === "book" ? (
+            <>
+              nga <i>{book.title}</i>
+            </>
+          ) : (
+            "autori i librit"
+          )}
+        </figcaption>
+      </figure>
+      <p className="text-[0.9375rem] leading-relaxed text-foreground">{pick.note}</p>
+      <div className="mt-auto flex items-start gap-4">
+        <Link href={href} tabIndex={-1} aria-hidden="true" className="block w-20 shrink-0">
+          {coverUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={coverUrl}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="aspect-[5/8] w-full rounded-[2px] object-contain object-bottom drop-shadow-[0_8px_18px_rgba(0,0,0,0.25)]"
+            />
+          ) : (
+            <CoverPlaceholder
+              title={book.title}
+              authorName={authorName}
+              className="aspect-[5/8] w-full rounded-[2px] shadow-[0_8px_18px_rgba(0,0,0,0.25)]"
+            />
+          )}
+        </Link>
+        <div className="flex min-w-0 flex-col gap-1">
+          {pick.badge && (
+            <span className="w-fit rounded-[3px] bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+              {pick.badge}
+            </span>
+          )}
+          <h3 className="font-serif text-[1.25rem] leading-tight font-normal text-foreground">
+            <Link href={href} className="focus-ring rounded-sm hover:underline">
+              {book.title}
+            </Link>
+          </h3>
+          {authorName && (
+            <p className="text-[0.8125rem] text-muted">
+              nga{" "}
+              {book.pen_name_id && !resolveOriginalAuthor(book) ? (
+                <Link
+                  href={authorPagePath(book.pen_name_id)}
+                  className="focus-ring rounded-sm underline underline-offset-2 hover:decoration-2"
+                >
+                  {authorName}
+                </Link>
+              ) : (
+                authorName
+              )}{" "}
+              (Autor)
+            </p>
+          )}
+          {pick.rating && <Stars rating={pick.rating} />}
+          <div className="mt-1 flex flex-wrap items-center gap-3">
+            <span className={`font-bold ${book.price_all === 0 ? "text-[#2f6b4f]" : "text-foreground"}`}>
+              <CardPrice book={book} />
+            </span>
+            <CardButton bookId={book.id} title={book.title} action={pick.action} />
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
