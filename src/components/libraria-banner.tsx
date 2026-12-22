@@ -129,7 +129,7 @@ export function LibrariaBanner({ slides }: { slides: BannerSlide[] }) {
       {count > 1 && (
         <>
           {/* The arrows sit at the shelves' edges, not the screen's. */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-[300px] max-w-[75rem] lg:h-[380px] xl:h-[420px]">
+          <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-[400px] max-w-[75rem] lg:h-[480px] xl:h-[520px]">
             <Arrow direction="back" onClick={() => go(index - 1)} />
             <Arrow direction="forward" onClick={() => go(index + 1)} />
           </div>
@@ -162,7 +162,7 @@ function Slide({ slide, eager }: { slide: BannerSlide; eager: boolean }) {
     <Link
       href={slide.href}
       draggable={false}
-      className="focus-ring group relative flex h-[340px] items-end overflow-hidden bg-primary sm:h-[300px] sm:items-center lg:h-[380px] xl:h-[420px]"
+      className="focus-ring group relative flex h-[420px] items-end overflow-hidden bg-primary sm:h-[400px] sm:items-center lg:h-[480px] xl:h-[520px]"
     >
       <picture>
         {slide.phonePictureUrl && <source media="(max-width: 639px)" srcSet={slide.phonePictureUrl} />}
@@ -182,7 +182,7 @@ function Slide({ slide, eager }: { slide: BannerSlide; eager: boolean }) {
         className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent sm:bg-gradient-to-r sm:from-black/75 sm:via-black/40"
       />
       <div className="relative mx-auto flex w-full max-w-[75rem] items-end gap-4 p-4 sm:items-center sm:gap-7 sm:px-[5.5rem] sm:py-8">
-        <div className="w-[74px] shrink-0 sm:w-[132px] lg:w-[150px]">
+        <div className="w-[90px] shrink-0 sm:w-[160px] lg:w-[210px]">
           {slide.coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -207,10 +207,10 @@ function Slide({ slide, eager }: { slide: BannerSlide; eager: boolean }) {
               {slide.tag}
             </span>
           )}
-          <p className="mt-2 line-clamp-2 font-serif text-2xl leading-tight sm:text-[2rem]">{slide.title}</p>
+          <p className="mt-3 line-clamp-2 font-serif text-[2rem] leading-[1.02] tracking-[-0.02em] sm:text-[3rem] lg:text-[4rem]">{slide.title}</p>
           {slide.author && <p className="mt-1 text-sm text-white/85">nga {slide.author}</p>}
-          <p className="mt-2 line-clamp-2 text-sm text-white/90 sm:text-base">{slide.description}</p>
-          <span className="mt-3 inline-flex min-h-10 items-center rounded-control bg-white px-4 text-sm font-semibold text-primary group-hover:bg-accent group-hover:text-accent-foreground">
+          <p className="mt-3 line-clamp-2 text-sm text-white/90 sm:text-lg">{slide.description}</p>
+          <span className="mt-5 inline-flex min-h-11 items-center rounded-full bg-white px-6 text-sm font-semibold text-primary group-hover:bg-accent group-hover:text-accent-foreground">
             Shiko librin
           </span>
         </div>
@@ -225,7 +225,7 @@ function Arrow({ direction, onClick }: { direction: "back" | "forward"; onClick:
       type="button"
       onClick={onClick}
       aria-label={direction === "back" ? "Slajdi i mëparshëm" : "Slajdi tjetër"}
-      className={`focus-ring pointer-events-auto absolute top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-primary shadow-md transition-colors hover:bg-white sm:grid ${
+      className={`focus-ring pointer-events-auto absolute top-1/2 hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-primary shadow-md transition-colors hover:bg-white sm:grid ${
         direction === "back" ? "left-9" : "right-9"
       }`}
     >

@@ -468,7 +468,10 @@ async function fetchStaffCategoryButtons(supabase: SupabaseClient): Promise<stri
 }
 
 // A2 page heading: thin serif, as on the homepage (Renato D6).
-const SECTION_HEADING = "font-serif text-[1.75rem] font-normal leading-tight text-primary sm:text-3xl";
+// LIBRARIA REDESIGN (12-22, version "A top + B rest"): bigger serif
+// headings with a small red eyebrow line above them.
+const SECTION_HEADING = "font-serif text-[2rem] font-normal leading-[1.05] tracking-[-0.01em] text-primary sm:text-[2.5rem]";
+const EYEBROW = "mb-2 text-xs font-semibold tracking-[0.14em] text-accent uppercase";
 const TEXT_LINK_CLASSES =
   "focus-ring rounded-sm text-sm font-medium text-primary underline underline-offset-2 hover:decoration-2";
 
@@ -634,7 +637,8 @@ export default async function BookstorePage({
 function ReadingPickSection({ pick, hasPast, ctx }: { pick: ReadingPick; hasPast: boolean; ctx: CardContext }) {
   const { book } = pick;
   return (
-    <section className="mt-10 border-b border-border pb-9 sm:mt-12">
+    <section className="mt-14 rounded-[20px] bg-reader-tint px-5 py-8 sm:mt-20 sm:px-10 sm:py-10">
+      <p className={EYEBROW}>Zgjedhja e ekipit</p>
       <h2 className={SECTION_HEADING}>Çfarë po lexojmë</h2>
       <div className="mt-5">
         <LibrariaPickBox
@@ -670,15 +674,38 @@ function ReadingPickSection({ pick, hasPast, ctx }: { pick: ReadingPick; hasPast
 function Shelf({ shelfKey, books, ctx }: { shelfKey: ShelfKey; books: BookWithAuthor[]; ctx: CardContext }) {
   const { title } = SHELVES[shelfKey];
   return (
-    <ShelfSection title={title}>
+    <ShelfSection title={title} boxed={shelfKey === "vetem-ne-librum"}>
       <ShelfRow label={title} books={books} listHref={`/librari?rafti=${shelfKey}`} ctx={ctx} />
     </ShelfSection>
   );
 }
 
-function ShelfSection({ title, first = false, children }: { title: string; first?: boolean; children: React.ReactNode }) {
+const SHELF_EYEBROWS: Record<string, string> = {
+  "Më të rinjtë në Librum": "Të sapoardhura",
+  "Libra që i gjeni vetëm në Librum": "Ekskluzive",
+  "Libra jo-artistikë": "Mendo, mëso, kupto",
+};
+
+// LIBRARIA REDESIGN: "boxed" = a rounded tinted card (Vetëm në Librum).
+function ShelfSection({
+  title,
+  first = false,
+  boxed = false,
+  children,
+}: {
+  title: string;
+  first?: boolean;
+  boxed?: boolean;
+  children: React.ReactNode;
+}) {
+  const eyebrow = SHELF_EYEBROWS[title];
   return (
-    <section className={`${first ? "mt-4" : "mt-10 sm:mt-12"} border-b border-border pb-9`}>
+    <section
+      className={`${first ? "mt-8" : "mt-14 sm:mt-20"} ${
+        boxed ? "rounded-[20px] bg-author-tint px-5 py-8 sm:px-10 sm:py-10" : "pb-2"
+      }`}
+    >
+      {eyebrow && <p className={EYEBROW}>{eyebrow}</p>}
       <h2 className={SECTION_HEADING}>{title}</h2>
       {children}
     </section>
@@ -883,18 +910,18 @@ function countLineFor(totalMatched: number): string {
 // with Renato's text exactly as he wrote it.
 function ReadingInvite() {
   return (
-    <section className="mx-auto mt-14 flex max-w-[40rem] flex-col items-center gap-3 text-center">
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-10 text-accent" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <section className="mt-14 flex flex-col items-center gap-3 rounded-[20px] bg-accent px-6 py-12 text-center text-accent-foreground sm:mt-20 sm:px-16 sm:py-16">
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />
       </svg>
-      <h2 className="font-serif text-[1.75rem] font-normal text-foreground sm:text-[2rem]">Bota e leximit ju pret</h2>
-      <p className="text-foreground/80">
+      <h2 className="font-serif text-[2rem] font-normal sm:text-[3rem]">Bota e leximit ju pret</h2>
+      <p className="max-w-[36rem] text-accent-foreground/90">
         Krijoni një llogari falas në Librum dhe regjistrohuni për të marrë emailet tona. Mësoni më shumë për librat e
         rinj, ofertat dhe merrni sugjerime leximi nga ekipi ynë.
       </p>
       <Link
         href="/signup"
-        className="focus-ring mt-2 inline-flex min-h-11 items-center justify-center rounded-control bg-accent px-6 font-semibold text-accent-foreground transition-colors hover:bg-[#9e2614]"
+        className="focus-ring mt-3 inline-flex min-h-12 items-center justify-center rounded-full bg-surface px-8 font-semibold text-accent transition-colors hover:bg-background"
       >
         Regjistrohu
       </Link>
@@ -914,12 +941,13 @@ function BundlesSection({
   supabase: SupabaseClient;
 }) {
   return (
-    <section className="mt-14">
-      <div className="border-b border-border pb-3">
+    <section className="mt-14 sm:mt-20">
+      <div>
+        <p className={EYEBROW}>Kursejeni më shumë</p>
         <h2 className={SECTION_HEADING}>Paketat</h2>
         <p className="mt-1 text-sm text-muted">Disa libra në një koleksion.</p>
       </div>
-      <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-6 grid gap-5 md:grid-cols-2">
         {bundles.map((bundle) => {
           const members = bundle.bundle_books ?? [];
           const covers = members
@@ -935,7 +963,7 @@ function BundlesSection({
             <li key={bundle.id}>
               <Link
                 href={`/paketa/${bundle.id}`}
-                className="focus-ring group flex h-full items-center gap-4 rounded-[4px] border border-border bg-surface p-[18px] transition-colors hover:bg-surface-hover"
+                className="focus-ring group flex h-full items-center gap-6 rounded-[16px] border border-border bg-surface p-6 transition-colors hover:bg-surface-hover sm:p-8"
               >
                 <div aria-hidden="true" className="relative h-[110px] w-24 shrink-0">
                   {(covers.length > 0 ? covers : [null]).map((url, i) => {
@@ -952,7 +980,7 @@ function BundlesSection({
                   })}
                 </div>
                 <div className="flex min-w-0 flex-col gap-1">
-                  <span className="font-serif text-lg leading-snug group-hover:underline">
+                  <span className="font-serif text-[1.375rem] leading-snug group-hover:underline">
                     {bundle.title}
                   </span>
                   <span className="flex flex-wrap items-center gap-x-2 text-[0.8125rem] text-muted">
