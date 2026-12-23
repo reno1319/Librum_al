@@ -35,7 +35,6 @@ import { DismissableDetails } from "@/components/dismissable-details";
 import { DetailsCloseButton } from "@/components/details-close-button";
 import { LISTED_BOOK_STATUSES } from "@/lib/preorder-reader";
 import { ShelfSlider } from "@/components/shelf-slider";
-import { SHELF_ITEM_CLASSES } from "@/lib/shelf-item-classes";
 import { CategoryShelfTabs } from "@/components/category-shelf-tabs";
 
 export const metadata: Metadata = {
@@ -346,6 +345,7 @@ async function fetchBannerSlides(supabase: SupabaseClient): Promise<BannerSlide[
         pictureUrl: picture(r.image_path),
         phonePictureUrl: r.phone_image_path ? picture(r.phone_image_path) : null,
         coverUrl: coverUrlFor(supabase, book.cover_path),
+        price: book.price_all === null ? null : formatCatalogPriceLabel(book.price_all),
       },
     ];
   });
@@ -357,12 +357,11 @@ async function fetchBannerSlides(supabase: SupabaseClient): Promise<BannerSlide[
 // row can slide, i.e. it has more books than one page of 5 (sl-3 a),
 // and opens the shelf's own list (sl-1 a).
 const SHELF_ROW_BOOKS = 14;
-const SHELF_PAGE_BOOKS = 5;
 
 // The shelves, by their list's ?rafti= key (sl-1 a).
 const SHELVES: Record<string, { title: string; genres?: readonly string[]; onlyOnLibrum?: boolean }> = {
   "te-rinjte": { title: "Më të rinjtë në Librum" },
-  "vetem-ne-librum": { title: "Libra që i gjeni vetëm në Librum", onlyOnLibrum: true },
+  "vetem-ne-librum": { title: "Vetëm në Librum", onlyOnLibrum: true },
   "jo-artistike": { title: "Libra jo-artistikë", genres: NON_FICTION_GENRES },
 };
 type ShelfKey = "te-rinjte" | "vetem-ne-librum" | "jo-artistike";
@@ -599,21 +598,24 @@ export default async function BookstorePage({
             <CategoryShelfTabs
               tabs={[
                 {
-                  label: "Të gjitha kategoritë",
+                  label: "Më të rinjtë",
                   href: "/librari",
-                  row: <ShelfRow label={SHELVES["te-rinjte"].title} books={newest} listHref="/librari?rafti=te-rinjte" ctx={ctx} />,
+                  row: <ShelfRow label={SHELVES["te-rinjte"].title} books={newest} ctx={ctx} />,
                 },
                 ...buttons.map((g, i) => {
                   const listHref = buildBookstoreHref({}, { genre: g });
                   return {
                     label: g,
                     href: listHref,
-                    row: <ShelfRow label={`${SHELVES["te-rinjte"].title}: ${g}`} books={categoryRows[i]} listHref={listHref} ctx={ctx} />,
+                    row: <ShelfRow label={`${SHELVES["te-rinjte"].title}: ${g}`} books={categoryRows[i]} ctx={ctx} />,
                   };
                 }),
               ]}
               more={<MoreCategories />}
             />
+            <p className="mt-6 text-right">
+              <ArrowLink href="/librari?rafti=te-rinjte" label="Shiko të gjithë listën" />
+            </p>
           </ShelfSection>
         )}
 
@@ -630,7 +632,7 @@ export default async function BookstorePage({
             {onlyOnLibrum && onlyOnLibrum.length > 0 && (
               <Shelf shelfKey="vetem-ne-librum" books={onlyOnLibrum} ctx={ctx} />
             )}
-            {pick && <ReadingPickSection pick={pick} hasPast={picks.length > 1} ctx={ctx} />}
+            {pick && <ReadingPickSection pick={pick} ctx={ctx} />}
           </div>
         )}
 
@@ -648,13 +650,14 @@ export default async function BookstorePage({
 
 // LR1 patch 4 (sketch r4, lb3 a): "Çfarë po lexojmë", the box, then
 // "Më shumë ›" to every pick (lr4-2 a) when there is a past one.
-function ReadingPickSection({ pick, hasPast, ctx }: { pick: ReadingPick; hasPast: boolean; ctx: CardContext }) {
+function ReadingPickSection({ pick, ctx }: { pick: ReadingPick; ctx: CardContext }) {
   const { book } = pick;
   return (
-    <section className="flex flex-col rounded-[20px] bg-reader-tint px-6 py-8 sm:px-9 sm:py-10">
+    <section className="flex flex-col rounded-[20px] bg-reader-tint px-6 py-8 sm:px-8 sm:py-9">
       <h2 className={EYEBROW}>Çfarë po lexojmë</h2>
-      <div className="mt-3 flex-1">
+      <div className="mt-1 flex-1">
         <LibrariaPickCard
+          allHref="/librari/cfare-po-lexojme"
           pick={{
             book,
             coverUrl: coverUrlFor(ctx.supabase, book.cover_path),
@@ -668,27 +671,34 @@ function ReadingPickSection({ pick, hasPast, ctx }: { pick: ReadingPick; hasPast
           }}
         />
       </div>
-      {hasPast && (
-        <p className="mt-5">
-          <Link
-            href="/librari/cfare-po-lexojme"
-            className="focus-ring rounded-sm text-sm font-semibold text-foreground underline underline-offset-4 hover:decoration-2"
-          >
-            Më shumë ›
-          </Link>
-        </p>
-      )}
     </section>
   );
 }
 
-// A shelf: a serif title, then one row of cards that slides a page at
-// a time (ShelfSlider). Phones swipe the row.
+// A shelf. LIBRARIA REDESIGN (12-23, "Version B" as drawn): a red
+// eyebrow and a serif title with "Shiko të gjithë →" on the right, then
+// one row of cards that slides (ShelfSlider). "Vetëm në Librum" is a
+// dark card with four books side by side and no link.
 function Shelf({ shelfKey, books, ctx }: { shelfKey: ShelfKey; books: BookWithAuthor[]; ctx: CardContext }) {
   const { title } = SHELVES[shelfKey];
+  if (shelfKey === "vetem-ne-librum") {
+    return (
+      <ShelfSection title={title} boxed>
+        <ul aria-label={title} className="mt-7 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-4">
+          {books.slice(0, 4).map((book) => (
+            <li key={book.id} className="flex">
+              <div className="w-full">
+                <Card book={book} ctx={ctx} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </ShelfSection>
+    );
+  }
   return (
-    <ShelfSection title={title} boxed={shelfKey === "vetem-ne-librum"}>
-      <ShelfRow label={title} books={books} listHref={`/librari?rafti=${shelfKey}`} ctx={ctx} />
+    <ShelfSection title={title} link={{ href: `/librari?rafti=${shelfKey}`, label: "Shiko të gjithë" }}>
+      <ShelfRow label={title} books={books} ctx={ctx} />
     </ShelfSection>
   );
 }
@@ -716,23 +726,34 @@ function LibrariaHeading() {
 }
 
 const SHELF_EYEBROWS: Record<string, string> = {
-  "Më të rinjtë në Librum": "Të sapoardhura",
-  "Libra që i gjeni vetëm në Librum": "Ekskluzive",
+  "Vetëm në Librum": "Ekskluzive",
   "Libra jo-artistikë": "Mendo, mëso, kupto",
 };
 
-// LIBRARIA REDESIGN: "boxed" = a rounded tinted card (Vetëm në Librum).
+function ArrowLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      className="focus-ring shrink-0 rounded-sm text-[0.8125rem] font-semibold text-foreground underline underline-offset-4 hover:decoration-2"
+    >
+      {label} →
+    </Link>
+  );
+}
+
 function ShelfSection({
   title,
   first = false,
   boxed = false,
   hiddenTitle = false,
+  link,
   children,
 }: {
   title: string;
   first?: boolean;
   boxed?: boolean;
   hiddenTitle?: boolean;
+  link?: { href: string; label: string };
   children: React.ReactNode;
 }) {
   const eyebrow = SHELF_EYEBROWS[title];
@@ -740,27 +761,31 @@ function ShelfSection({
   return (
     <section
       style={boxed ? DARK_CARD_COLORS : undefined}
-      className={`${boxed ? "min-w-0 rounded-[20px] bg-surface px-5 py-8 sm:px-10 sm:py-10" : first ? "mt-10 sm:mt-14" : "mt-14 sm:mt-20"}`}
+      className={boxed ? "min-w-0 rounded-[20px] bg-surface px-6 py-9 sm:px-10 sm:py-11" : first ? "mt-10 sm:mt-14" : "mt-16 sm:mt-24"}
     >
-      {eyebrow && !hiddenTitle && <p className={`${EYEBROW} ${boxed ? "text-[#e9a493]!" : ""}`}>{eyebrow}</p>}
-      <h2 className={hiddenTitle ? "sr-only" : SECTION_HEADING}>{title}</h2>
+      <div className="flex items-end justify-between gap-4">
+        <div className="min-w-0">
+          {eyebrow && !hiddenTitle && <p className={`${EYEBROW} ${boxed ? "text-[#e9a493]!" : ""}`}>{eyebrow}</p>}
+          <h2 className={hiddenTitle ? "sr-only" : SECTION_HEADING}>{title}</h2>
+        </div>
+        {link && <ArrowLink {...link} />}
+      </div>
       {children}
     </section>
   );
 }
 
-// One row: 14 books at most, then the "Shiko të gjithë listën" tile to
-// listHref when the row can slide (sl-3 a). A category with no books
-// says so (sl-7 a); a failed read says so too.
+// LIBRARIA REDESIGN: a fixed-width card, so the row's last card is cut
+// at the edge and the row reads as one that slides.
+const LIBRARIA_SHELF_ITEM = "flex w-[42%] shrink-0 snap-start sm:w-[11.25rem]";
+
 function ShelfRow({
   label,
   books,
-  listHref,
   ctx,
 }: {
   label: string;
   books: BookWithAuthor[] | null | undefined;
-  listHref: string;
   ctx: CardContext;
 }) {
   if (!books || books.length === 0) {
@@ -770,29 +795,15 @@ function ShelfRow({
       </p>
     );
   }
-  const rowBooks = books.slice(0, SHELF_ROW_BOOKS);
   return (
     <ShelfSlider label={label}>
-      {rowBooks.map((book) => (
-        <li key={book.id} className={SHELF_ITEM_CLASSES}>
+      {books.slice(0, SHELF_ROW_BOOKS).map((book) => (
+        <li key={book.id} className={LIBRARIA_SHELF_ITEM}>
           <div className="w-full">
             <Card book={book} ctx={ctx} />
           </div>
         </li>
       ))}
-      {rowBooks.length > SHELF_PAGE_BOOKS && (
-        <li className={SHELF_ITEM_CLASSES}>
-          <Link
-            href={listHref}
-            className="focus-ring group flex min-h-48 w-full items-center justify-center gap-1.5 rounded-[3px] bg-transparent px-4 text-center text-[0.9375rem] font-semibold text-foreground transition-colors hover:bg-surface-hover"
-          >
-            <span className="underline decoration-2 underline-offset-4">Shiko të gjithë listën</span>
-            <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0">
-              <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </Link>
-        </li>
-      )}
     </ShelfSlider>
   );
 }
@@ -805,6 +816,7 @@ function Card({ book, ctx }: { book: BookWithAuthor; ctx: CardContext }) {
       authorName={resolveBookByline(book)}
       rating={ctx.ratings.get(book.id) ?? null}
       action={storeCardAction(book, ctx.signedIn, ctx.cartBookIds.has(book.id), ctx.ownedOrOwnBookIds.has(book.id))}
+      roundAdd
     />
   );
 }
@@ -819,9 +831,9 @@ function MoreCategories() {
   return (
     <DismissableDetails className="group" closeOnLinkClick phoneSheet>
       <summary
-        className="focus-ring inline-flex min-h-11 cursor-pointer list-none items-center rounded-sm px-3 text-[0.9375rem] font-semibold whitespace-nowrap text-foreground underline decoration-2 underline-offset-4 [&::-webkit-details-marker]:hidden"
+        className="focus-ring -mb-px inline-flex min-h-11 cursor-pointer list-none items-center gap-1 border-b-2 border-transparent text-[0.9375rem] whitespace-nowrap text-muted hover:text-foreground [&::-webkit-details-marker]:hidden"
       >
-        Më shumë kategori
+        Më shumë <span aria-hidden="true" className="text-[0.625rem]">▾</span>
       </summary>
       <div
         role="group"
@@ -943,32 +955,37 @@ function countLineFor(totalMatched: number): string {
     : `Po shfaqen ${SEARCH_RESULT_LIMIT} librat e parë`;
 }
 
-// lr1-5 a / lr1-11 b: the closing box, for visitors only (decision 7),
-// with Renato's text exactly as he wrote it.
+// LIBRARIA REDESIGN (12-23, "Version B" as drawn): a red card with the
+// two ways in -- a reader account, or publishing as an author.
 function ReadingInvite() {
   return (
-    <section className="mt-14 flex flex-col items-center gap-3 rounded-[20px] bg-accent px-6 py-12 text-center text-accent-foreground sm:mt-20 sm:px-16 sm:py-16">
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />
-      </svg>
-      <h2 className="font-serif text-[2rem] font-normal sm:text-[3rem]">Bota e leximit ju pret</h2>
-      <p className="max-w-[36rem] text-accent-foreground/90">
-        Krijoni një llogari falas në Librum dhe regjistrohuni për të marrë emailet tona. Mësoni më shumë për librat e
-        rinj, ofertat dhe merrni sugjerime leximi nga ekipi ynë.
+    <section className="mt-16 flex flex-col items-center rounded-[20px] bg-accent px-6 py-14 text-center text-accent-foreground sm:mt-24 sm:px-16 sm:py-16">
+      <h2 className="font-serif text-[2.25rem] leading-tight font-normal sm:text-[3.25rem]">Bota e leximit ju pret</h2>
+      <p className="mt-4 max-w-[30rem] text-[0.9375rem] leading-relaxed text-accent-foreground/90">
+        Krijoni një llogari falas dhe lexoni kudo – në telefon, tablet ose kompjuter.
       </p>
-      <Link
-        href="/signup"
-        className="focus-ring mt-3 inline-flex min-h-12 items-center justify-center rounded-full bg-surface px-8 font-semibold text-accent transition-colors hover:bg-background"
-      >
-        Regjistrohu
-      </Link>
+      <div className="mt-7 flex flex-wrap justify-center gap-3">
+        <Link
+          href="/signup"
+          className="focus-ring inline-flex min-h-12 items-center justify-center rounded-full bg-surface px-7 text-[0.9375rem] font-semibold text-accent transition-colors hover:bg-background"
+        >
+          Krijo llogari
+        </Link>
+        <Link
+          href="/si-funksionon"
+          className="focus-ring inline-flex min-h-12 items-center justify-center rounded-full border border-accent-foreground px-7 text-[0.9375rem] text-accent-foreground transition-colors hover:bg-accent-foreground/10"
+        >
+          Jeni autor?
+        </Link>
+      </div>
     </section>
   );
 }
 
-// Up to three member covers, fanned left to right as in the mockup.
+// REDESIGN STEP 3, LIBRARIA REDESIGN (12-23): each bundle is a wide card
+// -- up to three covers side by side, overlapping, then the title, "<pen
+// name> · N libra", the price and a "Shiko paketën" pill.
 const BUNDLE_COVER_LIMIT = 3;
-const BUNDLE_COVER_OFFSETS = ["left-0 top-[10px]", "left-4 top-[5px]", "left-8 top-0"];
 
 function BundlesSection({
   bundles,
@@ -978,54 +995,49 @@ function BundlesSection({
   supabase: SupabaseClient;
 }) {
   return (
-    <section className="mt-14 sm:mt-20">
-      <div>
-        <h2 className={SECTION_HEADING}>Paketat</h2>
-        <p className="mt-1 text-sm text-muted">Disa libra në një koleksion.</p>
-      </div>
-      <ul className="mt-6 grid gap-5 md:grid-cols-2">
+    <section className="mt-16 sm:mt-24">
+      <h2 className={SECTION_HEADING}>Paketat</h2>
+      <p className="mt-1.5 text-sm text-muted">Disa libra në një koleksion.</p>
+      <ul className="mt-7 grid gap-5 md:grid-cols-2">
         {bundles.map((bundle) => {
           const members = bundle.bundle_books ?? [];
-          const covers = members
-            .map((m) => m.books?.cover_path ?? null)
-            .slice(0, BUNDLE_COVER_LIMIT);
+          const covers = members.map((m) => m.books?.cover_path ?? null).slice(0, BUNDLE_COVER_LIMIT);
           const authorName = bundle.pen?.name ?? null;
           const countLabel = `${members.length} ${members.length === 1 ? "libër" : "libra"}`;
-          // Offsets are taken from the right so the front cover always
-          // sits in the same place however many covers there are.
-          const offsets = BUNDLE_COVER_OFFSETS.slice(BUNDLE_COVER_LIMIT - Math.max(covers.length, 1));
-
           return (
             <li key={bundle.id}>
               <Link
                 href={`/paketa/${bundle.id}`}
-                className="focus-ring group flex h-full items-center gap-6 rounded-[16px] border border-border bg-surface p-6 transition-colors hover:bg-surface-hover sm:p-8"
+                className="focus-ring group flex h-full items-center gap-6 rounded-[16px] border border-border bg-surface p-6 transition-colors hover:bg-surface-hover sm:gap-8 sm:p-8"
               >
-                <div aria-hidden="true" className="relative h-[110px] w-24 shrink-0">
-                  {(covers.length > 0 ? covers : [null]).map((url, i) => {
-                    const src = coverUrlFor(supabase, url);
-                    const position = `absolute aspect-[5/8] w-16 rounded-[2px] ${offsets[i]} ${
-                      i === Math.max(covers.length, 1) - 1 ? "drop-shadow-[0_4px_10px_rgba(0,0,0,0.2)]" : ""
+                <div aria-hidden="true" className="flex shrink-0">
+                  {(covers.length > 0 ? covers : [null]).map((path, i) => {
+                    const src = coverUrlFor(supabase, path);
+                    const position = `aspect-[5/8] w-12 sm:w-[4.375rem] rounded-[2px] ${
+                      i > 0 ? "-ml-6 sm:-ml-8 shadow-[-6px_0_14px_rgba(0,0,0,0.2)]" : ""
                     }`;
                     return src ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img key={i} src={src} alt="" loading="lazy" decoding="async" className={`${position} object-contain object-bottom`} />
+                      <img key={i} src={src} alt="" loading="lazy" decoding="async" className={`${position} object-cover`} />
                     ) : (
                       <div key={i} className={`${position} bg-border`} />
                     );
                   })}
                 </div>
-                <div className="flex min-w-0 flex-col gap-1">
-                  <span className="font-serif text-[1.375rem] leading-snug group-hover:underline">
-                    {bundle.title}
-                  </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="font-serif text-[1.375rem] leading-snug group-hover:underline">{bundle.title}</span>
                   <span className="flex flex-wrap items-center gap-x-2 text-[0.8125rem] text-muted">
-                    <span>{authorName ? `${countLabel} · ${authorName}` : countLabel}</span>
+                    <span>{authorName ? `${authorName} · ${countLabel}` : countLabel}</span>
                     {/* BD15 P8 (F1 Q1 b): 18+ when any published book in it is. */}
                     {bundleIsAdult(members) && <AdultTag />}
                   </span>
-                  <span className={`font-bold ${bundle.price_all === 0 ? "text-[#2f6b4f]" : "text-primary"}`}>
-                    {formatCatalogPriceLabel(bundle.price_all)}
+                  <span className="mt-2 flex flex-wrap items-center justify-between gap-3">
+                    <span className={`font-bold ${bundle.price_all === 0 ? "text-[#2f6b4f]" : "text-primary"}`}>
+                      {formatCatalogPriceLabel(bundle.price_all)}
+                    </span>
+                    <span className="inline-flex min-h-9 items-center rounded-full bg-primary px-4 text-[0.8125rem] font-semibold text-primary-foreground">
+                      Shiko paketën
+                    </span>
                   </span>
                 </div>
               </Link>
@@ -1036,4 +1048,3 @@ function BundlesSection({
     </section>
   );
 }
-

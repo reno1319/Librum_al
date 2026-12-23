@@ -32,6 +32,8 @@ export type BannerSlide = {
   pictureUrl: string;
   phonePictureUrl: string | null;
   coverUrl: string | null;
+  // The book's price label ("550 L"); null = no "Bleje" pill.
+  price?: string | null;
 };
 
 const SWIPE_PX = 40;
@@ -141,7 +143,7 @@ export function LibrariaBanner({ slides, heading }: { slides: BannerSlide[]; hea
               inert={i !== index}
               className={count > 1 ? "w-[var(--slide-w)] shrink-0" : "w-full shrink-0"}
             >
-              <Slide slide={slide} eager={i === 0} />
+              <Slide slide={slide} eager={i === 0} colour={i} />
             </div>
           ))}
         </div>
@@ -169,32 +171,43 @@ export function LibrariaBanner({ slides, heading }: { slides: BannerSlide[]; hea
   );
 }
 
-function Slide({ slide, eager }: { slide: BannerSlide; eager: boolean }) {
+// LIBRARIA REDESIGN (12-23, "Version B" as drawn): each slide is a
+// solid-colour card -- the words on the left, the cover on the right,
+// a "Bleje · <price>" pill. The colours take turns down the slides.
+const SLIDE_COLOURS = [
+  { bg: "#c8321c", fg: "#faf8f3" },
+  { bg: "#1f3b4d", fg: "#faf8f3" },
+  { bg: "#e8dcc4", fg: "#151412" },
+  { bg: "#2f4a3a", fg: "#f3ead8" },
+];
+
+function Slide({ slide, eager, colour }: { slide: BannerSlide; eager: boolean; colour: number }) {
+  const { bg, fg } = SLIDE_COLOURS[colour % SLIDE_COLOURS.length];
   return (
     <Link
       href={slide.href}
       draggable={false}
-      className="focus-ring group relative flex h-[420px] items-end overflow-hidden rounded-[20px] bg-primary sm:h-[360px] sm:items-center lg:h-[400px]"
+      style={{ backgroundColor: bg, color: fg }}
+      className="focus-ring group relative flex min-h-[420px] overflow-hidden rounded-[20px] sm:min-h-[380px] lg:h-[400px]"
     >
-      <picture>
-        {slide.phonePictureUrl && <source media="(max-width: 639px)" srcSet={slide.phonePictureUrl} />}
-        <img
-          src={slide.pictureUrl}
-          alt=""
-          draggable={false}
-          loading={eager ? "eager" : "lazy"}
-          decoding="async"
-          className="absolute inset-0 size-full object-cover object-center"
-        />
-      </picture>
-      {/* Keeps the words readable on any picture: dark from the bottom on
-          phones, from the left from sm up. */}
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent sm:bg-gradient-to-r sm:from-black/75 sm:via-black/40"
-      />
-      <div className="relative flex w-full flex-col-reverse items-start justify-between gap-5 p-6 sm:flex-row sm:items-center sm:gap-8 sm:px-12 sm:py-10">
-        <div className="w-[90px] shrink-0 sm:order-2 sm:w-[150px] lg:w-[190px]">
+      <div className="relative flex w-full flex-col-reverse justify-between gap-6 p-7 sm:flex-row sm:items-stretch sm:gap-8 sm:p-12">
+        <div lang="sq" className="flex min-w-0 max-w-xl flex-col">
+          {slide.tag && (
+            <span className="text-xs font-semibold tracking-[0.14em] uppercase opacity-75">{slide.tag}</span>
+          )}
+          <p className="mt-3 line-clamp-2 font-serif text-[2.25rem] leading-[1.02] font-normal sm:text-[2.875rem]">
+            {slide.title}
+          </p>
+          {slide.author && <p className="mt-2 text-sm opacity-80">nga {slide.author}</p>}
+          <p className="mt-4 line-clamp-3 text-[0.9375rem] leading-relaxed opacity-85">{slide.description}</p>
+          <span
+            style={{ backgroundColor: fg, color: bg }}
+            className="mt-6 inline-flex min-h-11 w-fit items-center rounded-full px-6 text-sm font-semibold sm:mt-auto"
+          >
+            {slide.price ? `Bleje · ${slide.price}` : "Shiko librin"}
+          </span>
+        </div>
+        <div className="w-[96px] shrink-0 self-start sm:w-[150px] sm:self-center lg:w-[190px]">
           {slide.coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -203,28 +216,15 @@ function Slide({ slide, eager }: { slide: BannerSlide; eager: boolean }) {
               draggable={false}
               loading={eager ? "eager" : "lazy"}
               decoding="async"
-              className="aspect-[5/8] w-full rounded-[2px] object-contain object-bottom drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]"
+              className="aspect-[5/8] w-full rounded-[2px] object-contain object-bottom drop-shadow-[0_24px_40px_rgba(0,0,0,0.35)]"
             />
           ) : (
             <CoverPlaceholder
               title={slide.title}
               authorName={slide.author}
-              className="aspect-[5/8] w-full rounded-[2px] shadow-[0_6px_10px_rgba(0,0,0,0.45)]"
+              className="aspect-[5/8] w-full rounded-[2px] shadow-[0_24px_40px_rgba(0,0,0,0.35)]"
             />
           )}
-        </div>
-        <div lang="sq" className="min-w-0 max-w-xl text-white">
-          {slide.tag && (
-            <span className="inline-block text-xs font-semibold tracking-[0.14em] text-white/80 uppercase">
-              {slide.tag}
-            </span>
-          )}
-          <p className="mt-3 line-clamp-2 font-serif text-[2rem] leading-[1.02] tracking-[-0.02em] sm:text-[2.75rem] lg:text-[3rem]">{slide.title}</p>
-          {slide.author && <p className="mt-1 text-sm text-white/85">nga {slide.author}</p>}
-          <p className="mt-3 line-clamp-2 text-sm text-white/90 sm:text-lg">{slide.description}</p>
-          <span className="mt-5 inline-flex min-h-11 items-center rounded-full bg-white px-6 text-sm font-semibold text-primary group-hover:bg-accent group-hover:text-accent-foreground">
-            Shiko librin
-          </span>
         </div>
       </div>
     </Link>
