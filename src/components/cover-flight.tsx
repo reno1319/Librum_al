@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Bone, BoneBook, BoneText, LoadingScreen } from "@/components/skeletons";
 import { COVER_FLIGHT_NAME, bookIdOfPath, coverFlightOf } from "@/lib/cover-flight";
@@ -131,30 +131,109 @@ export function CoverFlightLanding({ bookId }: { bookId: string }) {
  * then the description and a shelf. Its cover slot is CoverFlightHint.
  */
 export function BookPageSkeleton() {
+  // BOOK PAGE REDESIGN (12-23, Version A): the skeleton follows the new
+  // page -- the cover on a cream card, a big title, the rounded buy box,
+  // the section bar, then Rreth librit, Të ngjashëm, the author and the
+  // reviews. Each block rises in a little after the one before (lb-rise).
+  const rise = (ms: number) => ({ "--lb-delay": `${ms}ms` }) as CSSProperties;
   return (
     <>
       <Bone className="h-3.5 w-56 max-lg:hidden" />
-      <div className="mt-4 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-4 md:mt-3.5 md:grid-cols-[13rem_minmax(0,1fr)] md:items-start md:gap-x-8 md:gap-y-6 lg:grid-cols-[17.875rem_minmax(0,1fr)_19.625rem] lg:gap-x-0">
-        <div className="flex w-full flex-col max-md:col-start-1 max-md:row-start-1 md:row-span-2 lg:row-span-1">
+      <div className="mt-4 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-4 md:mt-3.5 md:grid-cols-[13rem_minmax(0,1fr)] md:items-start md:gap-x-8 md:gap-y-6 lg:grid-cols-[17.875rem_minmax(0,1fr)_20rem] lg:gap-x-0">
+        <div className="flex w-full flex-col max-md:col-start-1 max-md:row-start-1 md:row-span-2 md:rounded-[20px] md:bg-surface-hover md:p-7 lg:row-span-1 lg:p-9">
           <CoverFlightHint className="w-full rounded-[3px] max-h-[12rem] md:max-h-[20.8rem] lg:max-h-[28.6rem]" />
+          <Bone className="mt-4 h-11 w-full rounded-full max-md:hidden" />
         </div>
-        <div className="flex flex-col justify-center gap-3 max-md:col-start-2 max-md:row-start-1 lg:px-10">
-          <Bone className="h-7 w-[85%] md:h-9" />
-          <Bone className="h-4 w-1/2" />
-          <BoneText lines={4} className="mt-6 max-md:hidden" />
+        <div className="lb-rise flex flex-col justify-center gap-3 max-md:col-start-2 max-md:row-start-1 lg:pr-5 lg:pl-[3.125rem]" style={rise(60)}>
+          <Bone className="h-3 w-40" />
+          <Bone className="h-8 w-[90%] md:h-12" />
+          <Bone className="h-8 w-[60%] md:h-12 max-md:hidden" />
+          <Bone className="mt-1 h-4 w-1/2" />
+          <Bone className="h-4 w-1/3" />
+          <BoneText lines={5} className="mt-6 max-md:hidden" />
+          <div className="mt-4 flex gap-3 max-md:hidden">
+            {Array.from({ length: 4 }, (_, i) => (
+              <Bone key={i} className="h-16 flex-1 rounded-[12px]" />
+            ))}
+          </div>
         </div>
-        <div className="col-span-2 flex flex-col gap-3 rounded-card border border-border bg-surface p-5 md:col-span-1 md:col-start-2 lg:col-start-3">
-          <Bone className="h-8 w-28" />
-          <Bone className="h-11 w-full" />
-          <Bone className="h-11 w-full" />
+        <div
+          className="lb-rise col-span-2 flex flex-col gap-3 rounded-[20px] border border-border bg-surface p-6 shadow-[0_10px_30px_rgba(21,20,18,0.06)] md:col-span-1 md:col-start-2 lg:col-start-3"
+          style={rise(120)}
+        >
+          <Bone className="h-3 w-16" />
+          <Bone className="h-10 w-32" />
+          <Bone className="mt-2 h-12 w-full rounded-full" />
+          <Bone className="h-12 w-full rounded-full" />
+          <BoneText lines={3} className="mt-3" />
+          <Bone className="mt-2 h-20 w-full rounded-[20px]" />
         </div>
       </div>
       <BoneText lines={4} className="mt-10 md:hidden" />
-      <Bone className="mt-14 h-7 w-56" />
-      <div className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-4 lg:grid-cols-6">
-        {Array.from({ length: 6 }, (_, i) => (
-          <BoneBook key={i} className={i >= 2 && i < 4 ? "hidden sm:block" : i >= 4 ? "hidden lg:block" : undefined} />
+
+      {/* The section bar. */}
+      <div className="lb-rise mt-12 flex items-center gap-7 border-y border-border py-4" style={rise(180)}>
+        {["w-12", "w-20", "w-20", "w-24", "w-20"].map((w, i) => (
+          <Bone key={i} className={`h-3.5 ${w} ${i > 2 ? "max-sm:hidden" : ""}`} />
         ))}
+        <div className="ml-auto flex items-center gap-3 max-md:hidden">
+          <Bone className="h-11 w-8 rounded-[2px]" />
+          <Bone className="h-3.5 w-28" />
+        </div>
+      </div>
+
+      {/* Të ngjashëm: a heading, then a row of books. */}
+      <div className="lb-rise mt-14" style={rise(240)}>
+        <Bone className="h-8 w-56" />
+        <div className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-4 lg:grid-cols-6">
+          {Array.from({ length: 6 }, (_, i) => (
+            <BoneBook key={i} className={i >= 2 && i < 4 ? "hidden sm:block" : i >= 4 ? "hidden lg:block" : undefined} />
+          ))}
+        </div>
+      </div>
+
+      {/* Rreth autorit: avatar, name, a few lines. */}
+      <div className="lb-rise mt-16 border-t border-border pt-10" style={rise(300)}>
+        <Bone className="h-8 w-48" />
+        <div className="mt-6 flex items-center gap-5">
+          <Bone className="size-20 shrink-0 rounded-full" />
+          <div className="flex flex-1 flex-col gap-2.5">
+            <Bone className="h-5 w-40" />
+            <Bone className="h-3.5 w-28" />
+          </div>
+          <Bone className="h-11 w-36 rounded-full max-sm:hidden" />
+        </div>
+        <BoneText lines={3} className="mt-6 max-w-[42.5rem]" />
+      </div>
+
+      {/* Vlerësimet: the score with its bars, then reviews. */}
+      <div className="lb-rise mt-16 border-t border-border pt-10" style={rise(360)}>
+        <Bone className="h-8 w-40" />
+        <div className="mt-6 grid gap-10 md:grid-cols-[16rem_minmax(0,1fr)]">
+          <div className="flex flex-col gap-2.5">
+            <Bone className="h-14 w-24" />
+            <Bone className="h-4 w-28" />
+            {[82, 40, 20, 10, 6].map((w, i) => (
+              <div key={i} className="flex items-center gap-2.5">
+                <Bone className="h-2.5 w-3" />
+                <div className="h-1.5 flex-1 rounded-full bg-[#ebe5da]">
+                  <Bone className="h-1.5 rounded-full" style={{ width: `${w}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-col gap-8">
+            {Array.from({ length: 3 }, (_, i) => (
+              <div key={i} className="flex flex-col gap-2.5 border-b border-border pb-6">
+                <div className="flex justify-between">
+                  <Bone className="h-4 w-28" />
+                  <Bone className="h-4 w-20" />
+                </div>
+                <BoneText lines={2} />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </>
   );
