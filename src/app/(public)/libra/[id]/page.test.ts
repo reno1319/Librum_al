@@ -678,9 +678,9 @@ describe("BookDetailPage: P1 design B", () => {
     expect(html).toContain('grid grid-cols-[7.5rem_minmax(0,1fr)]');
     expect(html).toContain('<div class="min-w-0 max-md:contents lg:pr-5 lg:pl-[3.125rem]"><div class="max-md:col-start-2 max-md:row-start-1 max-md:self-center"><h1');
     expect(html).toMatch(/<div class="max-md:col-span-2 max-md:row-start-3"><hr class="my-3.5 /);
-    expect(html).toMatch(/<aside aria-label="Çmimi dhe marrja e librit" class="w-full max-md:col-span-2 max-md:row-start-2 md:col-start-2 lg:col-start-3 lg:row-start-1">/);
-    expect(html).toContain('<h2 id="rreth-autorit-titulli" class="text-xl leading-7 font-bold text-foreground md:text-[1.3125rem]">Rreth autorit</h2>');
-    expect(html).toContain('<h2 class="text-xl leading-7 font-bold text-foreground md:text-[1.3125rem]">Vlerësimet</h2>');
+    expect(html).toMatch(/<aside aria-label="Çmimi dhe marrja e librit" class="w-full max-md:col-span-2 max-md:row-start-2 md:col-start-2 lg:sticky lg:top-24 lg:col-start-3 lg:row-start-1">/);
+    expect(html).toContain('<h2 id="rreth-autorit-titulli" class="font-serif text-[1.75rem] leading-tight font-normal text-foreground md:text-[2.125rem]">Rreth autorit</h2>');
+    expect(html).toContain('<h2 class="font-serif text-[1.75rem] leading-tight font-normal text-foreground md:text-[2.125rem]">Vlerësimet</h2>');
   });
 
   it("an ordinary book: the pen name, linked to its page, then (Autor)", async () => {
@@ -694,11 +694,11 @@ describe("BookDetailPage: P1 design B", () => {
   it("the price box: a gold pill main action (patch A, 1a), the sample under the cover, the heart on it, WhatsApp and copy link", async () => {
     const html = await render({ user: { id: "reader" } });
     const box = html.slice(html.indexOf('id="blerja"'), html.indexOf("</aside>"));
-    expect(box).toMatch(/<button type="submit" class="[^"]*rounded-control bg-accent [^"]*text-accent-foreground[^"]*">Blej librin<\/button>/);
+    expect(box).toMatch(/<button type="submit" class="[^"]*rounded-full bg-accent [^"]*text-accent-foreground[^"]*">Blej librin<\/button>/);
     expect(box).not.toContain("Lexo një pjesë");
     expect(box).not.toContain("Ruaje për më vonë");
     const cover = html.slice(html.indexOf('data-cover-column=""'), html.indexOf("max-md:contents"));
-    expect(cover).toMatch(/<button type="button" class="[^"]*rounded-control border border-foreground[^"]*">Lexo një pjesë<\/button>/);
+    expect(cover).toMatch(/<button type="button" class="[^"]*rounded-full border border-foreground[^"]*">Lexo një pjesë<\/button>/);
     expect(cover).toMatch(/<button type="submit" aria-label="Ruaje për më vonë" aria-pressed="false"/);
     expect(cover).toContain('aria-label="Ndajeni librin"');
     // SOCIAL (soc2): logos only -- WhatsApp, Facebook, X, LinkedIn, then

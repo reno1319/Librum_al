@@ -1392,12 +1392,14 @@ export default async function BookDetailPage({
           text | buy box 314px, tops level), two on a tablet (the buy box
           under the text), stacked on phones. One sans font (fs1 a).
           ============================================================ */}
-      <div className="mt-4 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-4 md:mt-3.5 md:grid-cols-[13rem_minmax(0,1fr)] md:items-start md:gap-x-8 md:gap-y-6 lg:grid-cols-[17.875rem_minmax(0,1fr)_19.625rem] lg:gap-x-0">
+      <div className="mt-4 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-4 md:mt-3.5 md:grid-cols-[13rem_minmax(0,1fr)] md:items-start md:gap-x-8 md:gap-y-6 lg:grid-cols-[17.875rem_minmax(0,1fr)_20rem] lg:gap-x-0">
         <div data-cover-column="" className="flex w-full shrink-0 flex-col max-md:col-start-1 max-md:row-start-1 md:row-span-2 lg:row-span-1">
           {/* COVER FLIGHT (2026-12-10): a cover tapped on the last screen
               lands here (cover-flight.tsx). */}
           <CoverFlightLanding bookId={book.id} />
-          <div className="relative w-full">
+          {/* BOOK PAGE REDESIGN (12-23, Version A "buy box"): the cover
+              sits on a cream card. */}
+          <div className="relative w-full md:rounded-[20px] md:bg-surface-hover md:p-7 lg:p-9">
             {coverUrl ? (
               <CoverZoom src={coverUrl} alt={`Ballina e librit ${book.title}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1415,7 +1417,7 @@ export default async function BookDetailPage({
                   width={1600}
                   height={2400}
                   data-book-cover=""
-                  className={`h-auto w-full object-contain rounded-[3px] drop-shadow-[0_2px_8px_rgba(0,0,0,0.18)] ${COVER_MAX_HEIGHT_CLASSES}`}
+                  className={`h-auto w-full object-contain rounded-[3px] drop-shadow-[0_18px_32px_rgba(21,20,18,0.28)] ${COVER_MAX_HEIGHT_CLASSES}`}
                 />
               </CoverZoom>
             ) : (
@@ -1489,13 +1491,13 @@ export default async function BookDetailPage({
             (row 3). Visual order only -- one box, same DOM order. */}
         <div className="min-w-0 max-md:contents lg:pr-5 lg:pl-[3.125rem]">
           <div className="max-md:col-start-2 max-md:row-start-1 max-md:self-center">
-          <h1 className="-mt-1 text-[1.375rem] leading-7 font-normal text-foreground md:-mt-[0.4375rem] md:text-[1.75rem] md:leading-[2.125rem]">
+          <h1 className="-mt-1 font-serif text-[1.75rem] leading-[1.05] font-normal tracking-[-0.02em] text-foreground md:-mt-[0.4375rem] md:text-[2.75rem] lg:text-[3.5rem]">
             {book.title}
           </h1>
           {/* SUBTITLE (Renato 12:40): visually secondary, never joined
               into the h1's own text. Omitted entirely when null. */}
           {book.subtitle && (
-            <p className="mt-0.5 text-base text-muted">{book.subtitle}</p>
+            <p className="mt-2 font-serif text-lg text-muted italic md:text-xl">{book.subtitle}</p>
           )}
           {/* BK3: the book type only, now right under the title. */}
           {bookTypeOf(book) && (
@@ -1650,7 +1652,7 @@ export default async function BookDetailPage({
                 lines={4}
                 growToBottomOf="[data-book-cover]"
                 growMedia="(min-width: 1024px)"
-                className="max-w-[42.5rem] text-sm leading-5 text-foreground"
+                className="max-w-[42.5rem] text-[0.9375rem] leading-7 text-foreground md:text-base"
               >
                 <BookDescriptionView stored={book.description} />
               </ExpandableText>
@@ -1735,12 +1737,12 @@ export default async function BookDetailPage({
             show, and every form and action, are exactly as before.
             PREVIEW-READER-1: id="blerja" is where the sample's end page
             button takes the reader. */}
-        <aside aria-label="Çmimi dhe marrja e librit" className="w-full max-md:col-span-2 max-md:row-start-2 md:col-start-2 lg:col-start-3 lg:row-start-1">
-          <div id="blerja" className="flex scroll-mt-24 flex-col gap-2.5 rounded-[8px] border border-border px-[1.125rem] pt-4 pb-[1.125rem]">
+        <aside aria-label="Çmimi dhe marrja e librit" className="w-full max-md:col-span-2 max-md:row-start-2 md:col-start-2 lg:sticky lg:top-24 lg:col-start-3 lg:row-start-1">
+          <div id="blerja" className="flex scroll-mt-24 flex-col gap-3 rounded-[20px] border border-border bg-surface px-6 pt-6 pb-6 shadow-[0_10px_30px_rgba(21,20,18,0.06)]">
             {sale ? (
               <SalePriceBox sale={sale} />
             ) : (
-              <span className="text-[1.75rem] leading-none font-semibold text-foreground">{formattedPrice}</span>
+              <span className="font-serif text-[2.5rem] leading-none font-normal text-foreground">{formattedPrice}</span>
             )}
             {showPreorderPanel ? (
               <PreorderPanel
@@ -1816,7 +1818,7 @@ export default async function BookDetailPage({
               each a link to its page, with what it saves (only when the
               saving can be stated honestly, as on the bundle page). */}
           {bundles.length > 0 && (
-            <section data-bundle-box="" aria-labelledby="ne-pakete" className="mt-3.5 rounded-[8px] border border-border px-[1.125rem] py-3.5">
+            <section data-bundle-box="" aria-labelledby="ne-pakete" className="mt-4 rounded-[20px] bg-reader-tint px-6 py-5">
               <h2 id="ne-pakete" className="text-sm font-bold text-foreground">Edhe në paketë</h2>
               <ul className="mt-2 flex flex-col gap-3">
                 {bundles.map((bundle) => {
@@ -2544,7 +2546,8 @@ export default async function BookDetailPage({
 // inside sentences underlined at rest (C1).
 // DR1 fix 4: the serif section heading, as the dashboard h2.
 // fs1 a (Amazon sizes): headings 21px bold, one sans font.
-const SECTION_HEADING = "text-xl leading-7 font-bold text-foreground md:text-[1.3125rem]";
+// BOOK PAGE REDESIGN (12-23, Version A): serif section titles, more air.
+const SECTION_HEADING = "font-serif text-[1.75rem] leading-tight font-normal text-foreground md:text-[2.125rem]";
 const ADD_BOTH_BTN =
   "focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-control bg-accent px-5 text-[0.9375rem] font-semibold text-accent-foreground md:min-h-8 md:w-auto md:text-sm";
 
@@ -2606,7 +2609,7 @@ function TogetherItem({
     </div>
   );
 }
-const PAGE_SECTION_CLASSES = "mt-9 border-t border-border pt-5";
+const PAGE_SECTION_CLASSES = "mt-14 border-t border-border pt-10 md:mt-16";
 // Item 11 heading (bp16 a, Renato 11-28): today's honest heading
 // until patch 5 brings real "readers also bought" data.
 const DETAIL_LINK_CLASSES =
@@ -2712,13 +2715,13 @@ async function unfollowAuthorFromBook(penNameId: string, bookId: string) {
 // fs1 a (Amazon sizes): box buttons 32px tall on a computer, 44px on
 // phones.
 const PRIMARY_ACTION_CLASSES =
-  "focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-control bg-accent px-4 py-1.5 text-center text-[0.9375rem] font-medium text-accent-foreground transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50 md:min-h-8 md:text-sm";
+  "focus-ring inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent px-5 py-2 text-center text-[0.9375rem] font-semibold text-accent-foreground transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50";
 const SECONDARY_ACTION_CLASSES =
-  "focus-ring inline-flex min-h-11 w-full items-center justify-center rounded-control border border-foreground bg-surface px-3 py-1.5 text-center text-[0.9375rem] font-medium text-foreground transition-colors hover:bg-surface-hover md:min-h-8 md:text-sm";
+  "focus-ring inline-flex min-h-12 w-full items-center justify-center rounded-full border border-foreground bg-surface px-5 py-2 text-center text-[0.9375rem] font-semibold text-foreground transition-colors hover:bg-surface-hover";
 // Item 28: the sample button under the cover (175px on a computer,
 // full width on phones).
 const UNDER_COVER_SAMPLE_CLASSES =
-  "focus-ring inline-flex min-h-11 w-full items-center justify-center whitespace-nowrap rounded-control border border-foreground bg-surface px-1.5 text-center text-[0.8125rem] font-medium text-foreground transition-colors hover:bg-surface-hover md:min-h-8 md:w-[10.9375rem] md:text-sm";
+  "focus-ring inline-flex min-h-11 w-full items-center justify-center whitespace-nowrap rounded-full border border-foreground bg-surface px-4 text-center text-sm font-semibold text-foreground transition-colors hover:bg-surface-hover";
 // Item 29: the round share / heart buttons on the cover.
 // P1 audit note 1: on phones the 30px circle gets an invisible 44px tap
 // area around it (nothing changes on screen).
@@ -2734,13 +2737,13 @@ const FOLLOW_SMALL_CLASSES =
   "focus-ring inline-flex min-h-11 items-center justify-center rounded-control border border-foreground bg-surface px-3.5 text-[0.8125rem] font-medium text-foreground transition-colors hover:bg-surface-hover";
 // DR1 fix 3 (Q2 a): dark green fill, still unlike the outlined "Po e ndiqni".
 const FOLLOW_PILL_CLASSES =
-  "focus-ring inline-flex items-center justify-center rounded-control bg-primary px-5 py-1.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover";
+  "focus-ring inline-flex items-center justify-center rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover";
 const FOLLOWING_PILL_CLASSES =
-  "focus-ring inline-flex items-center justify-center rounded-control border border-primary px-4 py-1.5 text-sm font-semibold text-primary transition-colors hover:bg-surface-hover";
+  "focus-ring inline-flex items-center justify-center rounded-full border border-primary px-5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-surface-hover";
 // P3 (design r7): the outlined pills in the reviews block, 32px tall
 // (44px on phones), like the box's buttons.
 const REVIEW_PILL_CLASSES =
-  "focus-ring inline-flex min-h-11 items-center justify-center rounded-control border border-foreground bg-surface px-4 text-sm font-medium text-foreground transition-colors hover:bg-surface-hover md:min-h-8";
+  "focus-ring inline-flex min-h-11 items-center justify-center rounded-full border border-foreground bg-surface px-5 text-sm font-semibold text-foreground transition-colors hover:bg-surface-hover";
 const STATUS_PILL_CLASSES = "rounded-[8px] bg-surface-hover px-3 py-2.5 text-center text-sm font-medium";
 const PREORDER_BADGE_CLASSES =
   "inline-block rounded-[3px] border border-accent bg-accent-tint px-2.5 py-1 text-sm font-semibold text-[#9a2a16]";
