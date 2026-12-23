@@ -1738,7 +1738,7 @@ export default async function BookDetailPage({
             PREVIEW-READER-1: id="blerja" is where the sample's end page
             button takes the reader. */}
         <aside aria-label="Çmimi dhe marrja e librit" className="w-full max-md:col-span-2 max-md:row-start-2 md:col-start-2 lg:sticky lg:top-24 lg:col-start-3 lg:row-start-1">
-          <div id="blerja" className="flex scroll-mt-24 flex-col gap-3 rounded-[20px] border border-border bg-surface px-6 pt-6 pb-6 shadow-[0_10px_30px_rgba(21,20,18,0.06)]">
+          <div id="blerja" className="lb-rise flex scroll-mt-24 flex-col gap-3 rounded-[20px] border border-border bg-surface px-6 pt-6 pb-6 shadow-[0_10px_30px_rgba(21,20,18,0.06)]">
             {sale ? (
               <SalePriceBox sale={sale} />
             ) : (
@@ -2609,7 +2609,8 @@ function TogetherItem({
     </div>
   );
 }
-const PAGE_SECTION_CLASSES = "mt-14 border-t border-border pt-10 md:mt-16";
+// lb-rise: each section rises in once as the page arrives.
+const PAGE_SECTION_CLASSES = "lb-rise mt-14 border-t border-border pt-10 md:mt-16";
 // Item 11 heading (bp16 a, Renato 11-28): today's honest heading
 // until patch 5 brings real "readers also bought" data.
 const DETAIL_LINK_CLASSES =
