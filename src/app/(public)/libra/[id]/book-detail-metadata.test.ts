@@ -27,14 +27,14 @@ describe("Book Detail: Subtitle near the Title", () => {
     expect(heroBlock).not.toContain("${book.subtitle}");
   });
 
-  // Amazon page (fs1 a, 11-28): one sans font, so the subtitle is a plain
-  // muted line -- still visually secondary: muted and smaller, never the
+  // Book page redesign (12-23, Version A): the subtitle is a muted serif
+  // italic line -- still visually secondary: muted and smaller, never the
   // h1's own display size.
   it("is visually secondary (muted, smaller, not the h1's own treatment)", () => {
     const subtitleLine = source.match(/\{book\.subtitle && \([\s\S]*?\)\)?\}/)![0];
     expect(subtitleLine).toContain("text-muted");
-    expect(subtitleLine).toContain("text-base");
-    expect(subtitleLine).not.toContain("font-serif");
+    expect(subtitleLine).toContain("text-lg");
+    expect(subtitleLine).toContain("italic");
     expect(subtitleLine).not.toContain("text-primary");
     expect(subtitleLine).not.toMatch(/text-(4xl|5xl)|font-(semibold|bold)/);
   });
