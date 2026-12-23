@@ -28,12 +28,15 @@ export function StoreBookCard({
   authorName,
   rating,
   action,
+  roundAdd = false,
 }: {
   book: Pick<Book, "id" | "title" | "price_all" | "sale_price_all" | "sale_ends_on" | "pen_name_id" | "original_author" | "is_adult">;
   coverUrl: string | null;
   authorName: string | null;
   rating: RatingSummary | null;
   action: StoreCardAction;
+  // LIBRARIA REDESIGN (12-23): Libraria draws "Shto" as a round "+".
+  roundAdd?: boolean;
 }) {
   const href = `/libra/${book.id}`;
   return (
@@ -84,26 +87,46 @@ export function StoreBookCard({
         <span className={`text-sm font-bold ${book.price_all === 0 ? "text-[#2f6b4f]" : "text-foreground"}`}>
           <CardPrice book={book} stacked />
         </span>
-        <CardButton bookId={book.id} title={book.title} action={action} />
+        <CardButton bookId={book.id} title={book.title} action={action} roundAdd={roundAdd} />
       </div>
     </div>
   );
 }
 
-export function CardButton({ bookId, title, action }: { bookId: string; title: string; action: StoreCardAction }) {
+const ROUND_ADD =
+  "focus-ring grid size-8 shrink-0 place-items-center rounded-full border border-primary bg-surface text-primary transition-colors hover:bg-primary hover:text-primary-foreground";
+const PLUS = (
+  <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5">
+    <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+  </svg>
+);
+
+export function CardButton({
+  bookId,
+  title,
+  action,
+  roundAdd = false,
+}: {
+  bookId: string;
+  title: string;
+  action: StoreCardAction;
+  roundAdd?: boolean;
+}) {
+  const addClass = roundAdd ? ROUND_ADD : SMALL_BUTTON;
+  const addLabel = roundAdd ? PLUS : "Shto";
   switch (action) {
     case "add":
       return (
         <form action={addToCartFromLibraria.bind(null, bookId)}>
-          <button type="submit" aria-label={`Shto në shportë: ${title}`} className={SMALL_BUTTON}>
-            Shto
+          <button type="submit" aria-label={`Shto në shportë: ${title}`} className={addClass}>
+            {addLabel}
           </button>
         </form>
       );
     case "login":
       return (
-        <Link href="/login?next=/librari" aria-label={`Shto në shportë: ${title}`} className={SMALL_BUTTON}>
-          Shto
+        <Link href="/login?next=/librari" aria-label={`Shto në shportë: ${title}`} className={addClass}>
+          {addLabel}
         </Link>
       );
     case "in-cart":

@@ -234,13 +234,13 @@ describe("BookstorePage: LR1 shop front", () => {
     expect(titles(section(html, "Më të rinjtë në Librum"))).toEqual(
       ["Book 10", "Book 09", "Book 08", "Book 07", "Book 06", "Book 05", "Book 04", "Book 03", "Book 02", "Book 01"],
     );
-    for (const gone of ["Filtrat", "Renditja", "Zhanri", "Klasikët shqiptarë", "Jeni autor?", "Filloni të publikoni", "Të gjithë librat", "Hiq të gjitha"]) {
+    for (const gone of ["Filtrat", "Renditja", "Zhanri", "Klasikët shqiptarë", "Filloni të publikoni", "Të gjithë librat", "Hiq të gjitha"]) {
       expect(html, gone).not.toContain(gone);
     }
     expect(html).not.toContain("›</a>");
   });
 
-  it("category buttons: Të gjitha kategoritë selected, the first four categories with books in A–Zh order, then the box", async () => {
+  it("category buttons: Më të rinjtë selected, the first four categories with books in A–Zh order, then the box", async () => {
     bookRows = [
       ...BOOKS,
       book(11, 199, ["Romancë"]),
@@ -249,12 +249,13 @@ describe("BookstorePage: LR1 shop front", () => {
     ];
     const html = await render();
     const shelf = section(html, "Më të rinjtë në Librum");
-    expect(shelf).toMatch(linkRe("/librari", "Të gjitha kategoritë", 'aria-current="true"'));
+    expect(shelf).toMatch(linkRe("/librari", "Më të rinjtë", 'aria-current="true"'));
     const buttons = [...shelf.slice(0, shelf.indexOf("<details")).matchAll(/href="\/librari\?genre=([^"]*)"/g)].map((m) =>
       decodeURIComponent(m[1].replace(/\+/g, " ")).replace(/&amp;/g, "&"),
     );
     expect(buttons).toEqual(["Biografi & kujtime", "Filozofi", "Histori", "Horror"]);
-    expect(shelf).toContain("Më shumë kategori");
+    expect(shelf).toContain('Më shumë <span aria-hidden="true" class="text-[0.625rem]">▾</span></summary>');
+    expect(shelf).toContain('aria-label="Të gjitha kategoritë"');
   });
 
   // LR1 patch 2 (lb5 a, lr2-3 a, lr2-4 b, lr2-5 b).
@@ -281,15 +282,19 @@ describe("BookstorePage: LR1 shop front", () => {
     expect(buttonsOf(await render())).toEqual(["Filozofi", "Histori", "Letërsi artistike"]);
   });
 
-  it("Libra që i gjeni vetëm në Librum: the newest ticked books after Më të rinjtë, hidden without any", async () => {
-    expect(await render()).not.toContain("Libra që i gjeni vetëm në Librum");
+  it("Vetëm në Librum: the newest four ticked books after Më të rinjtë, in a plain grid with no link, hidden without any", async () => {
+    expect(await render()).not.toContain("Vetëm në Librum");
     bookRows = BOOKS.map((b) =>
       ["book-01", "book-03", "book-05", "book-06", "book-07", "book-09"].includes(String(b.id)) ? { ...b, only_on_librum: true } : b,
     );
     const html = await render();
-    expect(titles(section(html, "Libra që i gjeni vetëm në Librum"))).toEqual(["Book 09", "Book 07", "Book 06", "Book 05", "Book 03", "Book 01"]);
-    expect(html.indexOf("Më të rinjtë në Librum")).toBeLessThan(html.indexOf("Libra që i gjeni vetëm në Librum"));
-    expect(html.indexOf("Libra që i gjeni vetëm në Librum")).toBeLessThan(html.indexOf("Libra jo-artistikë"));
+    const only = section(html, "Vetëm në Librum");
+    expect(titles(only)).toEqual(["Book 09", "Book 07", "Book 06", "Book 05"]);
+    expect(only).toMatch(/<ul aria-label="Vetëm në Librum" class="[^"]*grid[^"]*">/);
+    expect(only).not.toContain("rafti=");
+    expect(only).not.toContain("Shiko të gjithë");
+    expect(html.indexOf("Më të rinjtë në Librum")).toBeLessThan(html.indexOf(">Vetëm në Librum</h2>"));
+    expect(html.indexOf(">Vetëm në Librum</h2>")).toBeLessThan(html.indexOf("Libra jo-artistikë"));
   });
 
   it("the Më shumë kategori box lists every category as a plain link to its results, with a close button", async () => {
@@ -310,27 +315,31 @@ describe("BookstorePage: LR1 shop front", () => {
     expect(await render()).not.toContain("Libra jo-artistikë");
   });
 
-  it("a visitor sees Bota e leximit ju pret with the reader sign-up; a signed-in reader does not", async () => {
+  it("a visitor sees Bota e leximit ju pret with Krijo llogari and Jeni autor?; a signed-in reader does not", async () => {
     const html = await render();
     const invite = section(html, "Bota e leximit ju pret");
     expect(invite).toContain(
-      "Krijoni një llogari falas në Librum dhe regjistrohuni për të marrë emailet tona. Mësoni më shumë për librat e\n        rinj, ofertat dhe merrni sugjerime leximi nga ekipi ynë.".replace(/\n\s+/g, " "),
+      "Krijoni një llogari falas dhe lexoni kudo – në telefon, tablet ose kompjuter.",
     );
-    expect(invite).toMatch(linkRe("/signup", "Regjistrohu"));
+    expect(invite).toMatch(linkRe("/signup", "Krijo llogari"));
+    expect(invite).toMatch(linkRe("/si-funksionon", "Jeni autor?"));
+    expect(invite).not.toContain("Regjistrohu");
+    expect(invite).not.toContain("<svg");
     signedInUser = { id: "reader-1" };
     expect(await render()).not.toContain("Bota e leximit ju pret");
   });
 
-  it("card buttons for a visitor: Shto through log in, Merre falas and Shiko librin to the book page", async () => {
+  it("card buttons for a visitor: a round + Shto through log in, Merre falas and Shiko librin to the book page", async () => {
     const html = await render();
     const shelf = section(html, "Më të rinjtë në Librum");
-    expect(shelf).toMatch(linkRe("/login?next=/librari", "Shto"));
+    expect(shelf).toMatch(/<a aria-label="Shto në shportë: Book 10"[^>]*href="\/login\?next=\/librari"><svg aria-hidden="true"/);
+    expect(shelf).not.toContain(">Shto<");
     expect(shelf).toMatch(linkRe("/libra/book-09", "Merre falas"));
     expect(shelf).toMatch(linkRe("/libra/book-08", "Shiko librin"));
     expect(shelf).not.toContain("<form");
   });
 
-  it("card buttons for a signed-in reader: a Shto form, and Në shportë for a book already in the cart (gift rows don't count)", async () => {
+  it("card buttons for a signed-in reader: a round + Shto form, and Në shportë for a book already in the cart (gift rows don't count)", async () => {
     signedInUser = { id: "reader-1" };
     cartRows = [
       { reader_id: "reader-1", book_id: "book-10", gift_email: null },
@@ -340,7 +349,7 @@ describe("BookstorePage: LR1 shop front", () => {
     const card10 = shelf.slice(shelf.indexOf(">Book 10<"), shelf.indexOf(">Book 09<"));
     expect(card10).toMatch(linkRe("/shporta", "Në shportë"));
     const card07 = shelf.slice(shelf.indexOf(">Book 07<"), shelf.indexOf(">Book 06<"));
-    expect(card07).toMatch(/<form[\s\S]*<button type="submit"[^>]*>Shto<\/button>/);
+    expect(card07).toMatch(/<form[\s\S]*<button type="submit" aria-label="Shto në shportë: Book 07"[^>]*><svg aria-hidden="true"/);
   });
 
   it("lr1-12 a: a book the reader owns and the author's own book show Shiko librin; a refunded purchase shows Shto again", async () => {
@@ -355,11 +364,11 @@ describe("BookstorePage: LR1 shop front", () => {
     const shelf = section(await render(), "Më të rinjtë në Librum");
     const card = (a: string, b: string) => shelf.slice(shelf.indexOf(`>${a}<`), shelf.indexOf(`>${b}<`));
     expect(card("Book 10", "Book 09")).toMatch(linkRe("/libra/book-10", "Shiko librin"));
-    expect(card("Book 10", "Book 09")).not.toContain(">Shto<");
+    expect(card("Book 10", "Book 09")).not.toContain("Shto në shportë");
     expect(card("Book 09", "Book 08")).toMatch(linkRe("/libra/book-09", "Shiko librin"));
     expect(card("Book 09", "Book 08")).not.toContain("Merre falas");
     expect(card("Book 07", "Book 06")).toMatch(linkRe("/libra/book-07", "Shiko librin"));
-    expect(card("Book 06", "Libra jo-artistikë")).toMatch(/<button type="submit"[^>]*>Shto<\/button>/);
+    expect(card("Book 06", "Libra jo-artistikë")).toMatch(/<button type="submit" aria-label="Shto në shportë: Book 06"[^>]*><svg aria-hidden="true"/);
     expect(rpcCalls.filter((c) => c.name === "user_owns_book").map((c) => c.args.target_book_id).sort()).toEqual(["book-06", "book-09", "book-10"]);
   });
 
@@ -413,28 +422,31 @@ describe("BookstorePage: LR1 shop front", () => {
   );
   const TILE = "Shiko të gjithë listën";
 
-  it("sl-1 a: a shelf with more than 14 books shows the newest 14, then the tile to its own list", async () => {
+  it("sl-1 a: a shelf with more than 14 books shows the newest 14, then a link under the tabs to its own list", async () => {
     bookRows = MANY;
     const html = await render();
     const newest = section(html, "Më të rinjtë në Librum");
     expect(titles(newest)).toEqual(Array.from({ length: 14 }, (_, i) => `Book ${String(20 - i).padStart(2, "0")}`));
-    expect(newest).toMatch(linkRe("/librari?rafti=te-rinjte", '<span class="underline decoration-2 underline-offset-4">' + TILE));
-    expect(newest.indexOf("Book 07")).toBeLessThan(newest.indexOf(TILE));
-    expect(section(html, "Libra që i gjeni vetëm në Librum")).toContain('href="/librari?rafti=vetem-ne-librum"');
-    // sl-3 a: 10 non-fiction books slide too, so the tile follows them.
+    expect(newest).toMatch(linkRe("/librari?rafti=te-rinjte", TILE + " →"));
+    expect(newest.indexOf("</ul>")).toBeLessThan(newest.indexOf(TILE));
+    expect(section(html, "Vetëm në Librum")).not.toContain('href="/librari?rafti=vetem-ne-librum"');
+    // The Jo-artistikë header links to its own list; no tile in the row.
     const nonFiction = section(html, "Libra jo-artistikë");
     expect(titles(nonFiction)).toHaveLength(10);
-    expect(nonFiction).toMatch(linkRe("/librari?rafti=jo-artistike", '<span class="underline decoration-2 underline-offset-4">' + TILE));
+    expect(nonFiction).toMatch(linkRe("/librari?rafti=jo-artistike", "Shiko të gjithë →"));
+    expect(nonFiction.indexOf("Shiko të gjithë →")).toBeLessThan(nonFiction.indexOf("<ul"));
+    expect(nonFiction).not.toContain(TILE);
   });
 
-  it("sl-3 a: the tile shows whenever the row can slide (6 books or more), never for 5 or fewer", async () => {
-    bookRows = MANY.slice(0, 5);
-    expect(section(await render(), "Më të rinjtë në Librum")).not.toContain(TILE);
-    bookRows = MANY.slice(0, 6);
-    const six = section(await render(), "Më të rinjtë në Librum");
-    expect(titles(six)).toHaveLength(6);
-    expect(six).toContain(TILE);
-    expect(six.indexOf("Book 01")).toBeLessThan(six.indexOf(TILE));
+  it("sl-3 a: the newest shelf always has one Shiko të gjithë listën link, after the row, whatever its size", async () => {
+    for (const n of [5, 6]) {
+      bookRows = MANY.slice(0, n);
+      const shelf = section(await render(), "Më të rinjtë në Librum");
+      expect(titles(shelf)).toHaveLength(n);
+      expect(shelf.split(TILE)).toHaveLength(2);
+      expect(shelf).toMatch(linkRe("/librari?rafti=te-rinjte", TILE + " →"));
+      expect(shelf.indexOf("Book 01")).toBeLessThan(shelf.indexOf(TILE));
+    }
   });
 
   // sl-2 b (swap in place), sl-4 a, sl-5 a, sl-6 a, sl-7 a: every
@@ -464,7 +476,7 @@ describe("BookstorePage: LR1 shop front", () => {
     }));
   }
 
-  it("sl-2 b: each button carries its category's newest books (14 at most), with the tile to that category's page", async () => {
+  it("sl-2 b: each button carries its category's newest books (14 at most), with no per-row tile", async () => {
     bookRows = MANY;
     categoryRows = [
       { position: 1, category: "Histori" },
@@ -472,16 +484,16 @@ describe("BookstorePage: LR1 shop front", () => {
     ];
     const tabs = await categoryTabs();
     expect(tabs.map((t) => [t.label, t.href])).toEqual([
-      ["Të gjitha kategoritë", "/librari"],
+      ["Më të rinjtë", "/librari"],
       ["Histori", "/librari?genre=Histori"],
       ["Poezi", "/librari?genre=Poezi"],
     ]);
-    // All: the shelf's own list.
+    // All: the newest 14; the list link sits under the tabs, not in the row.
     expect(titles(tabs[0].html)).toHaveLength(14);
-    expect(tabs[0].html).toContain('href="/librari?rafti=te-rinjte"');
-    // Histori: its 10 books, newest first, then the tile to Histori's page (sl-5 a).
+    expect(tabs[0].html).not.toContain(TILE);
+    // Histori: its 10 books, newest first, with no tile.
     expect(titles(tabs[1].html)).toEqual(["Book 20", "Book 18", "Book 16", "Book 14", "Book 12", "Book 10", "Book 08", "Book 06", "Book 04", "Book 02"]);
-    expect(tabs[1].html).toMatch(linkRe("/librari?genre=Histori", '<span class="underline decoration-2 underline-offset-4">' + TILE));
+    expect(tabs[1].html).not.toContain(TILE);
     expect(tabs[1].html).toContain('aria-label="Më të rinjtë në Librum: Histori"');
     // sl-7 a: a chosen category with no books says so, with no tile.
     expect(titles(tabs[2].html)).toEqual([]);
@@ -513,9 +525,10 @@ describe("BookstorePage: LR1 shop front", () => {
     expect(tabs[1].html).toContain("4,5 nga 5 yje, 2 vlerësime");
   });
 
-  it("sl-6 a: the Më shumë kategori box still links every category to its page", async () => {
+  it("sl-6 a: the Më shumë box still links every category to its page", async () => {
     const html = await render();
-    const box = html.slice(html.indexOf("Më shumë kategori"), html.indexOf("</details>"));
+    const box = html.slice(html.indexOf("<details"), html.indexOf("</details>"));
+    expect(box).toContain("Më shumë <span");
     expect(box).toContain('href="/librari?genre=Horror"');
   });
 
@@ -603,7 +616,7 @@ describe("BookstorePage: LR1 shop front", () => {
     expect(html.indexOf(">Libraria<")).toBeLessThan(html.indexOf('class="page-container pb-10 md:pb-12"'));
   });
 
-  it("the banner: the view's slides in order, each with the book's own title, author, cover and link (lr3-1 a)", async () => {
+  it("the banner: the view's slides in order as solid cards, each with the book's own title, author, price pill and link, no uploaded picture (lr3-1 a)", async () => {
     slideRows = [
       slideRow(1, "book-03", { tag: "Ofertë e javës", phone_image_path: PIC(7) }),
       slideRow(2, "book-08"),
@@ -619,9 +632,10 @@ describe("BookstorePage: LR1 shop front", () => {
     expect(html).toContain(">Book 03</p>");
     expect(html).toContain("nga An Author");
     expect(html).toContain(">Ofertë e javës</span>");
-    expect(html).toContain(`srcSet="https://cdn.example/libraria/${PIC(7)}"`);
-    expect(html).toContain(`src="https://cdn.example/libraria/${PIC(1)}"`);
-    expect(html).toContain("Shiko librin");
+    expect(html).not.toContain("<picture");
+    expect(html).not.toContain("srcSet");
+    expect(html).not.toContain("cdn.example/libraria/");
+    expect(html).toContain("Bleje · 199");
     // Two slides: arrows and dots.
     expect(html).toContain('aria-label="Slajdi tjetër"');
     expect(html).toContain('aria-label="Shko te slajdi 2"');
@@ -635,63 +649,62 @@ describe("BookstorePage: LR1 shop front", () => {
     expect(await render()).not.toContain("Çfarë po lexojmë");
   });
 
-  it("the newest pick shows after Libra që i gjeni vetëm në Librum and before Libra jo-artistikë (lr4-1 a)", async () => {
+  it("the newest pick shows after Vetëm në Librum and before Libra jo-artistikë, as a compact card (lr4-1 a)", async () => {
     bookRows = BOOKS.map((b) => (b.id === "book-05" ? { ...b, only_on_librum: true } : b));
     pickRows = [pickRow(1, "book-03"), pickRow(3, "book-06", { badge: null, quote_from: "author" })];
     reviewRows = [{ book_id: "book-06", rating: 4 }, { book_id: "book-06", rating: 5 }];
     const html = await render();
     const pick = section(html, "Çfarë po lexojmë");
-    expect(html.indexOf("Libra që i gjeni vetëm në Librum")).toBeLessThan(html.indexOf("Çfarë po lexojmë"));
+    expect(html.indexOf(">Vetëm në Librum</h2>")).toBeLessThan(html.indexOf("Çfarë po lexojmë"));
     expect(html.indexOf("Çfarë po lexojmë")).toBeLessThan(html.indexOf("Libra jo-artistikë"));
     // pick-3 is the newest; pick-1 is a past pick.
-    expect(pick).toContain("Pick note 3.");
-    expect(pick).not.toContain("Pick note 1.");
-    expect(pick).toContain("Pick quote 3.");
-    expect(pick).toContain("autori i librit");
-    expect(pick).not.toContain("Zgjedhja e Librum");
+    expect(pick).toContain("“Pick quote 3.”");
+    expect(pick).not.toContain("Pick quote 1.");
     expect(pick).toMatch(linkRe("/libra/book-06", "Book 06"));
-    expect(pick).toContain("(Autor)");
-    expect(pick).toContain("4,5 nga 5 yje, 2 vlerësime");
-    expect(pick).toContain("199 lekë");
-    expect(pick).toMatch(linkRe("/login?next=/librari", "Shto"));
-    expect(pick).toMatch(linkRe("/librari/cfare-po-lexojme", "Më shumë ›"));
+    expect(pick).toContain(">An Author</p>");
+    expect(pick).toMatch(linkRe("/librari/cfare-po-lexojme", "Të gjitha zgjedhjet ›"));
+    // Gone by design: note, attribution, (Autor), stars, price, card button, Më shumë.
+    for (const gone of ["Pick note 3.", "autori i librit", "(Autor)", "yje", "199 lekë", "Shto në shportë", "Më shumë ›"]) {
+      expect(pick, gone).not.toContain(gone);
+    }
   });
 
-  it("a pick quoted from the book: badge, nga <title>; with only one pick there is no Më shumë", async () => {
+  it("a pick quoted from the book: no badge, no nga <title>; even with only one pick, Të gjitha zgjedhjet shows", async () => {
     pickRows = [pickRow(1, "book-03")];
     const pick = section(await render(), "Çfarë po lexojmë");
-    expect(pick).toContain(">Zgjedhja e Librum</span>");
-    expect(pick).toContain("nga <i>Book 03</i>");
+    expect(pick).not.toContain("Zgjedhja e Librum");
+    expect(pick).not.toContain("nga <i>Book 03</i>");
     expect(pick).not.toContain("Më shumë");
+    expect(pick).toMatch(linkRe("/librari/cfare-po-lexojme", "Të gjitha zgjedhjet ›"));
   });
 
-  it("an 18+ pick shows no 18+ tag (lr4-5 b); a free pick says Merre falas, a pre-order Shiko librin", async () => {
+  it("an 18+ pick shows no 18+ tag (lr4-5 b); free and pre-order picks show no card button", async () => {
     bookRows = BOOKS.map((b) => (b.id === "book-03" ? { ...b, is_adult: true } : b));
     pickRows = [pickRow(1, "book-03")];
     expect(section(await render(), "Çfarë po lexojmë")).not.toContain("18+");
     pickRows = [pickRow(1, "book-09")];
-    expect(section(await render(), "Çfarë po lexojmë")).toMatch(linkRe("/libra/book-09", "Merre falas"));
+    expect(section(await render(), "Çfarë po lexojmë")).not.toContain("Merre falas");
     pickRows = [pickRow(1, "book-08")];
-    expect(section(await render(), "Çfarë po lexojmë")).toMatch(linkRe("/libra/book-08", "Shiko librin"));
+    expect(section(await render(), "Çfarë po lexojmë")).not.toContain("Shiko librin");
   });
 
   it("a pick whose book the shop can't read is skipped; the next one shows (lr4-3 a)", async () => {
     pickRows = [pickRow(2, "book-missing"), pickRow(1, "book-03")];
     const pick = section(await render(), "Çfarë po lexojmë");
-    expect(pick).toContain("Pick note 1.");
-    expect(pick).not.toContain("Pick note 2.");
+    expect(pick).toContain("Pick quote 1.");
+    expect(pick).not.toContain("Pick quote 2.");
   });
 
-  it("a signed-in reader: Shto is a form, Në shportë once in the cart, Shiko librin for an owned book", async () => {
+  it("a signed-in reader: the pick card has no Shto, Në shportë or Shiko librin button in any state", async () => {
     signedInUser = { id: "reader-1" };
     pickRows = [pickRow(1, "book-03")];
-    expect(section(await render(), "Çfarë po lexojmë")).toContain('aria-label="Shto në shportë: Book 03"');
+    expect(section(await render(), "Çfarë po lexojmë")).not.toContain("Shto në shportë");
     cartRows = [{ reader_id: "reader-1", book_id: "book-03", gift_email: null }];
-    expect(section(await render(), "Çfarë po lexojmë")).toMatch(linkRe("/shporta", "Në shportë"));
+    expect(section(await render(), "Çfarë po lexojmë")).not.toContain("Në shportë");
     cartRows = [];
     purchaseRows = [{ reader_id: "reader-1", book_id: "book-03" }];
     ownedIds = ["book-03"];
-    expect(section(await render(), "Çfarë po lexojmë")).toMatch(linkRe("/libra/book-03", "Shiko librin"));
+    expect(section(await render(), "Çfarë po lexojmë")).not.toContain("Shiko librin");
   });
 
   it("one slide: no arrows and no dots", async () => {

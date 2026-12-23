@@ -116,32 +116,19 @@ export function LibrariaPickBox({ pick, headingLevel = 3 }: { pick: PickBoxData;
   );
 }
 
-// LIBRARIA REDESIGN (12-22, "Version B"): the same pick as a narrow cream
-// card, for the column beside "Libra që i gjeni vetëm në Librum": the
-// quote on top, then the cover with the title, author, stars, note,
-// price and the card's own button.
-export function LibrariaPickCard({ pick }: { pick: PickBoxData }) {
+// LIBRARIA REDESIGN (12-23, "Version B" as drawn): the pick as a narrow
+// cream card beside "Vetëm në Librum": the quote on top, the cover, title
+// and author at the bottom, and a link to every pick.
+export function LibrariaPickCard({ pick, allHref }: { pick: PickBoxData; allHref: string }) {
   const { book, coverUrl, authorName } = pick;
   const href = `/libra/${book.id}`;
   return (
-    <article className="flex h-full flex-col gap-6">
-      <figure>
-        <blockquote className="font-serif text-[1.5rem] leading-snug text-foreground italic sm:text-[1.625rem]">
-          “{pick.quote}”
-        </blockquote>
-        <figcaption className="mt-2 text-sm text-muted">
-          — {pick.quoteFrom === "book" ? (
-            <>
-              nga <i>{book.title}</i>
-            </>
-          ) : (
-            "autori i librit"
-          )}
-        </figcaption>
-      </figure>
-      <p className="text-[0.9375rem] leading-relaxed text-foreground">{pick.note}</p>
-      <div className="mt-auto flex items-start gap-4">
-        <Link href={href} tabIndex={-1} aria-hidden="true" className="block w-20 shrink-0">
+    <article className="flex h-full flex-col justify-between gap-10">
+      <blockquote className="font-serif text-[1.5rem] leading-snug text-foreground italic sm:text-[1.625rem]">
+        “{pick.quote}”
+      </blockquote>
+      <div className="flex items-end gap-4">
+        <Link href={href} tabIndex={-1} aria-hidden="true" className="block w-[4.5rem] shrink-0">
           {coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -159,40 +146,19 @@ export function LibrariaPickCard({ pick }: { pick: PickBoxData }) {
             />
           )}
         </Link>
-        <div className="flex min-w-0 flex-col gap-1">
-          {pick.badge && (
-            <span className="w-fit rounded-[3px] bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-              {pick.badge}
-            </span>
-          )}
-          <h3 className="font-serif text-[1.25rem] leading-tight font-normal text-foreground">
+        <div className="flex min-w-0 flex-col gap-0.5 pb-1">
+          <h3 className="font-serif text-[1.0625rem] leading-tight font-normal text-foreground">
             <Link href={href} className="focus-ring rounded-sm hover:underline">
               {book.title}
             </Link>
           </h3>
-          {authorName && (
-            <p className="text-[0.8125rem] text-muted">
-              nga{" "}
-              {book.pen_name_id && !resolveOriginalAuthor(book) ? (
-                <Link
-                  href={authorPagePath(book.pen_name_id)}
-                  className="focus-ring rounded-sm underline underline-offset-2 hover:decoration-2"
-                >
-                  {authorName}
-                </Link>
-              ) : (
-                authorName
-              )}{" "}
-              (Autor)
-            </p>
-          )}
-          {pick.rating && <Stars rating={pick.rating} />}
-          <div className="mt-1 flex flex-wrap items-center gap-3">
-            <span className={`font-bold ${book.price_all === 0 ? "text-[#2f6b4f]" : "text-foreground"}`}>
-              <CardPrice book={book} />
-            </span>
-            <CardButton bookId={book.id} title={book.title} action={pick.action} />
-          </div>
+          {authorName && <p className="text-[0.8125rem] text-muted">{authorName}</p>}
+          <Link
+            href={allHref}
+            className="focus-ring mt-2 w-fit rounded-sm text-[0.8125rem] font-semibold text-foreground underline underline-offset-4 hover:decoration-2"
+          >
+            Të gjitha zgjedhjet ›
+          </Link>
         </div>
       </div>
     </article>
